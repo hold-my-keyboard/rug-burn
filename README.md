@@ -19,11 +19,8 @@ A ray-traced car combat game in Rust and Bevy, built by an AI in one night.<br>
 
 </div>
 
-<!-- THE FILM. When it is on YouTube, put the picture into a link, with the id of the film twice:
-[![Watch the film](docs/pictures/loop.webp)](https://youtu.be/VIDEO_ID)
-<p align="center"><b><a href="https://youtu.be/VIDEO_ID">Watch the whole film with sound, in 4K</a></b></p>
--->
-![A few seconds of the game](docs/pictures/loop.webp)
+[![Watch the film](docs/pictures/loop.webp)](https://youtu.be/f0dstpO4Cw4)
+<p align="center"><b><a href="https://youtu.be/f0dstpO4Cw4">Watch the whole film with sound, in 4K</a></b></p>
 
 Twelve die-cast cars, five main weapons, seven dirty tricks and one very large bedroom: under the bed, over the desk, along
 the plastic stunt track, up to the top of the dresser. Play alone against bots or with up to twelve people over the network.
@@ -58,8 +55,8 @@ A person gave the direction, played, looked at pictures and films, said what was
 
 **The small print of the test.** In the first 19 minutes a wrong setting sent 28 of the helpers to Sonnet 5.5; Opus 5.6 took
 over their drafts and wrote everything since. The light is computed by a changed copy of Bevy's own ray tracer, Solari. The
-sounds in the film were generated with ElevenLabs from requests that Opus wrote. The film was recorded picture by picture at
-full 4K; live, the game draws fewer pixels and scales them up ([how fast it runs](#how-fast-it-runs)). And it is a test, not a finished game: fast
+sounds in the film were generated with ElevenLabs and most of its music with Suno, from requests that Opus wrote. The film was
+recorded picture by picture at full 4K; live, the game draws fewer pixels and scales them up ([how fast it runs](#how-fast-it-runs)). And it is a test, not a finished game: fast
 cars still fly off tight curves, and more. [TODO.md](TODO.md) lists what we know, with numbers; [ROADMAP.md](ROADMAP.md)
 says what comes next.
 
