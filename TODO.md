@@ -66,7 +66,6 @@ may only go down.
 - [ ] Somebody with ears should play it. Gemini has listened to every sound and to whole fights and chosen between versions
       ([how](docs/notes/sounds.md)), but nobody has heard it on real speakers. The balance of the groups is in
       `crates/sound_gen/src/mix/tone.rs`, one number per sound in `bank/mod.rs`, motors in `live/climbing.rs`.
-- [ ] Songs from Suno: they go into `tools/audio/catalog/music.py`, two per mode, with their tempo.
 
 ## Network
 

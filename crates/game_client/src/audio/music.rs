@@ -30,8 +30,9 @@ const FIGHT: f32 = 0.45;
 const PEACE: f32 = 0.2;
 /// The band leaves only after this many bars, where a phrase ends.
 const PHRASE: f64 = 4.0;
-/// After this many bars even the wildest fight gets a breather of a few bars, for the drop after it.
-const LONGEST: f64 = 40.0;
+/// After this many bars even the wildest fight gets a breather: the last few bars of the band's loop are left to the
+/// groove, and the band drops in again with its first bar, which is its strongest.
+const LONGEST: f64 = 24.0;
 const BREATHER: f64 = 8.0;
 /// Seconds one half takes to give way to the other, just before the bar line.
 const CUT: f32 = 0.06;
@@ -148,8 +149,9 @@ struct Song {
     layers: Vec<Layer>,
     /// When its first bar begins or began, on the clock of the jukebox.
     began: f64,
-    /// Seconds of one bar.
+    /// Seconds of one bar, and how many of them the band plays before it begins again.
     bar: f64,
+    round: f64,
     /// Which layer is heard, and since when.
     loud: usize,
     since: f64,
@@ -170,6 +172,7 @@ impl Song {
     ) -> Self {
         let loud = if hot { 0 } else { tracks.len() - 1 };
         let bar = tracks.first().map_or(2.0, |t| f64::from(t.bar));
+        let round = (tracks.first()).map_or(1.0, |t| (f64::from(t.sample.seconds()) / bar).round());
         let told = (wish.level, wish.behind);
         let on_time = delay > 0.0 || wish.green.is_some();
         let mut first = None;
@@ -192,6 +195,7 @@ impl Song {
             layers,
             began: now + f64::from(delay),
             bar,
+            round,
             loud,
             since: now + f64::from(delay),
             breather: 0.0,
@@ -228,12 +232,25 @@ impl Song {
 
     /// Whether the band should play, given how exciting it is.
     fn wants_band(&self, felt: f32, now: f64) -> bool {
-        let playing = self.loud == 0;
+        if self.loud != 0 {
+            return felt > FIGHT && now >= self.breather;
+        }
+        let fight = felt > PEACE;
         let tired = now - self.since > LONGEST * self.bar;
-        if playing {
-            felt > PEACE && !tired
+        if fight && !tired {
+            return true;
+        }
+        if self.round <= BREATHER || self.round % PHRASE != 0.0 {
+            return false;
+        }
+        // The end of its loop leads up to the first bar. A band that stops there has promised a drop that never comes, so
+        // it plays on for one more phrase.
+        let line = now + f64::from(self.until(PHRASE, now));
+        let played = ((line - self.began) / self.bar).round() % self.round;
+        if fight {
+            played + BREATHER != self.round
         } else {
-            felt > FIGHT && now >= self.breather
+            played == 0.0
         }
     }
 
@@ -638,6 +655,7 @@ mod tests {
             layers: vec![layer(1), layer(2)],
             began: 0.0,
             bar: 240.0 / 140.0,
+            round: 28.0,
             loud: 0,
             since: 0.0,
             breather: 0.0,
@@ -694,10 +712,24 @@ mod tests {
     #[test]
     fn a_long_fight_gets_a_breather_and_a_drop() {
         let mut song = song();
-        let changes = changes(&mut song, 0.0, 100.0, |_| 1.0);
+        let changes = changes(&mut song, 0.0, 130.0, |_| 1.0);
         assert_eq!(changes.len(), 2, "{changes:?}");
-        let bars = (changes[1] - changes[0]) / song.bar;
-        assert!((bars - BREATHER).abs() < 1.1, "{bars} bars");
+        let bars: Vec<_> = changes.iter().map(|at| (at / song.bar).round()).collect();
+        assert!(bars[0] >= LONGEST);
+        assert_eq!(bars[1] - bars[0], BREATHER);
+        assert_eq!(bars[1] % song.round, 0.0, "not on the first bar");
+    }
+
+    #[test]
+    fn the_band_never_stops_where_its_loop_leads_up_to_the_first_bar() {
+        for (peace, leaves) in [(17.5, 20.0), (25.5, 32.0), (29.0, 32.0)] {
+            let mut song = song();
+            let peace = peace * song.bar;
+            let felt = |now| if now < peace { 0.8 } else { 0.0 };
+            let changes = changes(&mut song, 0.0, 80.0, felt);
+            assert_eq!(changes.len(), 1, "{changes:?}");
+            assert_eq!((changes[0] / song.bar).round(), leaves);
+        }
     }
 
     #[test]

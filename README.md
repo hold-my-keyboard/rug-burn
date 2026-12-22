@@ -85,8 +85,15 @@ won went in.
 The recordings come from **ElevenLabs**, ordered by Opus through its MCP connector: [how they were made](docs/notes/sounds.md),
 [how the mixer works](docs/notes/audio.md).
 
-**Next:** songs from **Suno**, through its MCP connector as well, in place of the first ones. Then cars that stay on the track
-([Roadmap](ROADMAP.md)).
+**Later that day: songs from Suno.** Opus ordered 32 songs from **Suno**, through its MCP connector as well, and every one had to
+win its place: blind against the song in the game, first whole, then cut into loops, then the way a match plays it. Five won,
+the one for King of the Dresser most clearly, with 8 out of 10 against 5, the one for the race only by a hair. King, teams and
+race now begin with a song from Suno; in deathmatch and in the menu it is the second one. The songs they pushed out of first
+place are the second ones now. The garage, the last minute and the fanfares stay with ElevenLabs. Suno also hands out every
+instrument of a song by itself, so its bare grooves are really bare. And the band no longer stops in the middle of a run-up: in
+a long fight the groove takes the last eight bars, and the band drops back in with its first.
+
+**Next:** cars that stay on the track ([Roadmap](ROADMAP.md)).
 
 ## Play it
 

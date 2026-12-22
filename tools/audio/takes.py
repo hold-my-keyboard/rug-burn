@@ -11,13 +11,29 @@ from fetch import RAW, TAKES
 
 # The connector shortens the prompts in its lists to 200 characters.
 LISTED = 190
+# Songs from Suno: `<id>.wav`, a list of them, and every instrument of a song as `stems/<id>/<instrument>.wav`.
+SUNO = RAW / "suno"
+
+
+def everything():
+    """All generations by their id: the words they were made from, model and date, and the maker if it was not ElevenLabs."""
+    info = json.loads(TAKES.read_text()) if TAKES.exists() else {}
+    songs = SUNO / "songs.json"
+    for song in json.loads(songs.read_text())["songs"] if songs.exists() else ():
+        info[song["id"]] = {
+            "maker": "Suno",
+            "model": song["model"],
+            "date": song["date"][:10],
+            "prompt": song["style"],
+        }
+    return info
 
 
 class Shelf:
     """All downloaded generations, found by the sound that asked for them."""
 
     def __init__(self):
-        self.info = json.loads(TAKES.read_text()) if TAKES.exists() else {}
+        self.info = everything()
         self.by_prompt = {}
         for ident, take in sorted(self.info.items()):
             if (RAW / f"{ident}.mp3").exists():
@@ -42,8 +58,13 @@ class Shelf:
         found += [t for t in chosen if t in self.info and t not in found]
         return [t for t in found if t not in sound.reject]
 
-    def wave(self, ident):
-        """The decoded take, kept on disk because decoding a thousand files takes a while."""
+    def wave(self, ident, band=()):
+        """The decoded take, kept on disk because decoding a thousand files takes a while. A song from Suno can be had with
+        only a few of its instruments, `band`."""
+        if band:
+            return sum(dsp.load(SUNO / "stems" / ident / f"{instrument}.wav") for instrument in band)
+        if (SUNO / f"{ident}.wav").exists():
+            return dsp.load(SUNO / f"{ident}.wav")
         store = RAW / "decoded" / f"{ident}.npy"
         if store.exists():
             return np.load(store).astype(np.float64)

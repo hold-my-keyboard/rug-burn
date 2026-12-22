@@ -17,13 +17,13 @@ recording: play a synthesised sound instead.
   meter. `level` in the manifest says how much louder or quieter a sound is meant to be; files are not turned down for it.
 * `engine/*/tape` are recordings of a motor going up and down. `notes` in the manifest is its curve: (second, Hz). The four
   loops `idle`, `low`, `mid`, `high` with one `hz` each are older; menus and start and stop still use them.
-* `music/<mode>_hot` and `music/<mode>_calm` are the whole band and the bare groove of one song: same tempo, same bar lines,
-  same length, so they may be swapped on any bar. `_b` is the second song of a mode, menu and garage have two as well.
+* `music/<mode>_hot` and `music/<mode>_calm` are the whole band and the bare groove of one song: same tempo and same bar lines,
+  so they may be swapped on any bar. `_b` is the second song of a mode, menu and garage have two as well.
 
 ## Licence
 
-Everything here was made with ElevenLabs, except the toy piano that counts a match in, which `countin.py` computes. The
-manifest says for every file: maker, model, date and generation id. The
+Everything here was made with ElevenLabs, except five songs from Suno and the toy piano that counts a match in, which
+`countin.py` computes. The manifest says for every file: maker, model, date and generation id. The
 files may be shipped inside the game, never offered on their own. So a release packs them into one file, and **the
 folder is not in the public repository**: the game then plays the sounds it computes itself. Music is instrumental and
 lies in `music/`. The game must run without that folder as well: `tools/game release --no-music` makes a pack without the
@@ -40,7 +40,8 @@ its sounds got 3 to 5 of 10. The ones that replaced them get 7 or 8.
 1. `tools/audio/catalog/` says what every sound is called, what to ask for and how to cut it (options: top of `cut.py`).
 2. `tools/audio/wanted.py` prints the prompts that still need takes. They run as lists in one flow of the connector (at
    most 20 per list, or the reply has no links for the rest).
-3. `tools/audio/fetch.py REPLY.json` downloads the takes to `captures/sounds_raw/` (not in git).
+3. `tools/audio/fetch.py REPLY.json` downloads the takes to `captures/sounds_raw/` (not in git). Songs from Suno lie in its
+   folder `suno`: `<id>.wav`, `songs.json` with the words they were made from, and `stems/<id>/<instrument>.wav`.
 4. `tools/audio/build.py [NAME_PART]` cuts all takes, ranks them by their faults, writes the best ones and the manifest.
    Takes named in the catalogue win, rejected ones never appear.
 5. `tools/audio/sheet.py OUT.png done NAME_PART` draws them; `cargo test -p sound_files` decodes and checks every file
@@ -84,11 +85,23 @@ its sounds got 3 to 5 of 10. The ones that replaced them get 7 or 8.
   them, a light hit is a tick of 20 ms.
 * Starts, stops and endings that came back without a motor or a flame in them are the loop itself, played through a
   curve of speeds (`spin`). Thimble's clockwork is laid out of single ticks (`clockwork.py`).
-* Songs are cut on bar lines by counting: the generator keeps the tempo it is asked for exactly and begins on the first beat.
-  The bare groove is a part of the same song where the guitars rest. The drum roll before the last minute comes from the song
-  of the last minute.
-* Songs are judged twice: whole, and then half a minute of each against the others at the same loudness, with the question
-  whether it is still good after ten minutes. Four songs were replaced after the second round. What is
+* Songs from ElevenLabs are cut on bar lines by counting: it keeps the tempo it is asked for exactly and begins on the first
+  beat. The bare groove is a part of the same song where the guitars rest. The drum roll before the last minute comes from the
+  song of the last minute.
+* Suno takes the tempo as a suggestion (144 where 140 was asked for) and changes it by up to 1 % on the way, so its bar lines
+  are measured and the catalogue says where a stretch begins in seconds, and how fast it is there. All of them are then played
+  at one tempo.
+* How long a loop should be, by blind comparison: 24 to 36 bars with a riff, a run-up and a drop got 7 or 8 of 10. Sixteen bars
+  of nothing but the loudest part got 5, and so did 40 bars and more, because then weaker parts get in. It begins with its
+  strongest bar, the one the players hear on the green light, and ends with the run-up to it.
+* The bare groove of a song from Suno is made of its own instruments: Suno splits a song into twelve (`band`). They lie
+  exactly on the song, but above 1 kHz they are made anew. So they can play alone, and cannot be used to take something out of
+  the song by subtracting it. They are taken from the quiet bars: in the loud ones the bass plays the riff, and drums and
+  bass alone are as wild as the whole band. One song has no quiet bars, so the groove of another one in E minor rests there.
+  The `vocals` file also shows where somebody shouts, which a listener overhears two times out of three.
+* Songs are judged three times: whole, then half a minute of each against the others at the same loudness, with the question
+  whether it is still good after ten minutes, and then the way a match plays them, the band, the groove and the band again.
+  Four songs were replaced after the second round, and one from Suno lost the third until its bars with shouts were gone. What is
   exciting once wears out first: scratches that hammer, a siren, a lead guitar that never rests. Bars with shouts in them
   are left out, because the announcer talks over them.
 * The announcer has 139 lines in several takes each. `speech.py` cuts them by the times of the words, takes out gasps, and

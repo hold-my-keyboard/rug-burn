@@ -78,8 +78,11 @@ A release carries `assets/audio.pack` instead of the folder: `tools/game pack-au
   voice is silent for a while, seven seconds before small talk, two before something that matters: who never stops talking
   is not listened to.
 * Every mode has two songs, and every song two loops that run in step: the whole band and the bare groove. The music goes
-  from one to the other on a bar line, when a fight begins or has been over for a phrase. A toy piano counts every match in
-  over exactly two bars and the band drops on the green light; a drum roll leads into the last minute.
+  from one to the other on a bar line, when a fight begins or has been over for a phrase. The band never stops where its loop
+  ends: everything there leads up to its first bar, and a drum roll into nothing was the fault that listeners named most. In
+  a long fight the groove takes the last eight bars of the loop instead, and the band comes back with the first one. A toy
+  piano counts every match in over exactly two bars and the band drops on the green light; a drum roll leads into the last
+  minute.
 * What goes on and on settles: a shield, a fire or a rattling wreck is loud for a second and then falls back by 5 to 9 dB.
 
 ## Testing

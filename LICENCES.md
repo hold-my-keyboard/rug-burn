@@ -12,7 +12,7 @@ the full texts.
 | Bevy and about 600 other open source packages | inside the two programs | Each under its own licence, see below |
 | Fonts Noto Sans and Noto Serif | `assets/fonts/` | SIL Open Font License 1.1, see below |
 | Models, textures, pictures, names, logos | `assets/models/`, `assets/textures/`, `crates/asset_gen/` | Made for this game, by scripts in Blender and by the game itself. PolyForm Noncommercial 1.0.0 |
-| Recorded sounds, announcer and music | **not in this repository**; one file `audio.pack` in a release | Made with ElevenLabs for this game, with conditions, see below |
+| Recorded sounds, announcer and music | **not in this repository**; one file `audio.pack` in a release | Made with ElevenLabs and Suno for this game, with conditions, see below |
 | All other sounds | `crates/sound_gen/` | Computed by the game. PolyForm Noncommercial 1.0.0 |
 
 ## room_solari
@@ -53,5 +53,8 @@ paid plan. They live in `assets/audio/`, and that folder is not in this reposito
 * The recipes are here (`tools/audio`): every word that was asked for, which takes were chosen and how they are cut and
   layered, so anybody can make their own set. The game plays whatever `assets/audio/manifest.ron` names.
 * The music has narrower terms than the rest. `tools/game release --no-music` leaves it out.
+* Five songs in the game come from [Suno](https://suno.com), made and downloaded under a paid plan; `maker` in the manifest
+  says which. Whoever makes a song that way owns it and may use it in a game, for good. The terms say nothing about files that
+  everybody can copy out of a public repository, so these songs stay in `audio.pack` like the others.
 * This is how we read the terms in December 2026. They belong to a contract with the service, so read them yourself
   before you publish sounds made that way.

@@ -10,7 +10,6 @@ ones as Ogg Vorbis, decodes them again and measures. `assets/audio/manifest.ron`
 catalogue go first, rejected ones never.
 """
 
-import json
 import re
 import sys
 from collections import Counter
@@ -25,9 +24,8 @@ import vorbis
 from catalog import SOUNDS
 from catalog.model import ENDLESS, HIT, SCORE, STEREO, TAPE, TRACK, VOICE
 from cut import USABLE
-from fetch import TAKES
 from manifest import ASSETS, read_manifest, write_manifest
-from takes import Shelf
+from takes import Shelf, everything
 
 # Somebody works and plays on this computer.
 WORKERS = 3
@@ -50,7 +48,7 @@ def candidates(sound, shelf):
     only = sound.cut.get("only", False)
     ids = [t.split("#")[0] for t in sound.takes] if only or len(sound.takes) >= sound.want else shelf.takes_of(sound)
     for ident in dict.fromkeys(ids):
-        raw = shelf.wave(ident)
+        raw = shelf.wave(ident, sound.cut.get("band", ()))
         stretches = sound.cut.get("stretches", {}).get(ident)
         if stretches:
             result += [(f"{ident}@{part[0]:g}", cut.cut(sound, raw, stretch=part, take=ident)) for part in stretches]
@@ -182,7 +180,8 @@ def origin(sound, label):
     """Where a sound came from: the owner of the game needs this for the licence."""
     joined = [take for take, *_ in (*sound.cut.get("over", ()), *sound.cut.get("with", ()))]
     parts = [*label.split(" + "), *joined, *sound.cut.get("also", ()), *sound.cut.get("whir", ())[:1]]
-    made = [json.loads(TAKES.read_text())[generation(part)] for part in parts]
+    known = everything()
+    made = [known[generation(part)] for part in parts]
     return {
         "maker": made[0].get("maker", "ElevenLabs"),
         "model": made[0]["model"],
@@ -234,14 +233,14 @@ def make(name):
             "peak": round(dsp.true_peak(back), 1),
             "hz": round(piece.hz, 2) if piece.hz else None,
             "notes": piece.curve,
-            "bars": sum(count for _, count in sound.cut["bars"]) if sound.kind == TRACK else None,
+            "bars": sum(count for _, count, *_ in sound.cut["bars"]) if sound.kind == TRACK else None,
             "text": text,
             **origin(sound, label),
             "prompt": prompt,
         })  # fmt: skip
         if heard_everywhere(back) < 0.05:
             piece.notes.append("only deep bass or hiss")
-        short = "+".join(part[:6] + part[20:] for part in label.split(" + ")[:4])
+        short = "+".join(part[:6] + part[len(generation(part)) :] for part in label.split(" + ")[:4])
         report.append(f"{short}:{piece.faults:.1f}{'(' + ', '.join(piece.notes) + ')' if piece.notes else ''}")
     entry = {"name": name, "group": sound.group, "loop": sound.kind in ENDLESS, "level": sound.level, "takes": takes}
     missing = f" WANTS {sound.want}" if len(takes) < sound.want else ""

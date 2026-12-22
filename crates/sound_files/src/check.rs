@@ -5,6 +5,8 @@ use crate::{Group, Library, SAMPLE_RATE, Sound, Take, Wave};
 /// No recording may come closer to full scale than this, measured on the samples (−1 dB is 0.89; the space above
 /// is for what the codec adds).
 const PEAK_LIMIT: f32 = 0.92;
+/// How much louder than the last beat of its run-up a band may drop in, dB.
+const DROP: f32 = 12.0;
 
 /// What is wrong with a take: empty when it can be played as the manifest says.
 pub fn problems(library: &Library, sound: &Sound, take: &Take) -> Vec<String> {
@@ -75,7 +77,8 @@ fn shape(sound: &Sound, take: &Take, wave: &Wave) -> Vec<String> {
 }
 
 /// The bend of the wave from the last samples to the first must not be sharper than bends inside the loop, and
-/// the level must not jump there. Only a `song` may stop dead before it begins again.
+/// the level must not jump there. Only a `song` may stop dead before it begins again, or drop in out of the thin end of a
+/// run-up. A song that gets thinner at that point is as wrong as any other loop.
 fn seam(wave: &[f32], song: bool) -> Vec<String> {
     let n = wave.len();
     if n < SAMPLE_RATE as usize / 2 {
@@ -97,12 +100,14 @@ fn seam(wave: &[f32], song: bool) -> Vec<String> {
         .map(|part| 20.0 * rms(part).max(1e-5).log10())
         .collect();
     let rest = song && levels.iter().rev().take(3).all(|level| *level < -50.0);
-    let step = (levels[0] - levels[levels.len() - 1]).abs();
+    let rise = levels[0] - levels[levels.len() - 1];
+    let step = rise.abs();
+    let drop = song && (0.0..=DROP).contains(&rise);
     let largest = levels
         .windows(2)
         .map(|w| (w[1] - w[0]).abs())
         .fold(0.0f32, f32::max);
-    if step > largest.max(3.0) && !rest {
+    if step > largest.max(3.0) && !rest && !drop {
         problems.push(format!(
             "jumps by {step:.1} dB at the seam, inside at most {largest:.1}"
         ));
@@ -112,4 +117,38 @@ fn seam(wave: &[f32], song: bool) -> Vec<String> {
 
 fn rms(x: &[f32]) -> f32 {
     (x.iter().map(|v| v * v).sum::<f32>() / x.len().max(1) as f32).sqrt()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_song_may_drop_in_at_the_seam() {
+        // Eight seconds of an even tone whose first or last second is softer.
+        let tone = |soft: std::ops::Range<usize>, db: f32| -> Vec<f32> {
+            let gain = 10f32.powf(db / 20.0);
+            let wave = |i: usize| 0.3 * (i as f32 * 0.05 * std::f32::consts::TAU / 8.0).sin();
+            let rate = SAMPLE_RATE as usize;
+            let fade = |i: usize| {
+                // Into the soft part it goes slowly, so that no step inside excuses the one at the seam.
+                let away = if soft.start == 0 {
+                    i.saturating_sub(soft.end)
+                } else {
+                    soft.start.saturating_sub(i)
+                };
+                (away as f32 / (3 * rate) as f32).min(1.0)
+            };
+            (0..8 * rate)
+                .map(|i| wave(i) * (gain + (1.0 - gain) * fade(i)))
+                .collect()
+        };
+        let rate = SAMPLE_RATE as usize;
+        let level = |wave: &[f32], song| seam(wave, song).iter().any(|p| p.contains("jumps"));
+        let run_up = tone(7 * rate..8 * rate, -10.0);
+        assert!(!level(&run_up, true));
+        assert!(level(&run_up, false));
+        assert!(level(&tone(0..rate, -10.0), true), "a hole");
+        assert!(level(&tone(7 * rate..8 * rate, -15.0), true), "too much");
+    }
 }

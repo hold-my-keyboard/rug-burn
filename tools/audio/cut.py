@@ -41,7 +41,9 @@ Options a sound may carry in the catalogue (all optional):
     with        [(take, its own note, dB), ...]: more takes of the same motor under it, at the same note
     lope        0..1, how much weaker every second beat of a motor gets; the note is an octave lower then
     bpm, bars   music: the tempo, and the stretches that make the loop: [(first bar, number of bars), ...]. Music with
-                an end is cut on these bars, too, so that it can lead into something that begins on the next one
+                an end is cut on these bars, too, so that it can lead into something that begins on the next one. A take
+                that does not begin on a beat or keeps a tempo of its own: [(second, number of bars, tempo there), ...]
+    band        music from Suno: only these instruments of the song
     over        music: other takes over it: [(take, bars, dB, [(beats later, dB) of quieter copies]), ...]
     whir        (take, dB): lay the single ticks of a take out at `note` per second over the whir of this one
     snap, crack, boom, scoop, bright, grit, sampler
@@ -762,18 +764,23 @@ def _tune(sound, x, options):
 def _bars(x, stretches, bar, soft=0.012):
     """Stretches of whole bars one after the other. The last milliseconds before a bar line lead over to the moment
     before the next stretch, so that nothing clicks and every first beat keeps its attack. Stretches that begin where
-    the same chord was played before as at their end also carry the right echo over the line."""
+    the same chord was played before as at their end also carry the right echo over the line. Stretches with a tempo of
+    their own are played as much faster or slower as they need to take the usual time."""
     width = int(soft * RATE)
     fall = np.cos((np.arange(width) + 0.5) / width * np.pi / 2)
     early = np.pad(x, ((0, 0), (width, 0)))
     parts, played = [], 0
-    for first, count in stretches:
+    for first, count, *tempo in stretches:
         # Rounding happens on the whole loop, not in every stretch: tunes of the same length stay in step.
         size = round((played + count) * bar) - round(played * bar)
-        begin = round(first * bar)
-        if begin + size > x.shape[-1]:
+        begin, speed = (first * RATE, count * 240 / tempo[0] * RATE / size) if tempo else (round(first * bar), 1)
+        if begin + size * speed > x.shape[-1]:
             return None
-        parts.append((x[:, begin : begin + size].copy(), early[:, begin : begin + width]))
+        if tempo:
+            part = np.stack([dsp.sinc_read(side, begin + speed * np.arange(-width, size)) for side in x])
+        else:
+            part = early[:, begin : begin + width + size]
+        parts.append((part[:, width:].copy(), part[:, :width]))
         played += count
     for i, (part, _) in enumerate(parts):
         part[:, -width:] = part[:, -width:] * fall + parts[(i + 1) % len(parts)][1] * fall[::-1]
