@@ -69,29 +69,32 @@ The test ends here. The game as it stood that morning, with its page and all its
 [`opus-5.6-max-test`](https://github.com/hold-my-keyboard/rug-burn/tree/opus-5.6-max-test). `main` goes on from there, made the
 same way: a person says what is not good enough, Opus 5.6 does the work.
 
-**22 December 2026: all of the sound, again.** Opus cannot hear. On the first night it had set every sound by measuring it, and
-that is how it sounded. This time **Gemini Neon was its ears**: in more than 200 blind comparisons it heard old against new
-without knowing which was which, first every sound alone, then the motors on the drive of a real match, then whole fights. What
-won went in.
+### The second pass: all of the sound, again
 
+The sound of the first night was weak. Opus cannot hear: it had set every sound by measuring it, and that is how it sounded. So
+on 22 December 2026 it went through all of it again. This time it ordered new sounds and songs itself, through the MCP
+connectors of **ElevenLabs** and **Suno**, and had another AI listen.
+
+| Who | What |
+| :-- | :-- |
+| **ElevenLabs**, over MCP | Motors, tyres, weapons, crashes, menu clicks, a new announcer with 139 lines, and the rest of the music |
+| **Suno**, over MCP | 32 songs. Five won a place: the first song of King of the Dresser, Team Demolition and Race-to-Kill, the second one of Deathmatch and of the menu |
+| **Gemini Neon** | The ears: more than 200 blind comparisons of old and new, without knowing which was which |
+| **Claude Opus 5.6** | Wrote every request, cut the takes and loops, and built the mixer |
+
+* **Sounds**: 304 of the 420 are new, chosen from 1,800 takes. The ones before had scored 3 to 5 out of 10, these mostly 7 or 8.
+  Motors climb through three long gears, and tyres bite.
 * **Music**: big beat for the fights, skate punk for the menu and the last minute. Every mode has two songs, every song a full
   band and a bare groove, and the game goes from one to the other on a bar line when a fight begins. A toy piano counts every
   match in; the band drops on the green light.
-* **Sounds**: 304 of the 420 are new, chosen from 1,800 takes. The ones before had scored 3 to 5 out of 10, these mostly 7 or 8.
-  Motors climb through three long gears, tyres bite, and a new announcer has 139 lines.
+* **Every Suno song had to win its place**, blind against the song in the game: first whole, then cut into loops, then the way a
+  match plays it. The one for King of the Dresser won most clearly, with 8 out of 10 against 5, the one for the race only by a
+  hair. Suno also hands out every instrument of a song by itself, so its bare grooves are really bare.
 * **Mix**: everything makes room for the music, and what you do yourself comes first. Whole fights went from 4 to 7 out of 10.
   In the menus and the garage every click is heard now, and every kind of part has a sound of its own.
 
-The recordings come from **ElevenLabs**, ordered by Opus through its MCP connector: [how they were made](docs/notes/sounds.md),
-[how the mixer works](docs/notes/audio.md).
-
-**Later that day: songs from Suno.** Opus ordered 32 songs from **Suno**, through its MCP connector as well, and every one had to
-win its place: blind against the song in the game, first whole, then cut into loops, then the way a match plays it. Five won,
-the one for King of the Dresser most clearly, with 8 out of 10 against 5, the one for the race only by a hair. King, teams and
-race now begin with a song from Suno; in deathmatch and in the menu it is the second one. The songs they pushed out of first
-place are the second ones now. The garage, the last minute and the fanfares stay with ElevenLabs. Suno also hands out every
-instrument of a song by itself, so its bare grooves are really bare. And the band no longer stops in the middle of a run-up: in
-a long fight the groove takes the last eight bars, and the band drops back in with its first.
+More about [how the sounds were made](docs/notes/sounds.md) and [how the mixer works](docs/notes/audio.md). The recordings are not
+in this repository; [this is why](LICENCES.md#recorded-sounds), and what you hear instead.
 
 **Next:** cars that stay on the track ([Roadmap](ROADMAP.md)).
 
