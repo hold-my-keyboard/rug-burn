@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The lines of Brickhouse: long hood, short deck, hips over the rear wheels, a roof that runs into the deck.
 
 Only formulas. Change a number here and body, doors, glass and trim follow. y forward, z up, x to the side.

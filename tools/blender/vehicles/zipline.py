@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Zipline: an RC stunt car with a thin painted body, a big wing and every bit of its works on show.
 
 tools/game model vehicles/zipline --preview [--views=front,rear] [--level=1] [--without=Part_] [--no-wheels]

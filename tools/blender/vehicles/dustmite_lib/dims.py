@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Measurements of the Dustmite that more than one part needs. +X right, +Y forward, +Z up, in centimetres."""
 
 # Tubes: main rails and cage, braces, small stuff.

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Truck equipment shared by Longhaul and Slabside: lights, latches, horns, mirrors, seats, axles, tanks.
 
 Every function adds to a `Bag`. Positions are world positions, `n` is the outward normal of the surface

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Longhaul: the inline six under the butterfly hood, with radiator and fan. Seen when the hood is gone."""
 
 import math

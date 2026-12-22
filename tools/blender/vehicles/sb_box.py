@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Slabside: the cargo box. Riveted walls, corrugated roof with a pit for a launcher, roller door, ladder,
 vents, spare tyre, patches."""
 

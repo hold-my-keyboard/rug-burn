@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Sculpting with distance fields: smooth, seamless solids that boolean modifiers cannot give.
 
 A shape is a function `f(x, y, z)` on numpy arrays that is negative inside, positive outside and roughly the

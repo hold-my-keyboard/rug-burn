@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """SLABSIDE: a cab-over box truck gone to war. Big Rig class.
 
 Build and look at it:  tools/game model vehicles/slabside --preview

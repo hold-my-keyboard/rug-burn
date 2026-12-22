@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Seat, harness, wheel, dashboard and everything that shows when the nose is gone."""
 
 import numpy as np

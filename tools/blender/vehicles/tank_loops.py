@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Outlines in two numbers, and the triangles between them: the flat half of a pressed sheet (tank_surf.py).
 
 A loop is a closed line of points (u, v), a line an open one. Outer loops run counter-clockwise, holes clockwise.

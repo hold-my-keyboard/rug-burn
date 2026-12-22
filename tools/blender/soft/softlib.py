@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Helpers for the soft things (cloth, shoes, plush) on top of `toylib`, all under one name.
 
 Every script in this folder starts the same way:

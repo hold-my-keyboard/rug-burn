@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """What the running gear of a tank hangs on: swing arms, bump stops, the final drive, the idler crank and the
 stubs of the return rollers. The wheels and belts themselves come from the game (`asset_gen::wheels`)."""
 

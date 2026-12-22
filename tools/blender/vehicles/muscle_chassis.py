@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Chassis pieces both muscle shells share: base plate edges, bulkheads, arms, struts, the marks of a toy.
 
 Coordinates are those of the car. Moving parts get their origin from the `Node` they are put into.

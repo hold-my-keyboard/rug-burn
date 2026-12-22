@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Putting a buggy together: nodes, levels of detail, export, clearance check and studio pictures."""
 
 import math

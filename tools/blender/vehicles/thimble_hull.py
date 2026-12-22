@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Thimble's hull (node Body): the tin skin with its face, the side plates and the toy underbody.
 
 The nose, the deck and the tail are three pressed sheets that overlap like on an old tin toy and are held by

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Curve maths for the two buggies: bent tubes, sweep frames, B-splines and flat shapes with holes.
 
 Everything takes and returns numpy arrays, (n, 3) for paths and (n, 2) for flat outlines, so every

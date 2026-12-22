@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Geometry collector for the two buggies: hundreds of small solids become one mesh per node.
 
 Every solid is a `Piece` with its own exact normals and UVs in centimetres. Nothing is decimated: a level of

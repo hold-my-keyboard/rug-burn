@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Longhaul: the numbers every module of the model agrees on (Blender axes: +Y forward, +Z up, cm).
 
 Wheels, mounts and lights come from the shell table through the contract; the rest are the proportions

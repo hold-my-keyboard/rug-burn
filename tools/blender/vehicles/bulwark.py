@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Bulwark: a heavy siege tank (Mini-Tank class), a castle on tracks.
 
 Sloped armour plates with welds in their seams, a portcullis as the driver's window, battlements on turret,

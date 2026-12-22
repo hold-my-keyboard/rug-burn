@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Shapes for the soft things: noise, meshes from arrays, skins, tubes, ribbons, and moving them about.
 
 Geometry is built with numpy (fast, and the same numbers always give the same model), then handed to Blender for the

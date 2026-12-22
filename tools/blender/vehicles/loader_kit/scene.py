@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Turns groups of pieces into the nodes of a model, checks them, and takes pictures.
 
 A model script defines `make()`, which returns a list of `Node`s, and calls `run`. `make` is called once per

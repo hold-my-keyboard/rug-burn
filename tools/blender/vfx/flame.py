@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """A tongue of fire as a film that runs in a loop, painted with noise that scrolls upwards.
 
 A simulated flame of this size is mostly a warm smoke column. What the eye knows as fire are thin,

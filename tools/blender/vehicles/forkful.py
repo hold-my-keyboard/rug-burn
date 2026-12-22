@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Forkful, the forklift of the Utility Loader class: `tools/game model vehicles/forkful --preview`."""
 
 import os

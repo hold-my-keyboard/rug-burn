@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Dustmite: a tube-frame dune buggy the size of a thumb.
 
 tools/game model vehicles/dustmite --preview [--views=front,rear] [--level=1] [--without=Part_] [--no-wheels]

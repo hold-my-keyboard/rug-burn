@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Pieces: small closed meshes with exact normals, and the primitives that make them.
 
 A `Piece` is a numpy mesh with one material slot. A `Group` is a list of pieces that is moved, turned and

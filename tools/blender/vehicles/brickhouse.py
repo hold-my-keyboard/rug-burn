@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Brickhouse: the poster car. A long-hood, short-deck fastback muscle coupe, cast in metal.
 
     tools/game model vehicles/brickhouse [--sheet front34,rear34,side,front] [--chrome]

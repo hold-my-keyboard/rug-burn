@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Suspension and steering of the Dustmite: long wishbones in front, trailing arms behind, coil-overs all around."""
 
 import numpy as np

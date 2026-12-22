@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The saw blade in flight: rolls upright along +Y. World size, origin at the hub.
 
 tools/game model weapons/shot_saw --preview

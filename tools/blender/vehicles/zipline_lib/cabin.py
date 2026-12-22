@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """What shows through the Zipline's windows: a moulded tray, as in every RC body, with a bucket seat, the team's
 driver from the waist up, a dash, a hoop that braces the gun ring, and the fuel bottle of the rocket."""
 

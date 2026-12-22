@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Bulwark's form: the corners of its armour, and the shapes that repeat all over it.
 
 A fortress on tracks. Flat plates with weld beads in the seams, merlons along the edges of turret and bumper, a

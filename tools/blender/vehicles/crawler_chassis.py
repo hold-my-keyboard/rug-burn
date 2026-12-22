@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Running gear both crawlers share: solid axles, coil-overs, four-link bars and drive shafts.
 
 The game moves `Axle_F` and `Axle_R` with the wheels. Everything that hangs between chassis and axle is a strut:

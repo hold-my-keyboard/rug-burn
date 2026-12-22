@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The thin polycarbonate body of the Zipline: cab, nose and side pods, cut from two smooth skins."""
 
 import numpy as np

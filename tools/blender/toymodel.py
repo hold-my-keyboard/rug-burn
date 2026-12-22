@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Nodes, poses, checks and studio pictures for the tactical items, pickups and shots.
 
     base = rm.part("Base", [...objects...])

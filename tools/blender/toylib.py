@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Shared helpers for every model script of the game.
 
 Run a script with `tools/game model vehicles/dustmite` (it calls Blender in the background).

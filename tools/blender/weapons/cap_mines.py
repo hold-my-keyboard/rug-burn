@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Cap-mine dispenser: a coin-changer column of four crown-cap mines with a chute at the back.
 
 Mounted at the tail: the mounting face is y = 0, everything hangs behind it. `Ammo_0` is the lowest mine. As the

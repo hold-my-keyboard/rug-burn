@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Ammunition pickup: a matchbox pushed open, full of nails, with one match alight between them."""
 
 import random

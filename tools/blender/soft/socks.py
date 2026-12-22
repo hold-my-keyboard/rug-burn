@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Socks under the bed.
 
 * `sock_tunnel`: half inside out, its mouth propped open: a cave for a buggy, open towards -Y (+Z in game).

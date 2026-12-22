@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Ridgeback: the open deck behind the cab. Floor, spare wheel, and the stand for a rack weapon above it."""
 
 import numpy as np

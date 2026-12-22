@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Parts that several weapons share: the mounting ring, the yoke, batteries, cable ends."""
 
 import math

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Looks at a finished crawler `.glb` the way the game shows it: wheels on, axles moved, struts aimed.
 
     blender -b --python tools/blender/vehicles/crawler_look.py -- big_gulch front rear low:0.9,-0.3,0,0,20

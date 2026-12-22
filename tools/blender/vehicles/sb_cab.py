@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Slabside: the cab. A flat-faced shell over the front axle with doors that follow the wheel arch, deep
 windows behind steel shutters, and an armoured roof that can come off."""
 

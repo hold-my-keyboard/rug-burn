@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Below Brickhouse: the toy's base plate with its moulded relief, exhaust, axle and arms, and the bulkheads that
 separate engine bay, cabin and trunk."""
 

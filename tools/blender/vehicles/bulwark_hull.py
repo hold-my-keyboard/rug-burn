@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Bulwark's hull (node Body): welded armour plates over a narrow tub, with a castle gate in the glacis."""
 
 import math

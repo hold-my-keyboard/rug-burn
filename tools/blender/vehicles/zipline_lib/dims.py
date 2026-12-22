@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Shared numbers of the Zipline. Blender axes: x right, y forward, z up, centimetres, ground at z = 0."""
 
 import toylib as tk

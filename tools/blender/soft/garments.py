@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Clothes on hangers for the closet. They hang in the way like curtains, the hem touches the floor.
 
 The origin is where the hook sits on the rod. The front of the clothes faces -Y (+Z in the game), so the rod runs

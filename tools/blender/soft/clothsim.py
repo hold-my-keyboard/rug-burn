@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Cloth simulation in the background: numpy in, numpy out.
 
 Blender's solver is made for metres, our models are in centimetres, so everything is scaled on the way in

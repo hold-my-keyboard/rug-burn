@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Contact sheets for judging the muscle shells: several views in one picture, with stand-in wheels.
 
     tools/game model vehicles/brickhouse --sheet front34,rear34,side,front --chrome

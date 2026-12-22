@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The view out of the bedroom window: gardens, trees and roofs on a sunny afternoon.
 
 Renders assets/textures/window_view.png, linear light where 1.0 is the brightest cloud. The game shows it on

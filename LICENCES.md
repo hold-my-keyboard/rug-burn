@@ -7,13 +7,24 @@ the full texts.
 
 | Part | Where | Terms |
 | :-- | :-- | :-- |
-| Program code of the game and the server | `crates/`, `tools/` | PolyForm Noncommercial 1.0.0 |
+| Program code of the game and the server | `crates/`, `tools/` without `tools/blender/` | PolyForm Noncommercial 1.0.0 |
+| Scripts that build the models in Blender | `tools/blender/` | GNU GPL 3.0 or later, see below |
 | Ray-traced lighting `room_solari` | `vendor/room_solari/` | MIT or Apache-2.0, changed, see below |
 | Bevy and about 600 other open source packages | inside the two programs | Each under its own licence, see below |
 | Fonts Noto Sans and Noto Serif | `assets/fonts/` | SIL Open Font License 1.1, see below |
 | Models, textures, pictures, names, logos | `assets/models/`, `assets/textures/`, `crates/asset_gen/` | Made for this game, by scripts in Blender and by the game itself. PolyForm Noncommercial 1.0.0 |
 | Recorded sounds, announcer and music | **not in this repository**; one file `audio.pack` in a release | Made with ElevenLabs and Suno for this game, with conditions, see below |
 | All other sounds | `crates/sound_gen/` | Computed by the game. PolyForm Noncommercial 1.0.0 |
+
+## Blender scripts
+
+Blender is under the GNU GPL, and [its makers ask](https://www.blender.org/about/license/) that published scripts which use its
+Python interface come under a licence that is compatible with it. So everything in `tools/blender/` is free software under the
+[GNU General Public License](tools/blender/LICENSE), version 3 or, at your choice, any later version. That goes for the earlier
+versions of these scripts in this repository too.
+
+It covers the scripts only. The finished models in `assets/models/`, the rest of the game, its name and its logos keep the
+terms above. The scripts are not part of a release.
 
 ## room_solari
 

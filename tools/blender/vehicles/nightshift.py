@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Nightshift: a wide-body street tuner coupe of the nineties, low, bolted together and ready for the night.
 
     tools/game model vehicles/nightshift [--sheet front34,rear34,side,front] [--chrome]

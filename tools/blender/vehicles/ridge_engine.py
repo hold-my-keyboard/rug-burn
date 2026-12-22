@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Ridgeback: the straight six with its turbo, seen when the hood is gone and through the wheel openings."""
 
 import math

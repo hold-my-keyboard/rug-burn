@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Ridgeback: ladder frame, portal axles, long coil-overs, links, gearbox, skid plate, rock sliders."""
 
 import numpy as np

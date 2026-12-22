@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """EMP shock: a coil tower on the nose of the car, copper wire around a glowing core between white insulators.
 
 Mounted at the front: the mounting face is y = 0, everything stands in front of it. The segments `Glow_0`..`Glow_3` of

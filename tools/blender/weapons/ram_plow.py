@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Ram plow: a riveted blade with a bolted cutting edge, spikes and a steel ruler along the top.
 
 Mounted at the nose: the mounting face is y = 0. Cars differ far too much for one blade, so there are three files,

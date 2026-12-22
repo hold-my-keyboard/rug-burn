@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Ridgeback: the cab. The doors are cut low, so floor, seats and dashboard are seen all the time."""
 
 import numpy as np

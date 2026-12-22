@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Turned, bent and plate parts for the two Monster Crawlers, with levels of detail built in.
 
 `Kit` collects small solids: bolts, tubes, brackets, springs. Every method adds the part to all four levels

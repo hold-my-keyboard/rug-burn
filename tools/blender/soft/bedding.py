@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The made bed: mattress, fitted sheet, two pillows, the quilt that slid off at one corner, and the foam
 mat below that corner, which makes a slide down to the floor. Everything is one piece.
 

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """A town to drive through: the canvas play mat with streets. `tools/game model soft/playmat --preview`
 
 Everything on it is print: thin flat pieces on layers a fraction of a millimetre apart, all of canvas. The streets are

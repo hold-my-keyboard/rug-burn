@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Outlines, paths and splines with exact normals. Angles are in degrees, lengths in centimetres.
 
 An `Outline` is a flat curve whose points know which way is outside. Rounded corners are true arcs, so

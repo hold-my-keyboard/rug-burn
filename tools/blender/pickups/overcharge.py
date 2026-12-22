@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Overcharge pickup: a fat battery that holds far more than it should."""
 
 import toymodel as rm

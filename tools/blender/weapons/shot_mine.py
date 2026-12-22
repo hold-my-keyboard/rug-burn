@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """A cap mine on the floor: the one from the magazine, twice as big. World size, the origin is on the floor under its
 middle. `Beacon_0` is the red lamp in the striker."""
 

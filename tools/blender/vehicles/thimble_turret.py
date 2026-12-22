@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Thimble's turret (node Turret): a sewing thimble turned upside down over the gun.
 
 A dimpled dome with a rolled rim and a printed border. A slot runs through it from the front to the back wall,

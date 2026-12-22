@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Big Gulch: chrome and lamps. Grille, headlights, bumpers, mirrors, handles, weapon ring, visor."""
 
 import math

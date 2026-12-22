@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The cabin of Brickhouse: buckets in front, a bench behind, a wide dashboard with round dials."""
 
 import math

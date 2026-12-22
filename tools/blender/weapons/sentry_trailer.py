@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Sentry trailer: a tin robot gun on a single-axle trailer that a big rig tows and leaves behind.
 
 Mounted at the tail: the hitch pin is at (0, -HITCH, 0), the floor is one unit below it. `Base` is the hitch plate that

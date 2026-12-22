@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Things both muscle shells have: lamps, trays behind openings, glass, wheel wells, seats, springs, the
 weapon ring. Every function returns a `Group` (or a `Piece`) in car coordinates unless it says otherwise."""
 

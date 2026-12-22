@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Stuffed toys, all our own characters. The head points to +Y (-Z in the game).
 
 * `bear`: "Captain Button", a sitting bear with an eye patch.

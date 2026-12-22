@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Big Gulch, the monster pickup. Builds assets/models/vehicles/big_gulch.glb.
 
 The parts are in the gulch_* modules next to this file; the form of the body is in gulch_shape.py.

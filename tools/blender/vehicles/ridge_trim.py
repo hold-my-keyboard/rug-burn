@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Ridgeback: face, lamps, steel bumpers with the winch, flares, mirrors, handles, wipers."""
 
 import math

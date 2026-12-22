@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The kit of the Utility Loader models (Forkful, Skiff): curves, pieces, skins, hardware, scene."""
 
 from .curve import *  # noqa: F401,F403

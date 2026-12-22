@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The sheet metal of Nightshift: one casting, cut into shell, doors and two bumper covers; bolted-on flares,
 vented hood, skirts, wing, glass."""
 

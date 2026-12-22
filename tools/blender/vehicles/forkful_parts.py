@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Forkful: side panels and bumpers, and what lies under the parts that come off."""
 
 import numpy as np

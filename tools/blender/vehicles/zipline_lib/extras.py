@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Wing, bumpers, antenna and the rocket motor: the parts that make the Zipline slightly mad."""
 
 import numpy as np

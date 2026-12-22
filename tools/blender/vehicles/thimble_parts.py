@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Thimble's loose parts: fenders, the two deck lids and the bumpers. And the big key.
 
 Every part is a finished pressing of its own: thickness, a rolled rim, tabs or brackets, a clean back side.

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """What both Big Rigs roll on: axles, springs, drive shafts, tanks, lamps and the toy's base plate.
 
 Nodes that move in the game (names are read by the client, see docs/notes/assembly.md):

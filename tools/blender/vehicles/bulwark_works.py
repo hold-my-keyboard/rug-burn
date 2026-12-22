@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """What shows when Bulwark's deck lids are gone: the engine between its two fans, and the driver's place with a
 seat, levers, dials, a crate of cannon balls and shells in their rack."""
 

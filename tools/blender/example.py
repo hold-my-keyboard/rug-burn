@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """A tiny model that uses every step. Copy it to start a new one: tools/game model example --preview"""
 
 import toylib as tk

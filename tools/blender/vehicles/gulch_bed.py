@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Big Gulch: the load bed. Ribbed box, fuel cell, missile stand, roll bar with lamps, chrome stacks."""
 
 import math

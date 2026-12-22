@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Light things that lie about and can be pushed: dust bunnies, a ball of paper, a used tissue.
 
 `tools/game model soft/litter --preview [-- name name]`

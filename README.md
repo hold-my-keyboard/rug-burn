@@ -288,4 +288,5 @@ a window](docs/PLAYTESTING.md), and a page for every part of the game in [docs/n
 ## License
 
 Rug Burn is free to play, read and mod for non-commercial use, under the [PolyForm Noncommercial License 1.0.0](LICENSE).\
-All commercial rights are reserved by the author, © 2026 Mannsion/HMKGames. Third-party code and fonts, such as the Bevy engine, keep [the licenses of their makers](LICENCES.md); pull requests come in under [one set of terms](CONTRIBUTING.md).
+The scripts that build the models in Blender, `tools/blender`, are free software under the [GNU GPL 3.0 or later](tools/blender/LICENSE).\
+All other commercial rights are reserved by the author, © 2026 Mannsion/HMKGames. Third-party code and fonts, such as the Bevy engine, keep [the licenses of their makers](LICENCES.md); pull requests come in under [one set of terms](CONTRIBUTING.md).

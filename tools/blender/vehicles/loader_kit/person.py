@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The team's toy driver (`vehicles/driver.py`) as pieces of this kit, with lighter ones for the coarse levels."""
 
 import math

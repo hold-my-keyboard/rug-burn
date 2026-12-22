@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Preview pictures of the tanks, with stand-ins for what is built elsewhere: tracks, wheels and a gun.
 
 The stand-ins are only there to judge proportions and clearances. They are added after the export and never

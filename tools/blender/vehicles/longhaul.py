@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """LONGHAUL: a long-nose highway tractor with a sleeper cab. Big Rig class.
 
 Build and look at it:  tools/game model vehicles/longhaul --preview

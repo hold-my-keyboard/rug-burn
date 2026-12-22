@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Things with a filling: pillows, the bean bag, the plush toys' stuffing. Two pieces of cloth share a seam
 and are blown up by the solver, so wrinkles run into the seam like on a real cushion."""
 

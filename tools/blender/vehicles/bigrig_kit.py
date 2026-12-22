@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Building blocks shared by the two Big Rig shells, Longhaul and Slabside.
 
 A `Bag` collects plain lists of points and faces per material slot, so a row of fifty rivets or a ladder of

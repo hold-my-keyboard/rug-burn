@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Shapes for the tactical items, pickups and shots, on top of toylib (which this file never changes).
 
 Everything returns a plain mesh object: closed, normals outward, one material slot. Collect them in a list and

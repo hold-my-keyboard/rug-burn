@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Lights, bumpers, antenna: what is bolted on around the Dustmite."""
 
 import numpy as np

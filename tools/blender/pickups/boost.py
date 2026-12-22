@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Boost pickup: a blue nitro bottle with a brass valve, a gauge and a window full of glowing gas."""
 
 import toymodel as rm

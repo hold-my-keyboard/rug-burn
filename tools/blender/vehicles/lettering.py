@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """A small stroke alphabet for embossed and engraved lettering, as polylines on a grid 4 wide and 6 high.
 
 Our own drawing: chamfered bowls and even strokes, like letters stamped into sheet metal.

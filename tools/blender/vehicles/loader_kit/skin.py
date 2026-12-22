@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Smooth master surfaces and the panels that are cut out of them.
 
 A `Skin` is a cubic B-spline surface over a grid of control points: rows run along the vehicle (u), columns

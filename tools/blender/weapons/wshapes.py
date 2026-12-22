@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Flat outlines, paths, and the closed shapes that `wlib.Mesh` puts together.
 
 An outline is a list of (x, y) points, counter-clockwise. A shape is (points, faces, uvs per face

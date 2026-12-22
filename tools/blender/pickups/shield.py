@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Shield pickup: a toy knight's shield, curved tin with a brass rim, a snail crest quartered in blue and white,
 and a glowing gem in the boss."""
 

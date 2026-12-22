@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """What is bolted onto the sheet metal of Nightshift: vented hood, door fittings, big wing, skirts, glass, rivets."""
 
 import math

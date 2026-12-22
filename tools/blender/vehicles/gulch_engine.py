@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Big Gulch: the blown V8 under (and through) the hood, with headers, belt drive and radiator."""
 
 import math

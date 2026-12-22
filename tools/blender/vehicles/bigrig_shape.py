@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Numbers, frames, outlines and lines for the two Big Rig shells: the plain geometry under bigrig_kit.py.
 
 Axes are those of toylib: +X right, +Y forward, +Z up, one unit is one centimetre.

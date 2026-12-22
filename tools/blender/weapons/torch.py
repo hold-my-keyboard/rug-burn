@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Torch: a camping gas cartridge with valve and gauge feeds a plumber's burner in a heat shield.
 
 tools/game model weapons/torch --preview

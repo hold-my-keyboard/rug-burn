@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The cabin of Nightshift: stripped out, two bucket seats with harnesses, roll cage, gas bottles in the back."""
 
 import math

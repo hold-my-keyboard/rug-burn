@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The lines of Nightshift: a low wedge with round shoulders, a glassy cabin and a short, high tail.
 
 Only formulas. Change a number here and panels, glass and trim follow. y forward, z up, x to the side.

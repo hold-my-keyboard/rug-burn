@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Longhaul: everything in front of the cab. Butterfly hood, grille, headlamps, fenders, bumper."""
 
 import math

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """What the Zipline's shell hangs on: plate, gearboxes, shock towers, electronics, lamps, gun ring."""
 
 import numpy as np

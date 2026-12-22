@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Ridgeback: the painted panels. Body, hood and half doors cut from one form, and the tailgate."""
 
 import numpy as np

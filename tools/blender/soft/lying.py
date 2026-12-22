@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Clothes that somebody dropped on the floor or over a chair, and cushions.
 `tools/game model soft/lying --preview [-- name]`
 

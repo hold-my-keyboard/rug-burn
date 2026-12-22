@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Nose and tail of Brickhouse: brick-pattern grille, four lamps, bumpers, tail panel, badges.
 
 The car's own theme is masonry: the grille is laid like a wall, the tail lamps are three bricks a side and the

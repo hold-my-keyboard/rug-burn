@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Geometry of the two tanks as plain arrays with exact normals: pieces, primitives and placing.
 
 A `Piece` is a closed solid: vertices, faces, and one normal per face corner. Normals are worked out here,

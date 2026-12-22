@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Small hardware both buggies are full of: bolts, rivets, rod ends, coil-over shocks, hoses, clamps."""
 
 import math

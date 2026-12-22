@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Sheet metal for the Big Rig shells: smooth surfaces with thickness, openings, shut lines and trims.
 
 A `Skin` is a grid of points that describes a panel without any holes. From it come

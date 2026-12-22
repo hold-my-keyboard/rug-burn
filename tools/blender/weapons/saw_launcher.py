@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Saw launcher: two rubber wheels grab a circular saw blade and throw it out between two rails.
 
 tools/game model weapons/saw_launcher --preview

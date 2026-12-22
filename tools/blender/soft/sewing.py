@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Clothes from flat patterns: patches of cloth, sewn along shared edges, hung up by the cloth solver.
 
 A `Pattern` holds patches (grids of flat points). `sew` joins the points of two edges. After the simulation

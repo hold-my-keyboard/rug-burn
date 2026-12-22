@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The landscape of the made bed: where the hills, the valley, the pillows and the slide are.
 
 Shared by the collision shape and the cloth simulation (the quilt settles over this shape), so the

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The underside every tank toy has: a flat base plate with ribs, raised letters, two rivets and a peg hole."""
 
 import math

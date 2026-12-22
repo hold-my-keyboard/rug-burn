@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Turns pieces into the named nodes of a vehicle model, with materials, UVs and levels of detail.
 
     body = Node("Body")

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Cockpit parts that both buggies use: a small racing wheel and round instruments."""
 
 import numpy as np

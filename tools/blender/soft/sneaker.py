@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """A worn pair of sneakers, 25 cm long, our own design ("Orbit 64").
 
 * `sneaker_ramp`: stands on the floor, stuffed with a sock. Its insole was taken out to dry and leans on the

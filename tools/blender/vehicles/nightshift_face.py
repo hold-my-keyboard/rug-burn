@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Nose and tail of Nightshift: projector lamps, bumper covers with everything screwed to them, and what is
 behind the covers when they are gone."""
 

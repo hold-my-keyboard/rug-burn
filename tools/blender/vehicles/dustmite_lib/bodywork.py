@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Moulded plastic of the Dustmite: nose, side pods and roof. Each is a part that can be lost."""
 
 import numpy as np

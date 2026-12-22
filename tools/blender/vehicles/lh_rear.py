@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Longhaul: frame and everything behind the cab. Rails, catwalk, fifth wheel, tandem fenders, stacks,
 tanks and steps, lights, mud flaps and the under-ride bar."""
 

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Hardware that several tactical items share, so that they look like one catalogue."""
 
 import toyparts as rp

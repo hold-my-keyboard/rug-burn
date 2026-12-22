@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Skiff: thrust propeller with duct, cage and rudders, and the grapple in the bow."""
 
 import math

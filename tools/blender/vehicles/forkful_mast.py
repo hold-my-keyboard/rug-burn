@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Forkful: the telescopic mast. Outer rails belong to the body, the inner stage rises half as far as the forks."""
 
 import numpy as np

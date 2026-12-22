@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The Dustmite's driver: a moulded figure in overalls with a peaked helmet and goggles, belted into the seat."""
 
 import numpy as np

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Skiff: hull, deck, transom, inflated skirt and the toy's base plate."""
 
 import math

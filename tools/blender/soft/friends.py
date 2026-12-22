@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """More stuffed toys, all our own characters. The head points to +Y (-Z in the game).
 
 * `octopus`: "Olga Eightshoes", eight arms on the floor, odd socks on three of them.

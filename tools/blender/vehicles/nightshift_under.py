@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Below Nightshift: base plate with its relief, one big exhaust, light strips, arms and struts on all four
 wheels, and the bulkheads between engine, cabin and trunk."""
 

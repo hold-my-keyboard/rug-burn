@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Nail gatling: six brass tubes turned by a hobby motor and a rubber band, fed from a tin of nails.
 
 tools/game model weapons/nail_gatling --preview

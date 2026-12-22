@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Fittings both crawlers share: weapon ring, seat, driver, steering wheel, antenna, number plate, lamps, spare wheel."""
 
 import math

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Smooth painted bodies for the two Die-Cast Muscle shells (brickhouse.py and nightshift.py).
 
 A body is a formula first and a mesh second:

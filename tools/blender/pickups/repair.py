@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Repair pickup: an old plaster tin with its lid open, sticking plasters and a spanner looking out."""
 
 import toymodel as rm

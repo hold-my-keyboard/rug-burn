@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Under the vented hood of Nightshift: a straight six with twin cams and one large turbo."""
 
 import math

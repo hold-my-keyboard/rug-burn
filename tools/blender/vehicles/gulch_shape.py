@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Big Gulch: the outer form of the pickup as distance fields. Everything else is measured from here.
 
 All fields are even in x. Lengths run along y (nose at +y), heights along z, in centimetres.

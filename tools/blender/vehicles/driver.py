@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """One toy driver for every shell: seated, with racing helmet, overalls, belts and gloves on the wheel.
 
     import driver

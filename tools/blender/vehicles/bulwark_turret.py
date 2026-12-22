@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Bulwark's turret (node Turret): two armoured cheeks around the gun, with battlements and a round tower.
 
 The outside is an armour polygon given by its planes, so that every plate is flat and the welds run straight.

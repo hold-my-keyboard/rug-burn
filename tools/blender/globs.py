@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Flying blobs of glue and oil: a fat head with a tail and a few drops that came loose."""
 
 import random

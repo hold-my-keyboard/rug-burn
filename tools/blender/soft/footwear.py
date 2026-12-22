@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Building blocks for shoes.
 
 The upper of a shoe is a band of leather between two closed lines: the outline of the sole and the edge of

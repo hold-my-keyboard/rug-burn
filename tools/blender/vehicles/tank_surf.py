@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Pressed sheets: panels that follow a smooth surface, with thickness, rolled rims, holes, stamped ribs and
 dimples, and printed areas.
 

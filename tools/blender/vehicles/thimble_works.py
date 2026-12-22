@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """What Thimble hides under its lids: the clockwork below Part_Hood and the driver's seat below Part_Topside.
 
 It shows through the window in the hood and the sight slits, and in full once a lid has been shot off.

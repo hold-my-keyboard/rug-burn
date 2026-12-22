@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Slipper, pool slide, flip-flop and rubber boots. Toe = +Y in Blender = -Z in the game.
 
 * `slipper`: a fleece cave, open towards -Y (+Z in the game).

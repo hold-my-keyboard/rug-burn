@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Rough wheels and pads for the preview pictures only. The game's come from `asset_gen::wheels`."""
 
 import math

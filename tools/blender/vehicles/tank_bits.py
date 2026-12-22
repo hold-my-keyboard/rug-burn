@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Small parts both tanks share: rivets, bolts, tabs, lamps, handles, hinges, letters, welds, cables.
 
 A bit stands on z = 0 of its own axes with +Z out of the surface it is put on. Bits made of one material

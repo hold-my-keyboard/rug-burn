@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Longhaul: cab and sleeper. One smooth skin with doors, windows and lockers, the roof that can come off,
 and what hangs outside: visor, lights, horns, mirrors, air cleaners."""
 

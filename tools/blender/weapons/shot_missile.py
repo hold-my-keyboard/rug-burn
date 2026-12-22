@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The homing missile in flight: the one from the rack, a third bigger so that it can be followed by eye.
 World size, forward is +Y, the origin is its middle. `Glow_0` is the burning nozzle."""
 

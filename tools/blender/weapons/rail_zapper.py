@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Rail zapper: copper wire on thread reels around two steel rails, fed by two fat capacitors.
 
 tools/game model weapons/rail_zapper --preview

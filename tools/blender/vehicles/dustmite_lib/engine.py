@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The Dustmite's air-cooled flat four: finned barrels, fan shroud, two carburettors, a stinger exhaust, fuel tank."""
 
 import numpy as np

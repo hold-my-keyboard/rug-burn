@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Big Gulch: the painted panels. One seamless form, cut into body, hood and rear fenders."""
 
 import numpy as np

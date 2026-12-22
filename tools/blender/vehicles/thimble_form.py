@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Thimble's form: the curves and surfaces that every sheet of the tin tank follows.
 
 A chubby loaf of a hull between two pontoon fenders, and a turret shaped like a sewing thimble. Coordinates

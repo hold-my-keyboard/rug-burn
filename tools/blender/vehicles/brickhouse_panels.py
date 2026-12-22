@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The sheet metal of Brickhouse: the casting with its openings, hood, doors, spoiler, glass and window trim."""
 
 import math

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Moulded panels: a smooth B-spline surface, cut to shape, given a thickness and rolled edges.
 
 A `Skin` is the endless surface, described by rows of control points along the car. `panel` cuts a piece

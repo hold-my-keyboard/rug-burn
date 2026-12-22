@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Bulwark's loose parts: fenders with spaced skirts, the two deck lids, the bumpers and the exhaust boxes."""
 
 import math

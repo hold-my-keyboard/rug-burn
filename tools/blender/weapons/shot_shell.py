@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The high-explosive shell in flight. World size, origin in the middle, flies along +Y.
 
 tools/game model weapons/shot_shell --preview

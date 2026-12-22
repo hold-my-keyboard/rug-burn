@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Glue dispenser: a bottle of snail glue with a pump, a hose and a nozzle bar across the tail.
 
 Mounted at the tail: the mounting face is y = 0, everything hangs behind it. `Pump` goes down at each shot,

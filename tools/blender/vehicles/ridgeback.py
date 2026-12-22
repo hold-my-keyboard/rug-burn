@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Ridgeback, the rock crawler. Builds assets/models/vehicles/ridgeback.glb.
 
 The parts are in the ridge_* modules next to this file; the form of the body is in ridge_shape.py.

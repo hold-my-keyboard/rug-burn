@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Big Gulch: what is behind the windows. Floor, firewall, seats, dashboard, wheel, cage, glass."""
 
 import numpy as np

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Under the hood of Brickhouse: a big V8 with a shaker scoop that sticks out through the hood."""
 
 import math

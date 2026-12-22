@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """HE cannon: a fat gun turned from pipe fittings, with a shield and a rack of shells on the back.
 
 tools/game model weapons/he_cannon --preview

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Thimble: a chubby wind-up tin tank (Mini-Tank class).
 
 Pressed, riveted and printed tin, a turret shaped like a sewing thimble, two big lamps for eyes, a smile of sight

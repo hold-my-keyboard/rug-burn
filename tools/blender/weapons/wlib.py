@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Building blocks for the main weapons and projectiles.
 
 Everything is placed in *weapon space*: Blender axes, centimetres at scale 1, origin at the mounting

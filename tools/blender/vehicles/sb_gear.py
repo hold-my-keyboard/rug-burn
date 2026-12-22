@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Slabside: frame, gap between cab and box, stack and snorkel, tool boxes, tail."""
 
 import math

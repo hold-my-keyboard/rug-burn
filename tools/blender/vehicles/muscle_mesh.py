@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """From formula to finished mesh for the muscle shells: outlines on the body, cutters, trim, normals, levels.
 
 `muscle_surface` has the formulas, `muscle_kit` the small parts. Here is what connects them to Blender.

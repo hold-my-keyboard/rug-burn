@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """A nail from the gatling. World size, origin in the middle, flies along +Y.
 
 tools/game model weapons/shot_nail --preview

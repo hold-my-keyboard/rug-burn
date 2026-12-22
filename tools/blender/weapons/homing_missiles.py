@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Homing micro-missiles: four in a flat rack on the rear deck, under two lids that open like wings.
 
 `Rack` tilts up at the front and `Lid_L`, `Lid_R` swing out while the item is in use (their `_Open` poses).

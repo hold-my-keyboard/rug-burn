@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Folded clothes that fill the open drawers of the dresser. `tools/game model soft/folded --preview [-- name]`
 
 Cars drive over them, so the top is flat (bumps below 0.4) and the collision shape is one box. Only the upper

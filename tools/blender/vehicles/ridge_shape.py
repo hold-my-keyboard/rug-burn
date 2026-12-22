@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Ridgeback: the outer form of the rock crawler as distance fields. Everything else is measured from here.
 
 Upright, flat-sided, with crisp but rounded edges: a short cab with half doors, flat fenders that sit lower than the

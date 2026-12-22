@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The pad under a pickup: a coat button. `Ring_0`..`Ring_11` are the lights around its middle, clockwise seen from
 above; the game tints them like the pickup and lights them one after the other while it comes back."""
 

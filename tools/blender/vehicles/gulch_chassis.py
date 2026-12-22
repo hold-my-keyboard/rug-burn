@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Big Gulch: tube frame, transfer case, axles, shocks, four-link bars, drive shafts, skid plate."""
 
 import numpy as np

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Oil dispenser: a lying drum of SLICK with a brass tap, a boiler gauge and a duck-bill spreader.
 
 Mounted at the tail: the mounting face is y = 0, everything hangs behind it. The lever `Tap` turns a quarter at each

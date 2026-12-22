@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Small parts for the muscle shells: rounded boxes, turned parts, pipes, plates, bolts, springs, letters.
 
 A `Piece` is points and faces, nothing in Blender yet, so hundreds of bolts cost nothing. A `Group` collects

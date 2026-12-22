@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Studio pictures of the weapon models, for judging them. Not used by the game.
 
 `pictures(slug)` renders what the command line asks for:

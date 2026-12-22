@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The tube frame of the Dustmite: rails, cage, engine cradle, belly pan, weapon ring and rack."""
 
 import numpy as np

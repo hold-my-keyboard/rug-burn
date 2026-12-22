@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Puts kits (crawler_kit.py) and carved pieces (sculpt.py) into the node tree of docs/ART.md and writes the
 `.glb` file of a Monster Crawler."""
 

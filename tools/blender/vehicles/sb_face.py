@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Slabside: the flat face. Access panel with grille, engine bay behind it, headlamps with guards, mirrors,
 and the bumper."""
 

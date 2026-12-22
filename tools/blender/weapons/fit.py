@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Puts the weapons on the real vehicle models: pictures, and a check that nothing collides.
 
     tools/game model weapons/fit                       checks every gun on every shell, no pictures

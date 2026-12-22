@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Suspension pieces both buggies use, and the bookkeeping that gives every corner of the car its nodes.
 
 Everything is described for the right side and mirrored for the left. How the game moves the nodes:

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Ready-made details: bolts, hoses, chains, springs, fans, lamps, rubber mats. All stand on z = 0 along +Z."""
 
 import math

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Skiff, the hover-skimmer of the Utility Loader class: `tools/game model vehicles/skiff --preview`."""
 
 import os

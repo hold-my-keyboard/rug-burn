@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Things sewn, glued or printed on: flat pieces of cloth and the way they follow what is below."""
 
 import math

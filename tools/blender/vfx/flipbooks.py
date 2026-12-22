@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Mannsion/HMKGames
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Bakes the smoke and fire pictures of the particle system: assets/textures/vfx/*.png.
 
     tools/game model vfx/flipbooks            all three, in final quality (about 10 minutes)
