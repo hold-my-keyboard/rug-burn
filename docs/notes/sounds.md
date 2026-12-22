@@ -34,8 +34,9 @@ group `Music`, and the mixer plays its own tunes. The terms for everybody who ge
 
 Takes are chosen by ear. The ears are Gemini's: Claude cannot hear. Every candidate for a sound is put into one clip, blind,
 in random order and at the same loudness, and the listener is told what the sound is for and that it is heard inside a loud
-mix, again and again. The first set of sounds was chosen by measurement and by looking at pictures, and it showed: most of
-its sounds got 3 to 5 of 10. The ones that replaced them get 7 or 8.
+mix, again and again. The first set of sounds was chosen by measurement and by looking at pictures, and it showed: in the blind
+comparisons it got 3.1 of 10 on average, the best new takes 7.4. [The full record](listening.md) says what was asked and how far to
+trust the answers.
 
 1. `tools/audio/catalog/` says what every sound is called, what to ask for and how to cut it (options: top of `cut.py`).
 2. `tools/audio/wanted.py` prints the prompts that still need takes. They run as lists in one flow of the connector (at

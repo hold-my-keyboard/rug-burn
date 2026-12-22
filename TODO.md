@@ -64,7 +64,7 @@ may only go down.
 - [ ] The recordings are not in this repository, because their licence does not allow it ([LICENCES.md](LICENCES.md)).
       Replace them with ones that may be published, or make the computed stand-ins better.
 - [ ] Somebody with ears should play it. Gemini has listened to every sound and to whole fights and chosen between versions
-      ([how](docs/notes/sounds.md)), but nobody has heard it on real speakers. The balance of the groups is in
+      ([how](docs/notes/listening.md)), but nobody has heard it on real speakers. The balance of the groups is in
       `crates/sound_gen/src/mix/tone.rs`, one number per sound in `bank/mod.rs`, motors in `live/climbing.rs`.
 
 ## Network

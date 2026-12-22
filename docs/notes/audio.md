@@ -103,4 +103,4 @@ A release carries `assets/audio.pack` instead of the folder: `tools/game pack-au
   `lab -- drive FILE` plays all motors and tyres on them.
 * Pictures: `ffmpeg -i x.wav -lavfi showspectrumpic=s=1600x700 x.png`.
 * The balance was chosen by a listener, not by meters: whole fights through different desks, blind and in random order, judged
-  by Gemini. A match has about -13 LUFS.
+  by Gemini ([the record](listening.md)). A match has about -13 LUFS.
