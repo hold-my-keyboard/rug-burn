@@ -63,11 +63,13 @@ pub enum Source {
 /// Mixing groups: each has its own volume, and loud ones push others down (see `duck`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Group {
-    /// The player's own car: never cut to make room.
+    /// The player's own motor and tyres: never cut to make room.
     Own,
+    /// What the player does and what is done to them: weapons, hits, boosts.
+    Mine,
     /// Everybody else's engines and tyres.
     Cars,
-    /// Weapons, hits, explosions, props.
+    /// Everybody else's weapons and hits, explosions, props.
     Sfx,
     /// Room, birds, clock.
     Ambience,
@@ -79,9 +81,10 @@ pub enum Group {
 }
 
 impl Group {
-    pub const COUNT: usize = 7;
+    pub const COUNT: usize = 8;
     pub const ALL: [Self; Self::COUNT] = [
         Self::Own,
+        Self::Mine,
         Self::Cars,
         Self::Sfx,
         Self::Ambience,
@@ -92,7 +95,7 @@ impl Group {
 
     /// Part of the bedroom, and so muffled while the game is paused.
     pub fn in_the_room(self) -> bool {
-        matches!(self, Self::Own | Self::Cars | Self::Sfx | Self::Ambience)
+        !matches!(self, Self::Music | Self::Ui | Self::Announcer)
     }
 }
 
@@ -137,6 +140,8 @@ pub const OPEN: f32 = 18_000.0;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Start {
     Beginning,
+    /// This many seconds into the sample.
+    At(f32),
     /// At the point another voice has reached: layers of the same piece of music.
     With(VoiceId),
 }

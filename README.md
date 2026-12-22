@@ -15,7 +15,7 @@ A ray-traced car combat game in Rust and Bevy, built by an AI in one night.<br>
 [![Vulkan ray tracing](https://img.shields.io/badge/Vulkan-ray_traced-1d1b3a?style=for-the-badge&logo=vulkan)](docs/RENDERING.md)
 [![Built by Claude Opus 5.6](https://img.shields.io/badge/built_by-Claude_Opus_5.6-ff8c1a?style=for-the-badge&logo=anthropic)](#one-brief-one-night)
 
-[Play it](#play-it) · [The cars](#the-cars) · [The room](#the-room) · [How it was made](#one-brief-one-night) · [Speed](#how-fast-it-runs) · [Roadmap](ROADMAP.md) · [To do](TODO.md)
+[Play it](#play-it) · [The cars](#the-cars) · [The room](#the-room) · [How it was made](#one-brief-one-night) · [Since then](#since-that-night) · [Speed](#how-fast-it-runs) · [Roadmap](ROADMAP.md) · [To do](TODO.md)
 
 </div>
 
@@ -62,6 +62,31 @@ sounds in the film were generated with ElevenLabs from requests that Opus wrote.
 full 4K; live, the game draws fewer pixels and scales them up ([how fast it runs](#how-fast-it-runs)). And it is a test, not a finished game: fast
 cars still fly off tight curves, and more. [TODO.md](TODO.md) lists what we know, with numbers; [ROADMAP.md](ROADMAP.md)
 says what comes next.
+
+## Since that night
+
+The test ends here. The game as it stood that morning, with its page and all its faults, is kept under the tag
+[`opus-5.6-max-test`](https://github.com/hold-my-keyboard/rug-burn/tree/opus-5.6-max-test). `main` goes on from there, made the
+same way: a person says what is not good enough, Opus 5.6 does the work.
+
+**22 December 2026: all of the sound, again.** Opus cannot hear. On the first night it had set every sound by measuring it, and
+that is how it sounded. This time **Gemini Neon was its ears**: in more than 200 blind comparisons it heard old against new
+without knowing which was which, first every sound alone, then the motors on the drive of a real match, then whole fights. What
+won went in.
+
+* **Music**: big beat for the fights, skate punk for the menu and the last minute. Every mode has two songs, every song a full
+  band and a bare groove, and the game goes from one to the other on a bar line when a fight begins. A toy piano counts every
+  match in; the band drops on the green light.
+* **Sounds**: 304 of the 420 are new, chosen from 1,800 takes. The ones before had scored 3 to 5 out of 10, these mostly 7 or 8.
+  Motors climb through three long gears, tyres bite, and a new announcer has 139 lines.
+* **Mix**: everything makes room for the music, and what you do yourself comes first. Whole fights went from 4 to 7 out of 10.
+  In the menus and the garage every click is heard now, and every kind of part has a sound of its own.
+
+The recordings come from **ElevenLabs**, ordered by Opus through its MCP connector: [how they were made](docs/notes/sounds.md),
+[how the mixer works](docs/notes/audio.md).
+
+**Next:** songs from **Suno**, through its MCP connector as well, in place of the first ones. Then cars that stay on the track
+([Roadmap](ROADMAP.md)).
 
 ## Play it
 

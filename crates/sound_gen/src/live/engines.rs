@@ -60,8 +60,8 @@ impl EngineId {
     /// stay back because they tire the ear.
     pub fn trim(self) -> f32 {
         match self {
-            Self::AirCooledTwin => -1.0,
-            Self::RcBrushless => -3.0,
+            Self::AirCooledTwin => -0.5,
+            Self::RcBrushless => -1.0,
             Self::MuscleV8 => 0.5,
             Self::TurboSix => -0.5,
             Self::BlownV8 => 1.5,
@@ -69,8 +69,8 @@ impl EngineId {
             Self::HaulerSix | Self::CabOverV8 => 1.5,
             Self::Clockwork => -1.0,
             Self::TankTwelve => 2.0,
-            Self::LiftMotors => -3.0,
-            Self::HoverFans => -1.5,
+            Self::LiftMotors => -1.5,
+            Self::HoverFans => -0.5,
             Self::Mower => 0.0,
         }
     }
@@ -132,14 +132,14 @@ impl EngineId {
         if self.fuel().is_some() { 0.38 } else { 0.0 }
     }
 
-    /// Loudness at a standstill, 0..1: an electric motor that does not turn is almost silent.
+    /// Loudness at a standstill, 0..1: an electric motor that does not turn only hums.
     pub fn standing(self, rev: f32, pull: f32) -> f32 {
-        match self {
-            Self::RcBrushless | Self::LiftMotors | Self::Clockwork => {
-                lerp(0.16, 1.0, smoothstep(0.0, 0.12, rev + 0.1 * pull))
-            }
-            _ => 1.0,
-        }
+        let still = match self {
+            Self::RcBrushless | Self::LiftMotors => 0.4,
+            Self::Clockwork => 0.5,
+            _ => return 1.0,
+        };
+        lerp(still, 1.0, smoothstep(0.0, 0.12, rev + 0.1 * pull))
     }
 }
 

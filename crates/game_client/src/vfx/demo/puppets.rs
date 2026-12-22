@@ -2,6 +2,7 @@
 //! the simulation would.
 
 use super::{Act, LOOP, Play};
+use crate::vehicles::Motor;
 use avian3d::prelude::*;
 use bevy::ecs::query::QueryData;
 use bevy::prelude::*;
@@ -29,6 +30,7 @@ pub struct Puppet {
     at: &'static mut Transform,
     velocity: &'static mut LinearVelocity,
     state: &'static mut VehicleState,
+    motor: Option<&'static mut Motor>,
     wheels: &'static mut Wheels,
     status: &'static mut Status,
     health: &'static mut Health,
@@ -141,7 +143,9 @@ pub const ACTS: &[Act] = {
                 circle: 13.0,
                 play: |car, t| {
                     car.state.load = 0.8;
-                    car.state.shift = if t % 30 < 3 { 0.1 } else { 0.0 };
+                    if let Some(motor) = &mut car.motor {
+                        motor.shift = if t % 30 < 3 { 0.1 } else { 0.0 };
+                    }
                 },
                 ..DRIVER
             },

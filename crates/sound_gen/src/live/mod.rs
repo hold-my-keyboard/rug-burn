@@ -1,8 +1,10 @@
 //! Instruments that are played live on the audio thread: engines, tyres, tracks, flames, fans.
 //!
-//! Everything that lasts is made here, sample by sample: from recorded loops where there are any, bent
-//! to what the car does right now, or by a synthesiser, which follows every value and never repeats.
+//! Everything that lasts is made here, sample by sample: from recordings where there are any, bent to
+//! what the car does right now, or by a synthesiser, which follows every value and never repeats.
 
+mod climb;
+mod climbing;
 mod combustion;
 mod electric;
 mod engines;
@@ -109,9 +111,14 @@ impl Patch {
         let mut instrument: Box<dyn Instrument> = match self {
             Self::Engine(id) => {
                 let engine = || engines::build(id, kit.levels.of(id), seed);
-                match motor::RecordedMotor::new(id, records, engine(), seed) {
-                    Some(recorded) => Box::new(recorded),
-                    None => engine(),
+                if let Some(climbing) = climbing::ClimbingMotor::new(id, records, seed) {
+                    Box::new(climbing)
+                } else if let Some(recorded) =
+                    motor::RecordedMotor::new(id, records, engine(), seed)
+                {
+                    Box::new(recorded)
+                } else {
+                    engine()
                 }
             }
             Self::Ground(Tyre::Treads) => Box::new(rolling::RecordedTracks::new(records, seed)),

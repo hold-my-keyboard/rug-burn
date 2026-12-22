@@ -26,14 +26,32 @@ pub fn problems(library: &Library, sound: &Sound, take: &Take) -> Vec<String> {
         problems.push(format!("leans to one side by {offset:.4}"));
     }
     if sound.looped {
-        problems.extend(seam(&mono));
+        problems.extend(seam(&mono, sound.group == Group::Music));
     } else {
         let end = rms(&mono[mono.len().saturating_sub(48)..]);
         if end > 0.01 {
             problems.push(format!("cut off at the end, {end:.4}"));
         }
     }
+    if !take.notes.is_empty() {
+        problems.extend(curve(take));
+    }
+    if sound.looped && sound.group == Group::Music {
+        let beats = 240.0 * take.bars as f32 / take.seconds.max(0.1);
+        if !(70.0..220.0).contains(&beats) {
+            problems.push(format!("{} bars make {beats:.0} beats a minute", take.bars));
+        }
+    }
     problems
+}
+
+/// The curve of notes must run through the whole recording and stay where motors are.
+fn curve(take: &Take) -> Option<String> {
+    let times = || take.notes.iter().map(|(second, _)| *second);
+    let ordered = times().zip(times().skip(1)).all(|(a, b)| a < b);
+    let inside = times().all(|t| (-0.01..=take.seconds + 0.01).contains(&t));
+    let hearable = take.notes.iter().all(|(_, hz)| (10.0..2000.0).contains(hz));
+    (!ordered || !inside || !hearable).then(|| format!("notes {:?}", take.notes))
 }
 
 fn shape(sound: &Sound, take: &Take, wave: &Wave) -> Vec<String> {
@@ -47,7 +65,7 @@ fn shape(sound: &Sound, take: &Take, wave: &Wave) -> Vec<String> {
     if (take.frames as f32 / SAMPLE_RATE as f32 - take.seconds).abs() > 0.01 {
         problems.push(format!("{} s for {} frames", take.seconds, take.frames));
     }
-    let wide = matches!(sound.group, Group::Place | Group::Music);
+    let wide = matches!(sound.group, Group::Place | Group::Music | Group::Voice);
     if wave.channels != take.channels as usize
         || !(wave.channels == 1 || wide && wave.channels == 2)
     {
@@ -57,8 +75,8 @@ fn shape(sound: &Sound, take: &Take, wave: &Wave) -> Vec<String> {
 }
 
 /// The bend of the wave from the last samples to the first must not be sharper than bends inside the loop, and
-/// the level must not jump there.
-fn seam(wave: &[f32]) -> Vec<String> {
+/// the level must not jump there. Only a `song` may stop dead before it begins again.
+fn seam(wave: &[f32], song: bool) -> Vec<String> {
     let n = wave.len();
     if n < SAMPLE_RATE as usize / 2 {
         return vec![format!("a loop of only {n} frames")];
@@ -78,12 +96,13 @@ fn seam(wave: &[f32]) -> Vec<String> {
         .iter()
         .map(|part| 20.0 * rms(part).max(1e-5).log10())
         .collect();
+    let rest = song && levels.iter().rev().take(3).all(|level| *level < -50.0);
     let step = (levels[0] - levels[levels.len() - 1]).abs();
     let largest = levels
         .windows(2)
         .map(|w| (w[1] - w[0]).abs())
         .fold(0.0f32, f32::max);
-    if step > largest.max(3.0) {
+    if step > largest.max(3.0) && !rest {
         problems.push(format!(
             "jumps by {step:.1} dB at the seam, inside at most {largest:.1}"
         ));

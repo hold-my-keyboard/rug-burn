@@ -22,9 +22,22 @@ def read_manifest():
             entry = {"name": name, "group": group, "loop": loop == "true", "level": float(level), "takes": []}
             entries[name] = entry
         elif line.startswith("        (file: "):
-            fields = re.findall(r'(\w+): ("(?:[^"\\]|\\.)*"|[-\d.]+)', line)
-            entry["takes"].append({key: json.loads(value) for key, value in fields})
+            fields = re.findall(r'(\w+): ("(?:[^"\\]|\\.)*"|\[[^\]]*\]|[-\d.]+)', line)
+            entry["takes"].append({key: _python(value) for key, value in fields})
     return entries
+
+
+def _python(value):
+    """A value of the manifest. Lists hold pairs: `[(0.0, 56.2), (0.4, 80.0)]`."""
+    if value.startswith("["):
+        return [tuple(pair) for pair in json.loads(value.replace("(", "[").replace(")", "]"))]
+    return json.loads(value)
+
+
+def _ron(value):
+    if isinstance(value, list):
+        return "[" + ", ".join(f"({a}, {b})" for a, b in value) + "]"
+    return json.dumps(value, ensure_ascii=False)
 
 
 def write_manifest(entries):
@@ -40,7 +53,7 @@ def write_manifest(entries):
             f'    (name: "{name}", group: {e["group"]}, loop: {str(e["loop"]).lower()}, level: {e["level"]:.1f}, takes: ['
         )
         for take in e["takes"]:
-            body = ", ".join(f"{k}: {json.dumps(v, ensure_ascii=False)}" for k, v in take.items() if v is not None)
+            body = ", ".join(f"{k}: {_ron(v)}" for k, v in take.items() if v is not None)
             lines.append(f"        ({body}),")
         lines.append("    ]),")
     lines.append("]")

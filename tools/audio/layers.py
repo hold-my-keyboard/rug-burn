@@ -10,6 +10,7 @@ import numpy as np
 
 import cut
 import dsp
+import forge
 from catalog import SOUNDS
 from catalog.model import HIT
 from takes import Shelf
@@ -37,8 +38,8 @@ def good_takes(name):
     result = []
     for label in sound.takes or shelf.takes_of(sound):
         ident, event, speed = taken_apart(label)
-        piece = cut.cut(sound, shelf.wave(ident), event, speed)
-        if piece.faults < cut.USABLE:
+        piece = cut.cut(sound, shelf.wave(ident), event, speed, take=ident)
+        if piece.faults < cut.USABLE or sound.cut.get("only"):
             result.append((label, piece.wave))
     if not result:
         raise SystemExit(f"{name} has no usable take to lay over another sound")
@@ -63,9 +64,9 @@ def pairs(sound, shelf, labels):
             cuts = []
             for label, speed in zip(couple, speeds):
                 ident, event, _ = taken_apart(label)
-                cuts.append(cut.cut(sound, shelf.wave(ident), event, speed))
+                cuts.append(cut.cut(sound, shelf.wave(ident), event, speed, take=ident))
             first, second = cuts
-            if max(first.faults, second.faults) > cut.USABLE + 1:
+            if max(first.faults, second.faults) > cut.USABLE + 1 and not sound.cut.get("only"):
                 continue
             both = cut.Cut(_as_one(sound, first.wave, second.wave), max(first.faults, second.faults), ["pair"])
             cut.level(sound, both)
@@ -96,6 +97,9 @@ def topped(sound, label, piece, turn):
         parts = [(piece.wave, 0.0, sound.cut["rain"]["bed"]), *drops]
         labels += used
     wave = laid(parts)
+    options = cut.options_of(sound, taken_apart(label.split(" + ")[0])[0])
+    if forge.wanted(options):
+        wave = forge.forged(wave, options)
     if "fall" in sound.cut:
         wave = cut.dying(sound, wave)
     result = cut.Cut(wave, piece.faults, piece.notes)

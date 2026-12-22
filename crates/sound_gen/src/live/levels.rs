@@ -14,9 +14,9 @@ const LOADS: usize = 3;
 /// Loudness (dB) every engine is brought to: standing still without load, what full speed adds and
 /// what full load adds. A real engine spans far more; in a game the player must hear it at idle and
 /// still hear everything else at full throttle.
-const AT_REST: f32 = -31.0;
-const SPEED_ADDS: f32 = 7.0;
-const LOAD_ADDS: f32 = 5.5;
+const AT_REST: f32 = -28.5;
+const SPEED_ADDS: f32 = 5.5;
+const LOAD_ADDS: f32 = 5.0;
 /// The gain stays within this many dB of 0, so a silent spot in a model is not blown up into noise.
 const MOST: f32 = 34.0;
 /// Quieter than this an engine stands still. It keeps the gain of the next higher speed there: an

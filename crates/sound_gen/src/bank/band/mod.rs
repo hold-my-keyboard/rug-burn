@@ -20,19 +20,33 @@ use players::{bass, ukulele};
 pub enum Tune {
     Menu,
     Garage,
-    /// A match in which little happens.
-    MatchCalm,
-    /// The same groove in the middle of a fight.
-    MatchHot,
+    /// Every way to play has a song of its own, in two halves that run in step. The calm one is the
+    /// bare groove, for a match in which little happens...
+    WreckCalm,
+    /// ...and the hot one the whole band, in the middle of a fight.
+    WreckHot,
+    TeamsCalm,
+    TeamsHot,
+    KingCalm,
+    KingHot,
+    RaceCalm,
+    RaceHot,
+    /// The last minute and sudden death, whatever is played.
     LastMinute,
 }
 
 impl Tune {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 11] = [
         Self::Menu,
         Self::Garage,
-        Self::MatchCalm,
-        Self::MatchHot,
+        Self::WreckCalm,
+        Self::WreckHot,
+        Self::TeamsCalm,
+        Self::TeamsHot,
+        Self::KingCalm,
+        Self::KingHot,
+        Self::RaceCalm,
+        Self::RaceHot,
         Self::LastMinute,
     ];
 
@@ -41,35 +55,49 @@ impl Tune {
         match self {
             Self::Menu => "music/menu",
             Self::Garage => "music/garage",
-            Self::MatchCalm => "music/match_calm",
-            Self::MatchHot => "music/match_hot",
+            Self::WreckCalm => "music/deathmatch_calm",
+            Self::WreckHot => "music/deathmatch_hot",
+            Self::TeamsCalm => "music/teams_calm",
+            Self::TeamsHot => "music/teams_hot",
+            Self::KingCalm => "music/king_calm",
+            Self::KingHot => "music/king_hot",
+            Self::RaceCalm => "music/race_calm",
+            Self::RaceHot => "music/race_hot",
             Self::LastMinute => "music/last_minute",
         }
     }
 
-    /// Average loudness in dB. In a match the music lies about 6 dB under the effects: everybody hears
-    /// that there is a tune, and nobody has to shout over it.
+    /// Average loudness in dB. In a fight the band plays as loud as the player's own motor. Blasts
+    /// and the commentator push it aside for as long as they last.
     pub fn level(self) -> f32 {
         match self {
-            Self::Menu => -22.0,
-            Self::Garage => -25.0,
-            Self::MatchCalm => -25.0,
-            Self::MatchHot => -21.0,
-            Self::LastMinute => -19.5,
+            Self::Menu => -17.0,
+            Self::Garage => -20.0,
+            Self::WreckCalm | Self::TeamsCalm | Self::KingCalm | Self::RaceCalm => -18.5,
+            Self::WreckHot | Self::TeamsHot | Self::KingHot | Self::RaceHot => -16.5,
+            Self::LastMinute => -15.5,
         }
     }
 
-    /// The band plays it once through, ready to loop at 0 dB.
+    /// The band plays it once through, ready to loop at 0 dB. It knows one tune for all matches.
     pub fn sample(self) -> Sample {
         let tape = match self {
             Self::Menu => menu::tape(),
             Self::Garage => garage::tape(),
-            Self::MatchCalm => chase::tape(0),
-            Self::MatchHot => chase::tape(1),
+            Self::WreckCalm | Self::TeamsCalm | Self::KingCalm | Self::RaceCalm => chase::tape(0),
+            Self::WreckHot | Self::TeamsHot | Self::KingHot | Self::RaceHot => chase::tape(1),
             Self::LastMinute => chase::tape(2),
         };
         let mono: Buf = tape.chunks(2).map(|f| 0.5 * (f[0] + f[1])).collect();
         Sample::pack(&tape, true, SR).at_loudness(loudness::steady(&mono))
+    }
+
+    /// How many bars [`Tune::sample`] has.
+    pub fn bars(self) -> u32 {
+        match self {
+            Self::Menu => 16,
+            _ => 8,
+        }
     }
 }
 
@@ -193,20 +221,30 @@ mod tests {
     #[test]
     fn match_tunes_fit_on_top_of_each_other() {
         let frames = |tune: Tune| tune.sample().frames();
-        assert_eq!(frames(Tune::MatchCalm), frames(Tune::MatchHot));
-        assert_eq!(frames(Tune::MatchCalm), frames(Tune::LastMinute));
+        assert_eq!(frames(Tune::WreckCalm), frames(Tune::WreckHot));
+        assert_eq!(frames(Tune::WreckCalm), frames(Tune::LastMinute));
     }
 
     #[test]
     fn lines_fill_their_bars() {
-        // 16 bars at 112 beats per minute.
-        let expected = 16.0 * 4.0 * 60.0 / 112.0;
-        assert!((Tune::Menu.sample().seconds() - expected).abs() < 0.01);
+        for (tune, bpm) in [
+            (Tune::Menu, 112.0),
+            (Tune::Garage, 92.0),
+            (Tune::RaceHot, 132.0),
+        ] {
+            let expected = tune.bars() as f32 * 240.0 / bpm;
+            assert!(
+                (tune.sample().seconds() - expected).abs() < 0.01,
+                "{tune:?}"
+            );
+        }
     }
 
     #[test]
     fn a_tune_has_no_seam() {
-        for tune in Tune::ALL {
+        // The other ways to play share the tune of the first one.
+        use Tune::{Garage, LastMinute, Menu, WreckCalm, WreckHot};
+        for tune in [Menu, Garage, WreckCalm, WreckHot, LastMinute] {
             let sample = tune.sample();
             let left: Vec<f32> = sample.data.chunks(2).map(|f| f32::from(f[0])).collect();
             let steps: Vec<f32> = left.windows(2).map(|w| (w[1] - w[0]).abs()).collect();

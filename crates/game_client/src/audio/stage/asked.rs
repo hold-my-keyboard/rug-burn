@@ -85,8 +85,12 @@ pub struct Hold {
     pub reach: f32,
     /// Higher wins when there are too many.
     pub priority: u8,
-    /// Seconds to fade in.
+    /// Seconds to fade in, and to fade out when nobody asks for it any more.
     pub fade: f32,
+    pub release: f32,
+    /// How many dB quieter it gets after a few seconds: a car that burns is news, a car that goes on
+    /// burning is not.
+    pub settles: f32,
 }
 
 impl Hold {
@@ -101,6 +105,8 @@ impl Hold {
             reach: NEAR,
             priority: 3,
             fade: 0.08,
+            release: 0.18,
+            settles: 0.0,
         }
     }
 }
@@ -117,6 +123,8 @@ pub struct Shot {
     pub delay: f32,
     /// A certain version instead of any.
     pub take: Option<usize>,
+    /// The player did it, or it was done to them.
+    pub mine: bool,
 }
 
 impl Shot {
@@ -128,7 +136,13 @@ impl Shot {
             pitch: 1.0,
             delay: 0.0,
             take: None,
+            mine: place == Place::Own,
         }
+    }
+
+    /// Something that concerns the player although it happens somewhere in the room.
+    pub fn mine(self, mine: bool) -> Self {
+        Self { mine, ..self }
     }
 
     pub fn level(self, level: f32) -> Self {

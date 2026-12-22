@@ -16,6 +16,10 @@ pub const MOST_LOOPS: usize = 21;
 pub const MOST_ROOM: usize = 5;
 /// Most of the same texture at once. The fifth body that scrapes along something adds nothing.
 pub const MOST_ALIKE: usize = 4;
+/// Most rivals whose motor is heard, and whose tyres: eleven at once are one chainsaw, and nobody can
+/// tell any more who comes from behind.
+pub const MOST_MOTORS: usize = 4;
+const MOST_TYRES: usize = 3;
 /// Quieter than this at the ears, in dB relative to its own table level, a sound is not worth a
 /// voice.
 pub const TOO_FAR: f32 = -34.0;
@@ -35,7 +39,7 @@ pub fn worth_a_voice(hold: &Hold, near: f32) -> bool {
 /// The ones that are heard, most important first.
 pub fn seated(mut wanted: Vec<Candidate>) -> Vec<Candidate> {
     wanted.sort_by(|a, b| b.2.total_cmp(&a.2));
-    let (mut room, mut things) = (0, 0);
+    let (mut room, mut things, mut motors, mut tyres) = (0, 0, 0, 0);
     let mut alike: HashMap<Patch, usize> = HashMap::default();
     wanted.retain(|(hold, ..)| {
         let (taken, most) = if hold.group == Group::Ambience {
@@ -46,13 +50,19 @@ pub fn seated(mut wanted: Vec<Candidate>) -> Vec<Candidate> {
         if *taken >= most {
             return false;
         }
-        if matches!(hold.patch, Patch::Texture(_)) {
-            let same = alike.entry(hold.patch).or_default();
-            if *same >= MOST_ALIKE {
-                return false;
+        let (same, few) = match hold.patch {
+            Patch::Texture(_) => (alike.entry(hold.patch).or_default(), MOST_ALIKE),
+            Patch::Engine(_) if hold.group == Group::Cars => (&mut motors, MOST_MOTORS),
+            Patch::Ground(_) if hold.group == Group::Cars => (&mut tyres, MOST_TYRES),
+            _ => {
+                *taken += 1;
+                return true;
             }
-            *same += 1;
+        };
+        if *same >= few {
+            return false;
         }
+        *same += 1;
         *taken += 1;
         true
     });

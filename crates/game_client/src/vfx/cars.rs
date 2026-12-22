@@ -3,6 +3,7 @@
 use super::kit::{Fx, Spot};
 use super::tracks::{self, Track};
 use super::{engine, harm, torch, wheels};
+use crate::vehicles::Motor;
 use avian3d::prelude::*;
 use bevy::ecs::query::QueryData;
 use bevy::prelude::*;
@@ -21,6 +22,7 @@ pub struct Car {
     pub velocity: &'static LinearVelocity,
     pub turning: Option<&'static AngularVelocity>,
     pub state: &'static VehicleState,
+    pub motor: Option<&'static Motor>,
     pub wheels: &'static Wheels,
     pub health: &'static Health,
     pub status: &'static Status,

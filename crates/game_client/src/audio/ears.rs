@@ -130,7 +130,7 @@ impl Ears {
             .clamp(BEND.0, BEND.1);
 
         // Air swallows the highs, a head in the way a little, a wardrobe a lot.
-        let air = OPEN * 0.25f32.powf(distance / 320.0) * (1.0 - 0.35 * behind);
+        let air = OPEN * 0.25f32.powf(distance / 220.0) * (1.0 - 0.35 * behind);
         let cutoff = air * (900.0 / air.max(900.0)).powf(blocked);
         Heard {
             gain: falloff * 10f32.powf(-0.35 * blocked),

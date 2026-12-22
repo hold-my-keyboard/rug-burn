@@ -13,11 +13,16 @@ use sound_gen::live::{EngineId, Record, Records};
 use sound_gen::mix::Sample;
 use std::sync::Arc;
 
-/// Deep bass in Hz, and the largest share of a sound's energy that may lie below it. The recorded blasts
-/// have far more, and the garden is half wind; the big ones have a sub-bass sound of their own.
+/// Deep bass in Hz, and the largest share of a sound's energy that may lie below it: the garden is half
+/// wind, and every floor rumbles.
 const DEEP: (f32, f32) = (75.0, 0.18);
+/// The same for blows and bangs. Their punch is made on purpose, only what no loudspeaker plays goes.
+const DEEPEST: (f32, f32) = (45.0, 0.25);
 /// Meant to be nothing but bass. The same goes for the group of the engines.
 const ALL_BASS: [&str; 3] = ["explosion/sub", "explosion/large", "weapon/cannon_tail"];
+
+/// Bangs that the engines play themselves, while they are pushed by the car.
+const POPS: &str = "engine/pops";
 
 /// Everything that was recorded, except the music.
 #[derive(Default)]
@@ -41,7 +46,7 @@ enum Measure {
 impl Recordings {
     /// Reads and decodes everything on all cores.
     pub fn read(files: Library) -> Self {
-        let decoded: Vec<(&Sound, Vec<Arc<Sample>>)> = files
+        let decoded: Vec<(&Sound, Vec<Option<Arc<Sample>>>)> = files
             .iter()
             .par_bridge()
             .filter(|sound| sound.group != Group::Music || !sound.looped)
@@ -49,15 +54,23 @@ impl Recordings {
             .collect();
         let mut all = Self::default();
         for (sound, samples) in decoded {
+            let named = |sfx: &&Sfx| sfx.card().name == sound.name;
             if sound.group == Group::Voice {
-                all.lines.insert(sound.name.clone(), samples);
-            } else if sound.looped {
+                let lines = samples.into_iter().flatten().collect();
+                all.lines.insert(sound.name.clone(), lines);
+            } else if let Some(sfx) = Sfx::ALL.iter().find(named) {
+                let shots = samples.into_iter().flatten().collect();
+                all.shots.insert(*sfx, shots);
+            } else if sound.looped || sound.name == POPS || is_tape(sound) {
                 for (sample, take) in samples.into_iter().zip(&sound.takes) {
-                    let hz = take.hz;
-                    all.loops.add(&sound.name, Record { sample, hz });
+                    let Some(sample) = sample else { continue };
+                    if !is_tape(sound) {
+                        let hz = take.hz;
+                        all.loops.add(&sound.name, Record { sample, hz });
+                    } else if !all.loops.add_climb(&sound.name, sample, &take.notes) {
+                        warn!("{} is no motor", take.file);
+                    }
                 }
-            } else if let Some(sfx) = Sfx::ALL.iter().find(|s| s.card().name == sound.name) {
-                all.shots.insert(*sfx, samples);
             } else {
                 debug!("nobody plays {}", sound.name);
             }
@@ -69,10 +82,16 @@ impl Recordings {
         all
     }
 
-    /// Decodes a piece of music, if there is one.
-    pub fn tune(&self, tune: Tune) -> Option<Sample> {
-        let sound = self.files.get(tune.name())?;
-        read(&self.files, sound, 0, Measure::Steady)
+    pub fn has_second(&self, tune: Tune) -> bool {
+        self.files.get(&second(tune)).is_some()
+    }
+
+    /// Decodes a piece of music, if there is one, and says how many bars it has.
+    pub fn tune(&self, tune: Tune, side: usize) -> Option<(Sample, u32)> {
+        let other = (side > 0).then(|| self.files.get(&second(tune))).flatten();
+        let sound = other.or_else(|| self.files.get(tune.name()))?;
+        let bars = sound.takes.first()?.bars;
+        Some((read(&self.files, sound, 0, Measure::Steady)?, bars))
     }
 
     pub fn len(&self) -> usize {
@@ -80,14 +99,25 @@ impl Recordings {
     }
 }
 
-fn takes(files: &Library, sound: &Sound) -> Vec<Arc<Sample>> {
-    let measure = if sound.looped || sound.group == Group::Voice {
+/// Name of the other song for the same purpose.
+fn second(tune: Tune) -> String {
+    format!("{}_b", tune.name())
+}
+
+/// A motor that climbs, with the notes it has on the way.
+fn is_tape(sound: &Sound) -> bool {
+    sound.takes.iter().any(|take| !take.notes.is_empty())
+}
+
+/// All takes of a sound; `None` for one that cannot be read.
+fn takes(files: &Library, sound: &Sound) -> Vec<Option<Arc<Sample>>> {
+    let measure = if sound.looped || sound.group == Group::Voice || is_tape(sound) {
         Measure::Steady
     } else {
         Measure::Hit
     };
     (0..sound.takes.len())
-        .filter_map(|take| read(files, sound, take, measure).map(Arc::new))
+        .map(|take| read(files, sound, take, measure).map(Arc::new))
         .collect()
 }
 
@@ -96,7 +126,9 @@ fn read(files: &Library, sound: &Sound, take: usize, measure: Measure) -> Option
         Ok(mut wave) => {
             let low = matches!(sound.group, Group::Engine | Group::Music);
             if wave.channels == 1 && !low && !ALL_BASS.contains(&sound.name.as_str()) {
-                filter::tame_bass(&mut wave.samples, DEEP.0, DEEP.1, sound.looped);
+                let blow = matches!(sound.group, Group::Impact | Group::Weapon | Group::Game);
+                let (hz, share) = if blow { DEEPEST } else { DEEP };
+                filter::tame_bass(&mut wave.samples, hz, share, sound.looped);
             }
             Some(to_sample(&wave, measure))
         }

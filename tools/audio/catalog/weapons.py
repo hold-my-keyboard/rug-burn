@@ -1,105 +1,354 @@
 """Weapons: `weapon/<weapon>_<event>`."""
 
-from .model import HIT, LOOP, RISE, WHOLE, sound
+from .model import (
+    BLAST,
+    CANNON,
+    CRASH,
+    ENDLESS_PUNCH,
+    GUN,
+    HIT,
+    LOOP,
+    RISE,
+    SIGNAL,
+    SNAP,
+    SOFT,
+    TAP,
+    TICK,
+    WHOLE,
+    sound,
+)
 
 SOUNDS = [
     # ---- nail gatling ----
-    # Fifteen of them a second: only short ones of the same kind, or it rattles like a box of tools.
     sound(
-        "weapon/gatling_shot", HIT, 6, "Single nail gun shot, sharp pneumatic crack with a heavy metallic snap, close-mic, dry",
-        takes=["oAhRQWnznDd5WuEO02Oi", "MgriCi8AqcC93Es5EVRX", "MgriCi8AqcC93Es5EVRX#2"],
-        reject=["aguP2ejcRscHTl5cTYZq#2", "RIGphejsxBiNnuElqboO", "oAhRQWnznDd5WuEO02Oi#2", "oAhRQWnznDd5WuEO02Oi#3"], single=True, longest=0.3,
+        "weapon/gatling_shot", HIT, 6,
+        "Single heavy autocannon round, razor-sharp crack, overdriven low punch, steel bolt clack, dry, very "
+        "short",
+        takes=["dYvEtEHujy9ZWQ6ooSUr", "ZSHTpMbn8wAqD0nWYIEI", "DheEJTl3LO0e5Bf009Di"], only=True, longest=0.22,
+        single=True, punch=GUN,
     ),
-    # The takes made for these two only clicked and hissed. The whir of the loop itself, faster and slower, fits it best.
-    sound("weapon/gatling_up", RISE, 2, takes=["eEoLwd2xuXyEznEv4jR0", "8yCZblS8yhekegJJM0Np"], level=-6, spin=[(0, 0.12), (0.12, 0.3), (0.55, 1.0), (0.75, 1.0)], fade=0.2),
-    sound("weapon/gatling_spin", LOOP, 1, "Rotary gun barrels spinning at full speed, steady electric motor whir with light metal rattle, constant, no shots", level=-8),
+    sound(
+        "weapon/gatling_up", RISE, 2,
+        "Minigun barrels spinning up fast, heavy electric motor howl rising, steel barrels whirring, menacing",
+        level=-6, takes=["SZ1xsq5F4CYZkrBpiyTE", "saLjcf0283vEcBL0aaGr"], longest=0.8,
+    ),
+    sound(
+        "weapon/gatling_spin", LOOP, 1,
+        "Rotary cannon barrels spinning flat out, heavy low metallic whirr, gear growl, constant, no shots",
+        level=-8, takes=["CMIw1ixKvLZbzTrbuCEo"], only=True, texture=True, length=10, thick=2, punch=ENDLESS_PUNCH,
+    ),
+    # The whir of an older loop running down: no take that was made for it sounds as heavy.
     sound("weapon/gatling_down", RISE, 2, takes=["8yCZblS8yhekegJJM0Np", "eEoLwd2xuXyEznEv4jR0"], level=-6, spin=[(0, 1.0), (0.3, 0.62), (0.7, 0.3), (1.2, 0.08)]),
-    sound("weapon/casing", WHOLE, 6, "One small brass casing bouncing on a wooden floor, tiny bright tinkles, close-mic, dry", level=-14),
-    sound("weapon/nail_hard", HIT, 6, "Single steel nail slamming into hard oak wood, tight woody thunk with a bright tick, close-mic, dry", level=-4, single=True),
-    sound("weapon/nail_vehicle", HIT, 6, "Single steel nail punching through thin sheet metal, sharp tinny clank with a short ring, close-mic, dry", level=-3, single=True,
-          borrow=[("H6AhE738esiLDIdpKvGt", 1.45), ("gYatl6ijxnih7f3S7bp4", 1.45)]),
-    sound("weapon/nail_plastic", HIT, 5, "Single steel pellet hitting a hard plastic shell, sharp brittle clack, close-mic, dry", level=-4, single=True),
-    sound("weapon/nail_soft", HIT, 4, "Single nail thudding into thick carpet, soft muffled thup, close-mic, dry", level=-7),
-    sound("hit/ricochet", HIT, 4, "Single bullet ricochet off a metal plate, bright ping and a fast falling whine, dry", level=-6),
-    # ---- cannon ----
-    sound("weapon/cannon_shot", HIT, 5, "Single heavy cannon shot, huge punchy low boom with a hard metallic crack, close-mic, dry, no echo", level=5),
-    sound("weapon/cannon_tail", RISE, 3, "Echo of a distant boom rolling away in a large empty wooden room, soft low rumbling tail", level=-2),
-    sound("weapon/shell_whistle", LOOP, 1, "Artillery shell whistling through the air, steady airy whistle at one constant pitch", level=-6, note=700, wide=1.0),
-    sound("weapon/cannon_reload", WHOLE, 2, "Heavy shell sliding into a metal tube and a steel breech clanking shut, close-mic, dry", level=-5),
-    # ---- rail zapper ----
-    sound("weapon/rail_hold", LOOP, 1, "High voltage capacitor fully charged, steady tense electric hum with fine static crackle, constant", level=-6),
-    sound("weapon/rail_shot", HIT, 5, "Single railgun shot, violent electric crack with a deep magnetic thump, close-mic, dry", level=4, fall=(0.12, 30)),
-    # The takes buzz evenly and stop. Played as a motor that stumbles and dies, after a last small arc, they fail.
     sound(
-        "weapon/rail_fizzle", RISE, 3, "Electric discharge failing, short weak buzz sputtering out, close-mic, dry",
-        takes=["9WPraoqsVqv37Rrsovqv", "BBdofbKsSx5bg8MFnMbE", "FDz7PwtXhnkHWbl0Mo93"], level=-6, fade=0.25,
-        spin=[(0, 1.0), (0.08, 1.05), (0.17, 0.4), (0.27, 0.95), (0.36, 0.85), (0.45, 0.25), (0.56, 0.7), (0.66, 0.15), (0.78, 0.45), (0.9, 0.1), (1.0, 0.2), (1.15, 0.03)],
-        add=[("weapon/rail_arc", 0.0, -4, 0.9)],
+        "weapon/casing", WHOLE, 6,
+        "One heavy bullet casing dropping on metal, crisp tinkling bounce",
+        level=-14, takes=["rGkkAdKK5WW6nI0IZWsE"], only=True, longest=0.7, punch=TAP,
     ),
-    sound("weapon/rail_arc", HIT, 5, "Short electric arc zap, sharp crackling spark, close-mic, dry", level=-2),
-    sound("weapon/rail_impact", HIT, 5, "Electric bolt hitting metal, sizzling snap with hot sparks spitting, close-mic, dry", level=-1),
-    # ---- torch ----
-    sound("weapon/torch_start", HIT, 3, "Gas torch igniting, one click and a sudden whoomp of flame, close-mic, dry", level=-2),
-    sound("weapon/torch_loop", LOOP, 2, "Flamethrower burning steadily, roaring pressurized gas flame, constant, close-mic", level=-1),
-    # The flame of the loop, running out of gas.
-    sound("weapon/torch_end", RISE, 3, takes=["Qiy59IXBS9kMeCG2DxtQ", "u8EPdSaWnQeFQB1taHbk"], level=-6, spin=[(0, 1.0), (0.12, 0.8), (0.35, 0.4), (0.7, 0.12)], fade=0.3),
-    # No take of its own yet: the hiss of overheated metal is the same kind of sound.
-    sound("weapon/torch_sizzle", RISE, 4, "Fire licking painted plastic, short sizzling hiss and crackle, close-mic, dry", takes=["LzJgvuZQAha4qsnDJQq5", "y0c6FNlo0qRTTza2l53Y", "yhDktYfzG4ov8RdvxMsy"], level=-7, low=900, longest=0.45, fade=0.25),
-    # ---- saw launcher ----
-    sound("weapon/saw_shot", HIT, 5, "Spring launcher firing a steel disc, heavy mechanical thwack with a ringing blade, close-mic, dry", level=1),
-    sound("weapon/saw_loop", LOOP, 1, "Steel saw blade spinning very fast in the air, singing metallic ring, constant, no motor", level=-5),
-    sound("weapon/saw_bounce", HIT, 6, "Spinning steel saw blade glancing off a hard surface, bright metallic zing, close-mic, dry", level=-2, single=True),
-    sound("weapon/saw_bite", HIT, 5, "Saw blade biting into metal and plastic, short harsh grinding cut, close-mic, dry"),
-    # ---- missiles ----
-    sound("weapon/missile_seek", HIT, 1, "One short clean radar blip, small cheap speaker, dry", level=-10, longest=0.09, fade=0.03),
-    sound("weapon/missile_lock", WHOLE, 1, "Three fast urgent high electronic beeps, target locked signal, small speaker, dry", level=-6, speed=0.75),
-    sound("weapon/missile_warning", LOOP, 1, "Urgent two-tone electronic missile warning alarm, fast beeping, small cheap speaker, dry", level=-6, speed=0.75),
-    sound("weapon/missile_launch", HIT, 5, "Small rocket launching, sharp ignition pop and a fast fiery whoosh, close-mic, dry", level=1),
-    sound("weapon/missile_loop", LOOP, 1, "Small rocket motor burning in flight, steady hissing roar, constant", level=-3),
-    sound("weapon/missile_bang", HIT, 5, "Small rocket explosion, sharp punchy bang with crackling debris, close-mic, dry", level=5),
-    # ---- cap mines ----
-    sound("weapon/mine_drop", WHOLE, 4, "Metal bottle cap dropping on a wooden floor, short wobbling clink, close-mic, dry", level=-6),
-    sound("weapon/mine_arm", WHOLE, 2, "Small mechanism arming, crisp double click with a rising electronic chirp, close-mic, dry", level=-7),
-    # A mine beeps every 0.4 s: a whole second of tone was one endless beep.
-    sound("weapon/mine_beep", HIT, 1, "One short high electronic warning beep, tiny piezo buzzer, dry", level=-6, longest=0.14, fade=0.03),
-    sound("weapon/mine_bang", HIT, 5, "Gunpowder cap exploding, hard sharp bang with a low thump and tinkling metal shrapnel, close-mic, dry", level=5),
-    # ---- glue and oil ----
-    sound("weapon/glue_shot", HIT, 4, "Thick glue squirting from a nozzle, wet rubbery spurt, close-mic, dry", level=-3),
-    sound("weapon/glue_splat", HIT, 5, "Big blob of thick glue splatting on a wooden floor, wet heavy slap, close-mic, dry", level=-2),
-    sound("weapon/oil_shot", HIT, 4, "Oil squirting from a pump nozzle, wet pressurized spray, close-mic, dry", level=-3),
-    sound("weapon/oil_splat", HIT, 5, "Thin oil splashing onto a wooden floor, wet slick splash, close-mic, dry", level=-3),
-    # What lights a fire, deeper: the takes made for this one were too faint.
     sound(
-        "weapon/oil_ignite", HIT, 4, takes=["RMeVSbYucq5ukQsEstKi", "hJgPdtI9jyJQvzAqwDyg"],
-        level=2, speed=0.68, tilt=[(160, 4)], several=True, fall=(0.15, 26),
+        "weapon/nail_hard", HIT, 6,
+        "Steel spike shot into hardwood at high speed, sharp cracking thunk, vibrating metal twang, loud",
+        level=-4, takes=["qOYPGWPDFJhghZJBCanZ", "AaN1taQGkRgtrUHNSJuO"], only=True, longest=0.35, single=True,
+        punch=SNAP, plain=["AaN1taQGkRgtrUHNSJuO"],
+    ),
+    sound(
+        "weapon/nail_vehicle", HIT, 6,
+        "Steel dart slamming into sheet metal, short, saturated, single hit",
+        level=-3, takes=["96rYvEJeYKvxc1e07DdL", "L0XJ3aBKB98IKxbdCY5Z"], only=True, longest=0.25, punch=TAP,
+    ),
+    sound(
+        "weapon/nail_plastic", HIT, 5,
+        "Steel spike punching through hard plastic at high speed, sharp brittle crack, loud",
+        "Bullet hitting a plastic shell, saturated, tight snapping transient, splitting crunch",
+        level=-4, takes=["AfWj3FRzatrs1ErdO7X5", "BkT4TFaMY1eq97X4bY74", "UoWOmUN5o7R6BZqhZOWp"], only=True,
+        longest=0.3, single=True, punch=SNAP, plain=["AfWj3FRzatrs1ErdO7X5", "UoWOmUN5o7R6BZqhZOWp"],
+    ),
+    sound(
+        "weapon/nail_soft", HIT, 4,
+        "Arrow thudding into a thick carpet at high speed, sharp thwack, deep muffled punch",
+        "Bullet hitting a sandbag, saturated, tight snapping transient, dull thump",
+        level=-7, takes=["1PgrITxpxsKmosopVCf0", "wkjSu7kEzUAIutjFmHvv"], only=True, longest=0.3, punch=SNAP,
+    ),
+    sound(
+        "hit/ricochet", HIT, 4,
+        "Bullet ricochet off steel, vicious cracking spark, fast screaming zing away, loud",
+        level=-6, takes=["ojrVu35PYrz4jCcyvySk", "lLtZZeuJCyqlzd71DI4E"], only=True, longest=0.8, several=True,
+        punch=TICK,
+    ),
+    # ---- cannon ----
+    sound(
+        "weapon/cannon_shot", HIT, 5,
+        "Massive tank cannon shot, razor-sharp crack, overdriven bass punch, metallic breech ring, extremely "
+        "loud",
+        level=5, takes=["VkqbQgS2l9ApmpiZ0qrW", "ivHRQP9J0URjpw1qEfAG"], only=True, longest=1.1, fall=(0.14, 30),
+        punch=CANNON,
+    ),
+    sound(
+        "weapon/cannon_tail", RISE, 3,
+        "Distant artillery echo rolling through a large hall, deep rumbling thunder tail, long",
+        level=-2, takes=["CzK1bfrJGdJNjcyiw4sJ", "rHr3Fcidfo4lmvoL20LB"], only=True, longest=2.4, punch=SOFT,
+    ),
+    sound(
+        "weapon/shell_whistle", LOOP, 1,
+        "Heavy artillery shell passing overhead, dark tearing air, low howl, no whistle, constant",
+        level=-6, takes=["aR2LHjGL2jfDROeJn6CM"], only=True, texture=True, length=10, thick=2, punch=ENDLESS_PUNCH,
+    ),
+    sound(
+        "weapon/cannon_reload", WHOLE, 2,
+        "Artillery reload, saturated, tight metal clanks, heavy bolt locking",
+        level=-5, takes=["jClPFS2wUzrvJk5QnSa0"], only=True, longest=0.9,
+    ),
+    # ---- rail zapper ----
+    sound(
+        "weapon/rail_hold", LOOP, 1,
+        "Tesla coil humming at maximum power, snapping electricity, saturated bass buzz, constant",
+        level=-6, takes=["a9ckEYk8KW2fwzWOmp1g"], only=True, punch=ENDLESS_PUNCH,
+    ),
+    sound(
+        "weapon/rail_shot", HIT, 5,
+        "Railgun shot, ear-splitting electric crack, overdriven magnetic bass slam, sizzling plasma tail, "
+        "extremely loud",
+        level=4, takes=["PKHohg48Mn1Hv5YmmWc3", "glzsayhw3COCs4CZmc8i"], only=True, longest=1.3, fall=(0.12, 28),
+        punch=CANNON, plain=["glzsayhw3COCs4CZmc8i"],
+    ),
+    sound(
+        "weapon/rail_fizzle", RISE, 3,
+        "Overloaded capacitor failing, harsh sputtering arcs, falling distorted buzz, dull metal thud",
+        level=-6, takes=["pkTi6kSOHPH4vPro3dfl"], only=True, longest=1, punch=SOFT,
+    ),
+    sound(
+        "weapon/rail_arc", HIT, 5,
+        "Arc welder strike, saturated, tight snapping transient, buzzing electric sizzle",
+        level=-2, takes=["NkDyWAJyBI7C0Pa9ItEb", "wpuZWFXWt5OZeWtZwB07"], only=True, longest=0.6, punch=TICK,
+        plain=["NkDyWAJyBI7C0Pa9ItEb"],
+    ),
+    sound(
+        "weapon/rail_impact", HIT, 5,
+        "Lightning hitting a metal car, saturated and compressed, tight snapping transient, sizzling arcs",
+        level=-1, takes=["vs72CExJx9GjZxqWWHFj", "LdT74BMrFGBsQry9WdpU"], only=True, longest=0.9, punch=BLAST,
+        plain=["vs72CExJx9GjZxqWWHFj"],
+    ),
+    # ---- torch ----
+    sound(
+        "weapon/torch_start", HIT, 3,
+        "Flamethrower igniting, hard metallic click, explosive fuel whoomp, roaring flame burst, extremely "
+        "loud",
+        "Fuel jet catching fire, saturated and compressed, tight snapping transient, deep fiery blast",
+        level=-2, takes=["ehXUGDXugMtKPjjGkYr5", "6teQG010Ch8WausAXx48", "TvECFdoE6NgHmvNsGjk3"], longest=0.8,
+        punch=BLAST, plain=["ehXUGDXugMtKPjjGkYr5"],
+    ),
+    sound(
+        "weapon/torch_loop", LOOP, 1,
+        "Flamethrower at full blast, deep ripping fire roar, heavy low end, constant",
+        level=-1, takes=["ckF3mGYuUBOizQdvdIxn"], only=True, punch=ENDLESS_PUNCH,
+    ),
+    sound(
+        "weapon/torch_end", RISE, 3,
+        "Flamethrower shutting off, heavy valve clunk, last burst of flame choking out, gas hiss",
+        level=-6, takes=["EqQKuGgd33PxqjfQWtm3", "ZptG6QrNGM8zzRQ9U22O"], only=True, longest=0.8, punch=SOFT,
+    ),
+    sound(
+        "weapon/torch_sizzle", RISE, 4,
+        "Paint burning off hot steel, vicious crackling sizzle, bubbling, popping",
+        level=-7, takes=["ikaaMVNdNX82OKnSE1wS", "FR4TAaSnhWYNwENA2zS1"], only=True, longest=0.6, punch=TICK,
+    ),
+    # ---- saw launcher ----
+    sound(
+        "weapon/saw_shot", HIT, 5,
+        "Sawblade launcher firing, massive mechanical thwack, screaming spinning steel flying away, extremely"
+        " loud",
+        level=1, takes=["WyLZ0iGmaXGS8jWN9bir"], only=True, longest=0.8, punch=SNAP,
+    ),
+    sound("weapon/saw_loop", LOOP, 1, "Steel saw blade spinning very fast in the air, singing metallic ring, constant, no motor", level=-5),
+    sound(
+        "weapon/saw_bounce", HIT, 6,
+        "Spinning circular saw blade ricochets off steel, violent screeching clang, sparks, whirring away",
+        level=-2, takes=["OoPCy6XIKzz8zvIpsqeV", "Iwx8fvIf51rvTdTuA38x"], only=True, longest=0.8, several=True,
+        punch=SNAP,
+    ),
+    sound(
+        "weapon/saw_bite", HIT, 5,
+        "Circular saw blade ripping into steel armor, violent screaming grind, showers of sparks, extremely "
+        "loud",
+        takes=["gc46wxeE4yK7UgFPhpcA", "vghKkVaNus6uP5YUOxAR", "3WD4xtwFfJOxXKxkpFvK"], only=True, longest=0.7,
+        several=True, punch=SNAP, plain=["gc46wxeE4yK7UgFPhpcA"],
+    ),
+    # ---- missiles ----
+    sound(
+        "weapon/missile_seek", HIT, 1,
+        "One dry distorted synth tick, cockpit radar, very short",
+        level=-10, takes=["Wg0uxl9WEtw88V4EI0bU"], longest=0.12,
+    ),
+    sound(
+        "weapon/missile_lock", WHOLE, 1,
+        "Fighter jet cockpit missile lock tone, fast gritty pulsing alarm that turns solid, aggressive, "
+        "analog",
+        level=-6, takes=["YzWfA3ylIORWgKXgQwpr"], longest=0.8, punch=SIGNAL,
+    ),
+    sound(
+        "weapon/missile_warning", LOOP, 1,
+        "Missile alarm in a fighter jet, fast low gritty pulse, constant",
+        level=-6, takes=["Re0yPMDQYFOBQl0soS33"], only=True, punch=ENDLESS_PUNCH,
+    ),
+    sound(
+        "weapon/missile_launch", HIT, 5,
+        "Missile launching from a truck, explosive ignition crack, roaring rocket blast tearing away, "
+        "extremely loud",
+        "Rocket launcher firing, saturated and compressed, tight snapping transient, heavy whoosh, burning "
+        "exhaust roar",
+        level=1, takes=["uwkI4XEINRL6eApY7ETu", "jBaJpOl7amB1S3ZajD7M"], only=True, longest=1.3,
+    ),
+    sound(
+        "weapon/missile_loop", LOOP, 1,
+        "Missile engine burning in flight, roaring rocket jet, gritty crackle, constant",
+        level=-3, takes=["8Cjwx8CgyMAcU27oVGvG"], only=True, punch=ENDLESS_PUNCH,
+    ),
+    sound(
+        "weapon/missile_bang", HIT, 5,
+        "Rocket warhead explosion, saturated and compressed, tight snapping transient, heavy falling sub "
+        "drop, gritty burning tail",
+        level=5, takes=["3Cz7PlAzEspkbPFYBsBw", "IDX3HAd36BwWwQdIf5Cr"], only=True, longest=1.5, fall=(0.14, 28),
+        punch=BLAST, plain=["IDX3HAd36BwWwQdIf5Cr"],
+    ),
+    # ---- cap mines ----
+    sound(
+        "weapon/mine_drop", WHOLE, 4,
+        "Steel hatch opening and a heavy metal mine dropping out, punchy mechanical clank",
+        level=-6, takes=["BuhIud4myC9a19888qsl", "nf97w69hGpXh56yYgAS0"], only=True, longest=0.6, punch=SNAP,
+        plain=["BuhIud4myC9a19888qsl"],
+    ),
+    sound(
+        "weapon/mine_arm", WHOLE, 2,
+        "Bomb armed, chunky metal switch clunk, two quick gritty beeps, tense",
+        level=-7, takes=["HNBvw7h9AY1S8DJZHVT5", "q1X2ChBHUjjSSdILK6NC"], longest=0.6, punch=SNAP,
+        plain=["HNBvw7h9AY1S8DJZHVT5"],
+    ),
+    # A mine beeps every 0.4 s: a whole second of tone was one endless beep.
+    sound(
+        "weapon/mine_beep", HIT, 1,
+        "One distorted sonar ping, tight and punchy, dark, very short",
+        level=-6, takes=["E4NwT9kV5cnYwfXBbwC5"], longest=0.14, punch=TICK,
+    ),
+    sound(
+        "weapon/mine_bang", HIT, 5,
+        "Buried charge exploding, saturated and compressed, tight snapping transient, dirt blast, clanging "
+        "steel fragments",
+        level=5, takes=["NxElg0AjYWj1uq4QFG6Z", "zS2NxgPBtZ00HqAuVsQi"], only=True, longest=1.4, fall=(0.14, 28),
+        punch=BLAST,
+    ),
+    # ---- glue and oil ----
+    sound(
+        "weapon/glue_shot", HIT, 4,
+        "Slime cannon firing, punchy pneumatic thump, thick wet gooey burst, loud",
+        "Thick sludge blasted from a hose, saturated, tight popping transient, gloopy splatter",
+        level=-3, takes=["KBZIbkA0vO3rLT0KBCnI", "UAcVXE83DGkYg7QAEzT0"], only=True, longest=0.7, punch=SNAP,
+    ),
+    sound(
+        "weapon/glue_splat", HIT, 5,
+        "Huge blob of slime hitting a wall, heavy wet slap, gooey squelch, stringy drips, loud",
+        level=-2, takes=["NC63alB7EbXfU3CXxAVk", "OOK2mg4Z7qi8p67lzr0Z", "ACZmnK2tF4XeVl8seU45"], only=True,
+        longest=0.8,
+    ),
+    sound(
+        "weapon/oil_shot", HIT, 4,
+        "Hydraulic line bursting, saturated, tight snapping transient, thick greasy spurt",
+        level=-3, takes=["nXIPRbqMmveX9278Vd1K"], only=True, longest=0.7, punch=SNAP,
+    ),
+    sound(
+        "weapon/oil_splat", HIT, 5,
+        "Thick oil hitting concrete, saturated, tight smacking transient, greasy splash",
+        level=-3, takes=["3173iwbm8eRmLpLD2F4R", "N1Jnpgs5wzzXaBRk2cuM"], only=True, longest=0.8, punch=SNAP,
+    ),
+    sound(
+        "weapon/oil_ignite", HIT, 4,
+        "Pool of fuel exploding into flames, deep fireball blast, overdriven low end, roaring fire, extremely"
+        " loud",
+        level=2, takes=["MhmrobrBl3IoH7haxOKK", "1TJAl3mDKS7StR2BJPC7", "KaB9giKBo1CstNvd0mea"], only=True,
+        longest=1.2, fall=(0.2, 22), punch=BLAST,
     ),
     # ---- EMP ----
-    sound("weapon/emp_charge", RISE, 2, "Static electricity building up, crackling buzz rising in pitch and level, dry", level=-4),
-    # Two of its takes are nothing but hum. The others have the pulse, one of them late; the arc gives the crack, the
-    # blast the weight.
-    sound("weapon/emp_pulse", HIT, 4, "Electromagnetic pulse blast, deep electric thump with a sweeping static discharge, close-mic, dry", level=5,
-          takes=["Lu75NBQgCW3cayJ3GvRM", "pTyf9QPqCKivBRVC2JWN"], reject=["j9UB2PdztTwESHKFDMjo", "jtv4GZII10eJojga4DjQ"], stretches={"pTyf9QPqCKivBRVC2JWN": [(1.1, 2.7)]},
-          vary="copies", low=45, tilt=[(110, -6)], fall=(0.1, 28), longest=1.1, fade=0.95,
-          add=[("weapon/rail_arc", 0.0, 2, 0.7), ("explosion/small", 0.0, -5, 0.8)]),
-    # Arcs of the rail zapper, smaller and faster.
     sound(
-        "weapon/emp_spark", HIT, 5, level=-2, speed=1.35, low=350, longest=0.5, fade=0.3, several=True,
-        takes=["RqttgEZg8GCGeacD8ip4", "nClcoWpNeBrO1JARsACL", "QETHT7VvatYqS4t1mgrp", "XdkfrjhHYZWgf8ZKVMPr"],
+        "weapon/emp_charge", RISE, 2,
+        "Giant capacitor bank charging up, electric whine climbing fast to a scream, crackling arcs, deep hum"
+        " swelling, tense",
+        "Tesla coil powering up, distorted buzz rising in pitch and volume, sparks getting faster",
+        level=-4, takes=["t3Sw6xtfGTTV5yWU4Ghl", "oFM7FuUItKZ8BAfXUevr"], longest=1.4, punch=SOFT,
     ),
-    sound("weapon/emp_fizzle", LOOP, 1, "Damaged electronics crackling and buzzing, small sparks, constant, close-mic", level=-6),
+    sound(
+        "weapon/emp_pulse", HIT, 4,
+        "Shockwave of electricity, saturated and compressed, tight snapping transient, giant falling sub "
+        "drop, sizzling discharge tail",
+        level=5, takes=["g0eoW0JJPikVyfoBC0VJ", "DKwAx3xOAgDHoTeK4DOt"], only=True, longest=1.6, fall=(0.2, 22),
+        vary="copies", punch=BLAST,
+    ),
+    sound(
+        "weapon/emp_spark", HIT, 5,
+        "Short circuit sparks bursting from a machine, vicious electric snaps, crackling, loud",
+        level=-2, takes=["8tAaaT5znjzDg0WiWvzs", "JsvLkoThfLi2RmFpZvXD"], only=True, longest=0.5, several=True,
+    ),
+    sound(
+        "weapon/emp_fizzle", LOOP, 1,
+        "Electronics short-circuiting, stuttering distorted buzz, violent sparks, constant",
+        level=-6, takes=["hVvOciDP5Y99dicekDM8"], only=True,
+    ),
     # ---- plough ----
-    sound("weapon/plow_thrust", HIT, 4, "Heavy pneumatic ram thrusting forward, fast air hiss and a steel clunk at the end, close-mic, dry", level=1),
-    sound("weapon/plow_slam", HIT, 5, "Steel plow blade slamming into a metal body, massive crunching clang, close-mic, dry", level=5),
-    sound("weapon/plow_scrape", LOOP, 1, "Steel blade scraping along a wooden floor, harsh steady grinding, constant, close-mic", level=-6, texture=True),
+    sound(
+        "weapon/plow_thrust", HIT, 4,
+        "Massive hydraulic ram firing forward, explosive air blast, heavy steel slam at the end, extremely "
+        "loud",
+        level=1, takes=["QZq4oS1iQ1xxVwJrMwCz", "jb0C7FGSWniqqhrnuHFE", "GDtQbXSgNiAnS6S14CZE"], only=True,
+        longest=0.8, punch=CRASH, plain=["QZq4oS1iQ1xxVwJrMwCz", "jb0C7FGSWniqqhrnuHFE"],
+    ),
+    sound(
+        "weapon/plow_slam", HIT, 5,
+        "Wrecking ball hitting a steel truck, saturated and compressed, tight crack, massive clanging boom",
+        level=5, takes=["990cGwbP41veekgfwhQq", "lNJ19uF0s1lPvyv8DmOv", "iB0dmqA249BWXz6dVFXa"], only=True,
+        longest=1.2, punch=CRASH, plain=["iB0dmqA249BWXz6dVFXa"],
+    ),
+    sound(
+        "weapon/plow_scrape", LOOP, 1,
+        "Steel blade dragged hard over the floor, saturated harsh scraping, constant",
+        level=-6, takes=["gwuZu9Pdh1hjoy0eyzUc"], only=True, punch=ENDLESS_PUNCH,
+    ),
     # ---- sentry trailer ----
-    sound("weapon/sentry_unfold", WHOLE, 2, "Mechanical gun turret unfolding, metal legs clacking out, servo whir and a locking clunk, close-mic, dry", level=-1),
-    sound("weapon/sentry_servo", LOOP, 1, "Small servo motor turning steadily, light electric whir, constant, close-mic, dry", level=-10),
-    sound("weapon/sentry_alert", WHOLE, 2, "Small robot chirp, two quick friendly electronic beeps, tiny speaker, dry", level=-7),
+    sound(
+        "weapon/sentry_unfold", WHOLE, 2,
+        "Military gun turret deploying fast, steel legs slamming out, servo snarl, heavy lock clunk, loud",
+        "Robot weapon unfolding in half a second, saturated, rapid metal clacks, hydraulic punch, final latch",
+        level=-1, takes=["uFjwhg1RjbhwBskdjmUg", "LTiyCkSSCb3XevktTjEL"], longest=1.4, punch=SNAP,
+    ),
+    sound(
+        "weapon/sentry_servo", LOOP, 1,
+        "Robot arm turning at one speed, saturated servo motor whirr, crisp little gears, constant",
+        level=-10, takes=["q0EEZSjN1OXLFymLOUgd"], only=True, punch=ENDLESS_PUNCH,
+        texture=True, length=10, thick=2,
+    ),
+    sound(
+        "weapon/sentry_alert", WHOLE, 2,
+        "Military robot alert, distorted double beep, rifle bolt clack, aggressive",
+        level=-7, takes=["CAQaNkNtsWtjcnsXIlF1", "eWUTsZgrrhMn4Klcl5li"], longest=0.5, punch=SIGNAL,
+    ),
     sound("weapon/sentry_shot", HIT, 6, "Single small automatic gun shot, tight dry snap with a metallic click, close-mic", level=-2, single=True, longest=0.45, fade=0.25, low=70, join=0.3, reject=["H9T5ZuU2bP5zRzV4C7Vu"]),
-    sound("weapon/sentry_expire", WHOLE, 2, "Small machine powering down, falling electric whine and a last click, close-mic, dry", level=-4),
+    sound(
+        "weapon/sentry_expire", WHOLE, 2,
+        "Robot shutting down, distorted servo groan falling in pitch, heavy steel slump, last spark",
+        level=-4, takes=["j07b3qFpUZy1uZOEPJmT"], only=True, longest=1.4, punch=SNAP,
+    ),
     # ---- shared by all ----
-    sound("weapon/empty", HIT, 3, "Empty trigger click, small mechanical tick, close-mic, dry", level=-10),
-    sound("weapon/overheat", WHOLE, 2, "Overheated metal venting steam, sharp hiss and ticking hot metal, close-mic, dry", level=-3),
+    sound(
+        "weapon/empty", HIT, 3,
+        "Jammed machine gun trigger, dry heavy clunk, short",
+        level=-10, takes=["g3yJWMeQob6feaTt4JN4"], only=True, longest=0.25, punch=TAP,
+    ),
+    sound(
+        "weapon/overheat", WHOLE, 2,
+        "Gun barrel overheating, violent steam burst, red hot metal sizzling, valve popping, loud",
+        level=-3, takes=["OZAS2FO0T5fgn1qkDKAh", "OcyhSuByadvbjkM2hoUR"], longest=1.5, punch=SNAP,
+        plain=["OcyhSuByadvbjkM2hoUR"],
+    ),
     sound("weapon/ready", WHOLE, 2, "Rifle bolt cocking, crisp mechanical clack-clack, close-mic, dry", level=-8, lead=6),
-    sound("weapon/turret", LOOP, 1, "Heavy turret ring rotating, low geared electric motor whir, constant, close-mic, dry", level=-10),
+    sound(
+        "weapon/turret", LOOP, 1,
+        "Tank turret rotating, heavy geared motor growl, steel ring grinding, constant",
+        level=-10, takes=["tQzOVVPbNxnEuWeqM15B"], only=True, punch=ENDLESS_PUNCH,
+    ),
 ]

@@ -4,6 +4,7 @@
 use super::ink::{Align, Cells, Face, Icon, Paint};
 use super::stage::{Anchor, Canvas};
 use crate::ui::color::*;
+use crate::vehicles::Motor;
 use avian3d::prelude::LinearVelocity;
 use bevy::prelude::*;
 use core_sim::prelude::*;
@@ -49,10 +50,11 @@ type Car<'a> = (
     &'a DriveInput,
     &'a LinearVelocity,
     Option<&'a VehicleStats>,
+    Option<&'a Motor>,
 );
 
 pub fn draw(mut canvas: Canvas, mut needle: Local<Needle>, cars: Query<Car, With<LocalVehicle>>) {
-    let Ok((vehicle, state, input, velocity, stats)) = cars.single() else {
+    let Ok((vehicle, state, input, velocity, stats, motor)) = cars.single() else {
         return;
     };
     // The drivetrain can make a car faster or slower than its body style is by itself.
@@ -92,7 +94,8 @@ pub fn draw(mut canvas: Canvas, mut needle: Local<Needle>, cars: Query<Car, With
         Some((Cells::default(), SWEEP)),
         paint,
     );
-    let revs = state.rpm.clamp(0.0, 1.0);
+    let motor = motor.copied().unwrap_or_default();
+    let revs = motor.rpm().clamp(0.0, 1.0);
     let paint = Paint::flat(if revs > REVS_HIGH {
         RED_LIT
     } else {
@@ -144,7 +147,7 @@ pub fn draw(mut canvas: Canvas, mut needle: Local<Needle>, cars: Query<Car, With
         Paint::flat(PAPER_DIM),
     );
 
-    gear(&mut pen, vehicle.shell.class(), state);
+    gear(&mut pen, vehicle.shell.class(), state, &motor);
     boost(&mut pen, state, refused(input, state), now);
 }
 
@@ -154,22 +157,22 @@ fn refused(input: &DriveInput, state: &VehicleState) -> bool {
 }
 
 /// In the gap at the bottom of the arc. Electric toys have no gears, but everybody can reverse.
-fn gear(pen: &mut super::ink::Pen, class: VehicleClass, state: &VehicleState) {
+fn gear(pen: &mut super::ink::Pen, class: VehicleClass, state: &VehicleState, motor: &Motor) {
     let shifts = matches!(
         class,
         VehicleClass::Muscle | VehicleClass::Crawler | VehicleClass::BigRig
     );
     let text = match (state.speed < REVERSING, shifts) {
         (true, _) => "R".into(),
-        (_, true) => state.gear.to_string(),
+        (_, true) => motor.gear.to_string(),
         _ => return,
     };
-    let color = match (state.speed < REVERSING, state.shift > 0.0) {
+    let color = match (state.speed < REVERSING, motor.shift > 0.0) {
         (true, _) => ORANGE_LIT,
         (_, true) => WHITE,
         _ => YELLOW,
     };
-    let size = if state.shift > 0.0 { 46.0 } else { 38.0 };
+    let size = if motor.shift > 0.0 { 46.0 } else { 38.0 };
     let at = Vec2::new(-2.0, 76.0);
     pen.text(
         &text,

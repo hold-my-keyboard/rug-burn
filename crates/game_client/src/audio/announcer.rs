@@ -2,9 +2,11 @@
 //! commentator says it in words.
 
 use super::alarm::{About, Alarm, Nags, quieter};
+use super::bank::Bank;
 use super::commentator::{Commentator, Wish};
 use super::ears::Place;
 use super::stage::{Shot, Stage};
+use crate::prefs::AudioPrefs;
 use bevy::prelude::*;
 use core_sim::prelude::*;
 use sound_gen::bank::Sfx;
@@ -35,10 +37,13 @@ pub fn announce(
     mut cues: MessageReader<FxCue>,
     me: Me,
     config: Res<MatchConfig>,
+    (bank, prefs): (Res<Bank>, Res<AudioPrefs>),
     mut stage: ResMut<Stage>,
     mut voice: ResMut<Commentator>,
     mut leader: Local<Leader>,
 ) {
+    // The music counts in by itself.
+    let counted = prefs.music > 0.0 && !bank.takes(Sfx::Overture).is_empty();
     let me = me.iter().next().map(|c| (c.slot, c.team));
     let mine = |slot: SlotId| me.is_some_and(|(own, _)| own == slot);
     for cue in cues.read() {
@@ -52,6 +57,9 @@ pub fn announce(
                     }
                 }
                 for (sfx, pitch, level, delay) in signal(*what, me, &mut leader) {
+                    if counted && sfx == Sfx::Countdown {
+                        continue;
+                    }
                     let shot = Shot::new(sfx, Place::Flat);
                     stage.play(shot.pitch(pitch).level(level).delay(delay));
                 }
@@ -318,7 +326,8 @@ pub fn watch(
             GameMode::KingOfTheDresser => "mode_king",
             GameMode::RaceToKill => "mode_race",
         };
-        voice.say(Wish::new(occasion, 3).after(1.7).fresh(2.5));
+        // First everybody hears motors and the band.
+        voice.say(Wish::new(occasion, 5).after(4.6).fresh(4.0));
     }
     let left = state.clock.ceil();
     if state.clock < LAST_SECONDS && state.clock > 0.0 && left < lately.clock {

@@ -49,7 +49,7 @@ pub fn hum(car: &HeardItem, part: CarSound, id: TextureId, how: TextureControls)
         LoopKey::Car(car.vehicle.slot, part),
         Patch::Texture(id),
         Controls::Texture(how),
-        Group::Sfx,
+        if car.local { Group::Mine } else { Group::Sfx },
         car.place(),
     );
     hold.priority = if car.local { 6 } else { 3 };
@@ -106,7 +106,8 @@ fn barrels(car: &HeardItem, gun: &PrimaryState, last: &mut Before, stage: &mut S
             TextureId::BarrelSpin,
             how(spin.sqrt() * busy, lerp(0.3, 1.0, spin)),
         );
-        hold.level -= 1.0;
+        hold.level -= 3.0;
+        hold.settles = 4.0;
         stage.hold(hold);
     }
 }

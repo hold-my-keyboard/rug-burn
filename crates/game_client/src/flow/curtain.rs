@@ -51,6 +51,11 @@ impl Curtain {
         self.stage == Stage::Open
     }
 
+    /// It closes on the way back to the menu.
+    pub fn goes_home(&self) -> bool {
+        matches!(self.stage, Stage::Closing(Go::Menu | Go::Lobby))
+    }
+
     /// Enough of the screen can be seen for something to happen on it.
     pub fn lets_see(&self) -> bool {
         self.cover <= 0.5

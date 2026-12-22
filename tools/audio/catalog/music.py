@@ -1,74 +1,179 @@
-"""Music of a toy band. The three match tunes share tempo and chords, so the game can fade between them at any moment:
-132 bpm, bars of D, F sharp minor, G and A in the calm one against D, D, G and A in the others, which fit. Calm and
-hot are 64 bars long, the last minute 32. The game also runs without any of these files.
+"""Music, 1999: big beat and breakbeat for the matches, a punk band for the menu and the last minute, and a broken toy box
+that counts every match in.
 
-`bars` lists the stretches of a take that make the loop: (first bar, number of bars), counted from the start of the
-file. The generator keeps the tempo it is asked for exactly (measured with music.beat) and begins on the first beat.
-No loop starts at bar 0, because nothing rings on there from a bar before.
+Every way to play has two songs, `music/<mode>_hot` with the whole band and `music/<mode>_calm` with drums and bass, and the
+same with `_b`. Both halves come from one take: the game lets them run side by side and changes from one to the other on a
+bar line, so they share the tempo and are whole phrases long. The countdown is at 120 beats a minute, so that "three, two,
+one" falls on its beats, and ends where the match begins. The drum roll is the build-up of the last minute's own song. The
+game also runs without any of these files.
+
+`bars` lists the stretches of a take that make the loop: (first bar, number of bars), counted from the start of the file.
+The generator keeps the tempo it is asked for exactly and begins on the first beat (measured with music.beat); captures/
+is not in the repository, so the stretches were found with the levels and the likeness of single bars.
 """
 
-from .model import STING, TRACK, sound
+from .model import SCORE, STING, TRACK, sound
 
-_ROOM = "close dry small-room recording, instrumental."
-_CHASE = (
-    "Playful chase tune by a tiny toy band, exactly 132 bpm, D minor, over one repeating eight-bar chord loop with the "
-    "same steady groove from start to end. First minute: sparse and sneaky, only plucked ukulele bass, soft brushed "
-    "snare and a few short toy piano notes. Second minute: the same groove and chords at full energy, driving snare "
-    "drum, busy toy piano, stabbing kazoo-like muted brass and hand claps. Last part: breathless finale of the same "
-    f"groove with double-time hand claps and rising muted brass. Tempo never changes, no breaks, no fade, {_ROOM}"
-)
-_CHORDS = "exactly 132 bpm, D major, one repeating four-bar chord loop with one chord per bar: D major, F sharp minor, G major, A major."
+
+def _song(name, prompt, take, bpm, hot, calm):
+    """The two halves of a song for a match."""
+    mode, _, side = name.partition("_")
+    side = side and "_" + side
+    return [
+        sound(f"music/{mode}_hot{side}", TRACK, 1, prompt, takes=[take], bpm=bpm, bars=hot),
+        sound(f"music/{mode}_calm{side}", TRACK, 1, prompt, takes=[take], bpm=bpm, bars=calm),
+    ]
+
 
 SOUNDS = [
+    # ---- matches ----
+    *_song(
+        "deathmatch",
+        "Big beat rock, 138 BPM, E minor, instrumental. A cocky five-note fuzz bass riff that sticks after "
+        "one listen, answered by snarling guitar and turntable scratches. Huge crunchy live breakbeat with a "
+        "loud snare. The riff plays at full power from the second bar, stops dead for one beat at the end of "
+        "every phrase, strips to drums and bass for eight bars, then slams back louder with a second guitar "
+        "in harmony. Dirty, dry, punchy, playful.",
+        "ZnO6AEP9WStwI6pF788B", 138, hot=[(40, 32)], calm=[(32, 8), (24, 8)],
+    ),
+    *_song(
+        "deathmatch_b",
+        "Big beat rock, 138 BPM, E minor, instrumental. A cocky five-note fuzz bass riff that sticks after "
+        "one listen, answered by snarling guitar and turntable scratches. Huge crunchy live breakbeat with a "
+        "loud snare. The riff plays at full power from the second bar, stops dead for one beat at the end of "
+        "every phrase, strips to drums and bass for eight bars, then slams back louder with a second guitar "
+        "in harmony. Dirty, dry, punchy, playful.",
+        "AIOqWx6hcMQBipvktle2", 138, hot=[(56, 16), (32, 8)], calm=[(40, 8)],
+    ),
+    *_song(
+        "race",
+        "High speed breakbeat rock, 145 BPM, E minor, instrumental. Chopped funk breaks at full throttle, "
+        "distorted bass galloping in sixteenths, a short soaring guitar hook that repeats and climbs, acid "
+        "squelches answering it. Full power from the start, one eight bar drums and bass breakdown, then the "
+        "hook returns with everything. Dry, punchy, crunchy, wild and fun.",
+        "IgHR4fQYPpWrZkpdAEnB", 145, hot=[(16, 32)], calm=[(48, 16)],
+    ),
+    *_song(
+        "race_b",
+        "Drum and bass speed with punk guitars, 145 BPM big beat, E minor, instrumental. Rolling breakbeats, "
+        "buzzsaw guitar riff, squealing acid lead that climbs higher and higher, siren stabs, abrupt stops "
+        "and savage drops, relentless forward rush, blown-out arcade racing energy.",
+        "OCBibu8F3MVHYs6Iojyn", 145, hot=[(48, 24), (16, 16)], calm=[(8, 7), (11, 1)],
+    ),
+    *_song(
+        "teams",
+        "Dirty funk metal big beat, 132 BPM, E minor, instrumental. Fuzz bass and wah guitar trade a "
+        "strutting riff, overdriven organ stabs, giant live breakbeat, cowbell, scratches. Starts at full "
+        "power. The riff stops for a one bar drum fill every eight bars. Eight bars of stripped drums and "
+        "bass, then the loudest version of the riff. Greasy, cocky, loud.",
+        "l5XnSqQygURh8zK1QxRF", 132, hot=[(28, 16), (52, 8), (8, 8)], calm=[(20, 8), (44, 8)],
+    ),
+    *_song(
+        "teams_b",
+        "Filthy funk rock big beat, 132 BPM, E minor, instrumental. A strutting fuzz bass riff, screaming wah"
+        " guitar, overdriven organ stabs, huge live breakbeats with cowbell, scratches and hard stops. It "
+        "starts with the riff at once, builds to a shouting guitar chorus, a drum solo break, and an insane "
+        "finale.",
+        "61ajkbjAnfmtK7lLGNbw", 132, hot=[(32, 32)], calm=[(8, 8)],
+    ),
+    *_song(
+        "king",
+        "Toy-box big beat, 140 BPM, E minor, instrumental. A broken toy piano plays a cocky five-note riff "
+        "twice, then the whole band slams into the same riff: snarling fuzz bass, guitar stabs, turntable "
+        "scratches, huge crunchy live breakbeat with a loud dry snare. The toy piano keeps answering the "
+        "band. Stops dead for one beat at the end of every phrase, strips to drums and bass for eight bars, "
+        "then slams back louder. Dirty, dry, punchy, mischievous.",
+        "Wchs9VZuDih4ebB4XqFy", 140, hot=[(40, 32), (8, 16)], calm=[(24, 16)],
+    ),
+    # Its other stretches have shouts in them, which get in the way of the announcer.
+    *_song(
+        "king_b",
+        "Chaotic arcade combat music: a detuned toy xylophone riff alone for four bars, then it drops into "
+        "heavy funky big beat with a snarling fuzz bass that doubles the same riff, exactly 140 bpm, E minor, "
+        "instrumental. Stomping crunchy live breakbeats, cowbell, turntable cuts, distorted organ stabs, "
+        "quirky yet aggressive, saturated loud mix. After the first drop a stripped section of 40 seconds "
+        "with only drums and fuzz bass; then the full drop returns with the xylophone riff hammered on top, "
+        "wilder and wilder to the end. Tempo never changes, no fade out, no vocals, never cute.",
+        "ORxyhVYv8BeRrkLSQyIo", 140, hot=[(16, 16), (48, 16)], calm=[(32, 8)],
+    ),
+    # ---- everything else that goes on ----
+    # It begins where the band comes back in: that is the first thing a player hears.
     sound(
         "music/menu", TRACK, 1,
-        "Cheerful cheeky swing tune by a tiny toy band, exactly 112 bpm, F major, catchy toy piano melody, plucked ukulele "
-        "bass, brushed snare, kazoo-like muted brass answers and light hand claps. Steady groove from start to end, no "
-        f"intro, no breaks, no fade out, {_ROOM}",
-        takes=["CXZkjYvlfSj0dLuSaWbz"], bpm=112, bars=[(4, 32)],
+        "Punk big beat, 165 BPM, E minor, instrumental. A cocky six-note guitar riff that sticks after one "
+        "listen, answered by fuzz bass and turntable scratches. Live punk drums doubled by a crunchy "
+        "breakbeat, loud dry snare. The riff plays at full power from the first second, stops dead for one "
+        "beat at the end of every phrase, opens into a soaring octave guitar chorus, strips to drums and bass"
+        " for eight bars, then slams back with a second guitar in harmony. Dirty, dry, punchy, playful.",
+        takes=["uRnXw0zGhhXvuSwYlEI6"], bpm=165, bars=[(16, 68), (4, 12)],
     ),
+    sound(
+        "music/menu_b", TRACK, 1,
+        "Garage punk rock instrumental with big beat drums, exactly 165 bpm, E minor, buzzing fuzz guitars "
+        "playing one unforgettable riff, stomping overdriven drums, dirty bass, shouting-loud attitude "
+        "without any voices, late 90s extreme sports video game energy. Full energy from the first beat, no "
+        "fade out, no vocals.",
+        takes=["qkJj6fk7Nib4nRiTAdHZ"], bpm=165, bars=[(32, 40), (16, 16)],
+    ),
+    # People stand at the workbench for minutes: no scratches that hammer all the time, and room for the clicks.
     sound(
         "music/garage", TRACK, 1,
-        "Lazy tinkering groove by a tiny toy band, exactly 92 bpm, B flat major, relaxed plucked ukulele bass, brushed "
-        "snare, light woodblock ticks, a few dreamy toy piano chords and a soft muted brass phrase now and then. Quiet "
-        f"background music with a steady groove from start to end, no intro, no breaks, no fade out, {_ROOM}",
-        takes=["0MRX2oZpN4LrGoNMXyAV"], level=-3, bpm=92, bars=[(4, 28)],
+        "Greasy garage funk, 100 BPM, E minor blues, instrumental. Dusty heavy hip hop break, distorted bass "
+        "riff that swaggers, wah guitar talking back, clanging metal percussion like wrenches on steel, dirty"
+        " electric piano, turntable cuts. Dark, cool, heavy, head-nodding, never sunny.",
+        takes=["aM4aRueaxf6gjdT2dJk6"], bpm=100, bars=[(8, 32)],
     ),
-    # It never came to the louder parts it was asked for: sneaky from start to end, twelve bars of it without bass.
-    sound("music/match_calm", TRACK, 1, _CHASE, takes=["xv7hAF9HZWwp5GeY25jt"], level=-4, bpm=132, bars=[(4, 64)]),
     sound(
-        "music/match_hot", TRACK, 1,
-        f"Frantic playful chase tune by a tiny toy band, {_CHORDS} Full energy from the first beat: driving snare drum, "
-        "busy running toy piano, bouncing ukulele bass, stabbing kazoo-like muted brass and loud hand claps on every "
-        f"backbeat. Same groove from start to end, no intro, no breaks, no ending, {_ROOM}",
-        takes=["JswPSrupYH2puesWtNxL"], bpm=132, bars=[(3, 32), (19, 16), (3, 16)],
+        "music/garage_b", TRACK, 1,
+        "Greasy garage funk, 100 BPM, E minor blues, instrumental. Dusty heavy hip hop break, distorted bass "
+        "riff that swaggers, wah guitar talking back, clanging metal percussion like wrenches on steel, dirty"
+        " electric piano, turntable cuts. Dark, cool, heavy, head-nodding, never sunny.",
+        takes=["3smdEAlkhF4p2sYg3iwO"], bpm=100, bars=[(10, 32)],
     ),
-    # The take for this one is all snare, claps and woodblock, without a tune: it plays over the hot one, twice as dense.
+    # Exactly a minute long.
     sound(
         "music/last_minute", TRACK, 1,
-        f"Breathless race-to-the-finish tune by a tiny toy band, {_CHORDS} Very urgent double-time feel: rapid snare rolls, "
-        "fast sixteenth-note hand claps and woodblock ticking, hammering toy piano high notes, galloping ukulele bass and "
-        "rising kazoo-like muted brass. Highest energy from the first beat to the last, no intro, no breaks, no ending, "
-        f"{_ROOM}",
-        takes=["JswPSrupYH2puesWtNxL"], level=1, bpm=132, bars=[(3, 32)],
-        over=[("cKRvmbFpXVXgeWA0oWTf", [(0, 24), (28, 8)], 5, [(0.25, -5)])],
+        "Punk metal big beat, 176 BPM, E minor, instrumental. A vicious five-note guitar hook in the very "
+        "first second, answered by a siren-like lead guitar and turntable scratches. Double time live drums "
+        "with chopped breakbeats, loud dry snare. Every four bars the hook climbs a step higher. Stops dead "
+        "for one beat, snare roll, slams back. Strips to drums and fuzz bass for four bars, then the hook "
+        "returns twice as thick. Dry, sharp, punchy, thrilling.",
+        takes=["eKA9IYLfyA2sEHAWXfvI"], bpm=176, bars=[(48, 16), (0, 16), (80, 12)],
+    ),
+    # ---- music with an end ----
+    # What comes right before the first bar of the last minute in its own take.
+    sound(
+        "music/drum_roll", STING, 1,
+        "Punk metal big beat, 176 BPM, E minor, instrumental. A vicious five-note guitar hook in the very "
+        "first second, answered by a siren-like lead guitar and turntable scratches. Double time live drums "
+        "with chopped breakbeats, loud dry snare. Every four bars the hook climbs a step higher. Stops dead "
+        "for one beat, snare roll, slams back. Strips to drums and fuzz bass for four bars, then the hook "
+        "returns twice as thick. Dry, sharp, punchy, thrilling.",
+        takes=["eKA9IYLfyA2sEHAWXfvI"], bpm=176, bars=[(46, 2)],
+    ),
+    # The band drops on the sample after its last one.
+    sound(
+        "music/countdown", SCORE, 1,
+        "Three, two, one: toy xylophone, stomp and fuzz bass, then a snare roll and a galloping guitar, a breath, one "
+        "last blow. Written down in countin.py.",
     ),
     sound(
         "music/victory", STING, 1,
-        "Short triumphant fanfare by a tiny toy band, F major, kazoo-like muted brass, toy piano run, snare roll and hand "
-        f"claps, ending on one big bright final chord with a small cymbal. Starts at once, {_ROOM}",
-        level=1, longest=4.5, fade=2.0,
+        "Triumphant punk rock finish, E major, instrumental: racing snare roll, bright octave guitar melody "
+        "of six notes, brass hits, final crashing chord that rings out.",
+        takes=["U6mdTgIsV5fHSIP9MG4U"], longest=7.0, fade=1.5,
     ),
     sound(
         "music/defeat", STING, 1,
-        "Short sad comic ending by a tiny toy band, D minor, a falling line of kazoo-like muted brass, two slow toy piano "
-        f"notes and one last low plucked bass note. Starts at once and stops clearly, {_ROOM}",
-        longest=6.0, fade=0.8,
+        "Short defeat ending of a big beat rock song, E minor, instrumental: the fuzz bass riff stumbles, the"
+        " drums trip over themselves, the tape slows down and stops, one last low distorted note, a sad wah "
+        "guitar.",
+        takes=["40WGTyLG36qjajQTVlkw"], longest=6.5, fade=1.2,
     ),
     sound(
         "music/draw", STING, 1,
-        "Short undecided ending by a tiny toy band, D minor, toy piano and ukulele walk up a few steps and stop on an open "
-        f"questioning chord with one light woodblock knock. Starts at once and stops clearly, {_ROOM}",
-        longest=3.5, fade=1.5,
+        "Short undecided ending, E minor, instrumental: two stabbing fuzz guitar chords, a question on the "
+        "wah guitar, a drum fill that goes nowhere, one hanging chord with feedback.",
+        takes=["n1JBv8emwr6IdzgRGkx3"], longest=5.0, fade=1.2,
     ),
 ]

@@ -81,6 +81,9 @@ pub struct Args {
     /// write what would be heard to this WAV file instead of playing it, also with --mute
     #[argh(option)]
     pub sound: Option<String>,
+    /// with --sound: also write every group of sounds (motors, music, announcer...) to its own file
+    #[argh(switch)]
+    pub stems: bool,
 
     /// render without a window
     #[argh(switch)]

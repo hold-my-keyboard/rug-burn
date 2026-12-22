@@ -5,11 +5,11 @@
 //! they play alone.
 
 use super::floors::{Floor, Tyre, TyreSound};
-use super::ground::{FULL_SPEED, Ground, GroundControls};
+use super::ground::{FULL_SPEED, Ground, GroundControls, SLIDES, slip_ease};
 use super::tape::Reel;
 use super::tracks::Tracks;
 use super::{Controls, Instrument, Records};
-use crate::dsp::live::{Drift, Noise, ease, sine};
+use crate::dsp::live::{Drift, Noise, Svf, ease, sine};
 use crate::dsp::{SR, clamp01, db, lerp, smoothstep};
 
 /// Longest stretch rendered in one go.
@@ -32,6 +32,17 @@ const FLOORS: [(&str, f32, f32); Floor::ALL.len()] = [
     ("glue", -21.5, -17.0),
 ];
 
+/// Note in Hz on which rubber sings when it begins to slide and when it slides as hard as it can, how much louder
+/// that is than the rush around it, as a factor, and how narrow. Much more of it whistles.
+const HOWL: (f32, f32) = (620.0, 1150.0);
+const HOWL_GAIN: f32 = 2.5;
+const HOWLS: f32 = 3.0;
+const SINGS_LESS: f32 = 0.85;
+/// Nothing above this many Hz in a gentle and in a hard slide: up there friction hisses like steam.
+const BRIGHT: (f32, f32) = (2400.0, 6500.0);
+/// What is left of a slide that goes on, as a factor.
+const WORN: f32 = 0.5;
+
 struct Surface {
     roll: Option<Reel>,
     skid: Option<Reel>,
@@ -46,8 +57,12 @@ pub struct RecordedGround {
     target: GroundControls,
     now: GroundControls,
     fresh: bool,
-    drift: [Drift; 2],
+    drift: [Drift; 3],
     knob: f32,
+    /// How long the tyres have been sliding, 0 = just begun, 1 = for good.
+    worn: f32,
+    howl: Svf,
+    tone: Svf,
 }
 
 impl RecordedGround {
@@ -72,8 +87,11 @@ impl RecordedGround {
             target: GroundControls::default(),
             now: GroundControls::default(),
             fresh: true,
-            drift: [Drift::new(seed ^ 0x61), Drift::new(seed ^ 0x62)],
+            drift: [0x61, 0x62, 0x63].map(|k| Drift::new(seed ^ k)),
             knob: 0.0,
+            worn: 0.0,
+            howl: Svf::new(HOWL.0, HOWLS),
+            tone: Svf::new(BRIGHT.0, 0.6),
         }
     }
 }
@@ -106,24 +124,39 @@ impl RecordedGround {
         let n = mid.len();
         let t = self.target;
         self.now.speed += (t.speed - self.now.speed) * ease(0.03, n);
-        self.now.slip += (t.slip - self.now.slip) * ease(0.035, n);
+        self.now.slip += (t.slip - self.now.slip) * slip_ease(t.slip > self.now.slip, n);
         self.now.press += (t.press - self.now.press) * ease(0.018, n);
         let c = self.now;
         let pace = c.speed / FULL_SPEED;
         let press = c.press.clamp(0.0, 2.0).sqrt();
         let size = lerp(0.65, 1.8, t.weight);
         let roll = self.tyre.roll * pace.powf(1.25).min(1.8) * press * size;
-        let slide = smoothstep(0.12, 0.75, c.slip) * smoothstep(3.0, 26.0, c.speed) * press;
+        let slide = smoothstep(SLIDES.0, SLIDES.1, c.slip) * smoothstep(3.0, 26.0, c.speed) * press;
+        // A slide begins sharp and high and settles: what goes on for seconds is no news.
+        let goal = if slide > 0.02 { 1.0 } else { 0.0 };
+        self.worn += (goal - self.worn) * ease(if goal > self.worn { 0.55 } else { 0.35 }, n);
+        let chirp = 1.0 + 0.14 * (1.0 - self.worn).powi(4);
         // Big tyres sound lower, fast ones higher, and no two seconds are alike.
         let heavy = lerp(1.12, 0.80, t.weight);
         let roll_speed =
             lerp(0.62, 1.30, clamp01(pace)) * heavy * (1.0 + 0.015 * self.drift[0].advance(1.7, n));
-        let slide_speed =
-            lerp(0.86, 1.16, clamp01(pace)) * heavy * (1.0 + 0.05 * self.drift[1].advance(4.3, n));
+        let slide_speed = lerp(0.86, 1.16, clamp01(pace))
+            * heavy
+            * chirp
+            * (1.0 + 0.05 * self.drift[1].advance(4.3, n));
+        // Recorded friction is a rush. Rubber sings in it, higher the harder it slides.
+        let hard = slide.min(1.0);
+        let sings = lerp(HOWL.0, HOWL.1, hard) * heavy;
+        self.howl
+            .tune(sings * (1.0 + 0.14 * self.drift[2].advance(3.1, n)), HOWLS);
+        self.tone.tune(lerp(BRIGHT.0, BRIGHT.1, hard), 0.6);
+        let slide = SINGS_LESS * slide * lerp(1.0, WORN, self.worn);
         let knob_step = c.speed / self.tyre.knobs.0 / SR;
         let chop = self.tyre.knobs.1 * smoothstep(1.0, 8.0, c.speed);
         let change = ease(0.045, n);
 
+        let mut rush = [0.0f32; PART];
+        let rush = &mut rush[..n];
         let from = self.knob;
         for (i, surface) in self.surfaces.iter_mut().enumerate() {
             let goal = if i == t.floor as usize { 1.0 } else { 0.0 };
@@ -146,13 +179,18 @@ impl RecordedGround {
             }
             if let Some(reel) = surface.skid.as_mut().filter(|_| slide > 1e-5) {
                 let mut share = before;
-                for m in mid.iter_mut() {
+                for x in rush.iter_mut() {
                     share += step;
-                    *m += slide * share * reel.tick(slide_speed).0;
+                    *x += slide * share * reel.tick(slide_speed).0;
                 }
             }
         }
+        for (m, x) in mid.iter_mut().zip(rush) {
+            *m += self.tone.low(self.howl.bell(*x, HOWL_GAIN));
+        }
         self.knob = (from + knob_step * n as f32).fract();
+        self.howl.settle();
+        self.tone.settle();
     }
 }
 

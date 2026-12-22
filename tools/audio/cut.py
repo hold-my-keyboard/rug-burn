@@ -40,9 +40,16 @@ Options a sound may carry in the catalogue (all optional):
     body        how much of its colour a take keeps when `own` changes its speed, 0..1 (0.6)
     with        [(take, its own note, dB), ...]: more takes of the same motor under it, at the same note
     lope        0..1, how much weaker every second beat of a motor gets; the note is an octave lower then
-    bpm, bars   music: the tempo, and the stretches that make the loop: [(first bar, number of bars), ...]
+    bpm, bars   music: the tempo, and the stretches that make the loop: [(first bar, number of bars), ...]. Music with
+                an end is cut on these bars, too, so that it can lead into something that begins on the next one
     over        music: other takes over it: [(take, bars, dB, [(beats later, dB) of quieter copies]), ...]
     whir        (take, dB): lay the single ticks of a take out at `note` per second over the whir of this one
+    snap, crack, boom, scoop, bright, grit, sampler
+                makes a polite recording hit like an arcade machine, see forge.py. With `add` it works on everything
+                laid together
+    punch       a set of these, see model.py
+    plain       takes that are better without the punch
+    only        True: no other takes than the named ones, although they are fewer than the wanted variations
 """
 
 from dataclasses import dataclass, field
@@ -50,9 +57,10 @@ from dataclasses import dataclass, field
 import numpy as np
 
 import dsp
+import forge
 import music
 import pitch
-from catalog.model import ENDLESS, ENGINE, HIT, PLACE, RISE, STEREO, TRACK, VOICE, WHOLE
+from catalog.model import ENDLESS, ENGINE, HIT, PLACE, RISE, STEREO, TRACK, WHOLE
 from takes import Shelf
 
 RATE = dsp.RATE
@@ -99,16 +107,24 @@ class Cut:
     faults: float = 0.0
     notes: list = field(default_factory=list)
     hz: float | None = None
+    # Motors that climb: the note at some moments, [(second, Hz), ...].
+    curve: list | None = None
 
     def blame(self, weight, note):
         self.faults += weight
         self.notes.append(note)
 
 
-def cut(sound, raw, event=0, speed=1.0, stretch=None):
+def options_of(sound, take):
+    """The options of a sound, for one of its takes."""
+    punch = {} if take in sound.cut.get("plain", ()) else sound.cut.get("punch", {})
+    return {**sound.cut, **punch}
+
+
+def cut(sound, raw, event=0, speed=1.0, stretch=None, take=None):
     """`raw` is [2, samples] at 48 kHz. `event` picks a later event of the same take. `speed` plays it faster, for
-    more variations. `stretch` uses only these seconds of it, (from, to)."""
-    options = sound.cut
+    more variations. `stretch` uses only these seconds of it, (from, to). `take` is its generation id."""
+    options = options_of(sound, take)
     stereo = sound.kind in STEREO
     x = raw if stereo else dsp.to_mono(raw)
     if "clean" in options:
@@ -118,12 +134,14 @@ def cut(sound, raw, event=0, speed=1.0, stretch=None):
     x = dsp.resampled(x, options.get("speed", 1.0) * speed)
     if "spin" in options:
         x = _spun(x, options["spin"])
-    if sound.kind == TRACK:
+    if "bars" in options:
         result = _tune(sound, x, options)
     elif sound.kind in ENDLESS:
         result = _loop(sound, x, options)
     else:
         result = _burst(sound, x, options, event)
+    if forge.wanted(options) and "add" not in options and result.wave.shape[-1] > 0.012 * RATE:
+        result.wave = forge.forged(result.wave, options, wrap=sound.kind in ENDLESS)
     level(sound, result)
     return result
 
@@ -719,6 +737,12 @@ def _tune(sound, x, options):
     result = Cut(x)
     beat = 60 / options["bpm"] * RATE
     wave = _bars(x, options["bars"], 4 * beat)
+    if sound.kind != TRACK:
+        if wave is None:
+            result.blame(99, "the take is too short")
+        else:
+            result.wave = _color(dsp.fade_out(wave, 0.015), options, wrap=False)
+        return result
     for ident, bars, decibels, echoes in options.get("over", []):
         layer = _bars(Shelf().wave(ident), bars, 4 * beat)
         if wave is None or layer is None:
@@ -760,7 +784,7 @@ def _bars(x, stretches, bar, soft=0.012):
 
 
 def measured(sound, wave):
-    steady = sound.kind in ENDLESS or sound.kind in STEREO or sound.kind == VOICE
+    steady = sound.kind in ENDLESS or sound.kind in STEREO
     return dsp.loudness_steady(wave) if steady else dsp.loudness_burst(wave)
 
 

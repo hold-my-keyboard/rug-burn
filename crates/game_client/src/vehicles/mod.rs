@@ -14,6 +14,7 @@ mod dents;
 mod gear;
 mod lamps;
 mod model;
+mod motor;
 mod own_light;
 mod pose;
 mod replay;
@@ -28,6 +29,7 @@ pub use animate::barrel_pitch;
 pub use assets::VehicleAssets;
 pub use damage::{LostPart, SmokeEmitter};
 pub use lamps::{Headlights, OwnHeadlights};
+pub use motor::Motor;
 pub use rig::{PartOffsets, Rig};
 pub use spring::visible_rate;
 pub use suspension::headroom;
@@ -105,6 +107,7 @@ pub fn plugin(app: &mut App) {
         .add_systems(
             Update,
             (
+                motor::turn,
                 show_simulated,
                 wreck::rise,
                 rig::build_rigs,

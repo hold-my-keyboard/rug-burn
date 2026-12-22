@@ -124,6 +124,15 @@ pub struct Ground {
 /// Speed at which rolling noise reaches its table loudness, units/s.
 pub const FULL_SPEED: f32 = 70.0;
 
+/// Slip at which a tyre begins to be heard, and at which it is as loud as it gets.
+pub const SLIDES: (f32, f32) = (0.32, 1.0);
+
+/// Share of the way to a new slip after `n` samples. Tyres bite and let go many times a second; to the
+/// ear that is one slide, so it goes on for a moment.
+pub fn slip_ease(more: bool, n: usize) -> f32 {
+    ease(if more { 0.07 } else { 0.32 }, n)
+}
+
 impl Ground {
     pub fn new(tyre: Tyre, seed: u32) -> Self {
         Self {
@@ -185,7 +194,7 @@ impl Instrument for Ground {
         let t = self.target;
         let quick = ease(0.025, n);
         self.now.speed += (t.speed - self.now.speed) * quick;
-        self.now.slip += (t.slip - self.now.slip) * ease(0.035, n);
+        self.now.slip += (t.slip - self.now.slip) * slip_ease(t.slip > self.now.slip, n);
         self.now.press += (t.press - self.now.press) * ease(0.018, n);
         self.now.flat += (t.flat - self.now.flat) * quick;
         self.now.weight = t.weight;
@@ -203,7 +212,7 @@ impl Instrument for Ground {
         let press = c.press.clamp(0.0, 2.0).sqrt();
         let size = lerp(0.62, 1.7, c.weight);
         let roll = self.tyre.roll * pace.powf(1.25).min(1.8) * press * size * 0.42 * self.made[0];
-        let slide = smoothstep(0.12, 0.75, c.slip) * smoothstep(3.0, 26.0, c.speed) * press;
+        let slide = smoothstep(SLIDES.0, SLIDES.1, c.slip) * smoothstep(3.0, 26.0, c.speed) * press;
         // Rolling noise gets brighter with speed.
         let lift = lerp(0.72, 1.18, clamp01(pace));
         self.body.tune(u.body[0] * heavy, u.body[1]);

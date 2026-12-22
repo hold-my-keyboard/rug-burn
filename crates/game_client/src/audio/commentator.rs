@@ -6,15 +6,18 @@
 
 use super::bank::Bank;
 use super::stage::Stage;
+use crate::state::AppState;
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use sound_gen::dsp::{Rng, db};
 use sound_gen::mix::{Blast, Command, Group, PlayCmd, Source, Start, VoiceId, VoiceParams};
 
 /// Average loudness of the voice in dB. Above everything except an explosion.
-const LEVEL: f32 = -16.0;
-/// Seconds between two lines.
+const LEVEL: f32 = -15.0;
+/// Seconds between two lines, when the second one must be said. See [`pause`].
 const BREATH: f32 = 0.18;
+/// Seconds at the end of every recorded line in which only the arena answers. The next line may begin over that.
+const RING: f32 = 0.5;
 /// A line this much more important cuts off the one that is being spoken.
 const INTERRUPTS: u8 = 4;
 /// Nobody wants to hear the same line twice within this many seconds.
@@ -51,6 +54,17 @@ impl Wish {
     }
 }
 
+/// Seconds of silence a line waits for after the one before. Somebody who never stops talking is not
+/// listened to: only what decides the match comes right away, and most of the rest is old by then.
+fn pause(weight: u8) -> f32 {
+    match weight {
+        0..=2 => 7.0,
+        3 | 4 => 4.0,
+        5 => 2.2,
+        _ => BREATH,
+    }
+}
+
 struct Speaking {
     voice: VoiceId,
     weight: u8,
@@ -61,6 +75,8 @@ struct Speaking {
 pub struct Commentator {
     wishes: Vec<(Wish, f32)>,
     speaking: Option<Speaking>,
+    /// When the last line ended or will end.
+    quiet: f32,
     /// When each occasion was last spoken about, and with which words.
     said: HashMap<&'static str, (f32, usize)>,
     now: f32,
@@ -72,6 +88,7 @@ impl Default for Commentator {
         Self {
             wishes: Vec::new(),
             speaking: None,
+            quiet: f32::NEG_INFINITY,
             said: HashMap::default(),
             now: 0.0,
             rng: Rng::named("commentator", 0),
@@ -105,8 +122,12 @@ impl Commentator {
         if self.speaking.as_ref().is_some_and(|s| now >= s.until) {
             self.speaking = None;
         }
+        let silence = now - self.quiet;
         let best = (0..self.wishes.len())
-            .filter(|i| self.wishes[*i].1 <= now)
+            .filter(|i| {
+                let (wish, due) = &self.wishes[*i];
+                *due <= now && (self.speaking.is_some() || silence >= pause(wish.weight))
+            })
             .max_by_key(|i| self.wishes[*i].0.weight)?;
         let bar = self.speaking.as_ref().map_or(0, |s| s.weight + INTERRUPTS);
         if self.wishes[best].0.weight < bar {
@@ -171,10 +192,11 @@ pub fn speak(
         priority: 19,
         blast: Blast::No,
     }));
+    commentator.quiet = commentator.now + (line.seconds() - RING).max(0.0);
     commentator.speaking = Some(Speaking {
         voice,
         weight: wish.weight,
-        until: commentator.now + line.seconds() + BREATH,
+        until: commentator.quiet,
     });
 }
 
@@ -189,9 +211,22 @@ pub fn hush(mut commentator: ResMut<Commentator>, stage: Res<Stage>) {
     }
 }
 
+/// The name of the game, once, as soon as the menu and the voice are there.
+pub fn title(
+    app: Res<State<AppState>>,
+    bank: Res<Bank>,
+    mut commentator: ResMut<Commentator>,
+    mut said: Local<bool>,
+) {
+    if !*said && *app.get() == AppState::Menu && !bank.lines("voice/title").is_empty() {
+        *said = true;
+        commentator.say(Wish::new("title", 5).after(0.9));
+    }
+}
+
 /// Somebody comes to the workbench.
 pub fn welcome(mut commentator: ResMut<Commentator>) {
-    commentator.maybe(0.7, Wish::new("garage", 1).after(0.9));
+    commentator.maybe(0.7, Wish::new("garage", 1).after(1.7));
 }
 
 #[cfg(test)]
@@ -205,10 +240,11 @@ mod tests {
             commentator.now += 1.0 / 60.0;
             if let Some(wish) = commentator.next(|_| true) {
                 commentator.choose(wish.occasion, 3);
+                commentator.quiet = commentator.now + 1.0;
                 commentator.speaking = Some(Speaking {
                     voice: VoiceId(1),
                     weight: wish.weight,
-                    until: commentator.now + 1.0,
+                    until: commentator.quiet,
                 });
                 heard.push((wish.occasion, commentator.now));
             }
@@ -219,12 +255,25 @@ mod tests {
     #[test]
     fn never_two_at_once_and_the_important_one_first() {
         let mut commentator = Commentator::default();
-        commentator.say(Wish::new("wreck", 3));
-        commentator.say(Wish::new("streak_3", 5));
+        commentator.say(Wish::new("lead_gained", 6));
+        commentator.say(Wish::new("streak_3", 7));
         let heard = listen(&mut commentator, 3.0);
         assert_eq!(heard.len(), 2);
         assert_eq!(heard[0].0, "streak_3");
         assert!(heard[1].1 - heard[0].1 >= 1.0);
+    }
+
+    #[test]
+    fn small_talk_waits_for_a_pause() {
+        let mut commentator = Commentator::default();
+        commentator.say(Wish::new("low_health", 3));
+        commentator.say(Wish::new("own_wreck", 4).after(1.5));
+        commentator.say(Wish::new("zone_moving", 4).after(4.5));
+        commentator.say(Wish::new("result_draw", 9).after(5.8).fresh(3.0));
+        let heard = listen(&mut commentator, 8.0);
+        // The wreck is old news when the voice has had its rest; the result does not wait for one.
+        let said: Vec<_> = heard.iter().map(|(what, _)| *what).collect();
+        assert_eq!(said, ["low_health", "zone_moving", "result_draw"]);
     }
 
     #[test]

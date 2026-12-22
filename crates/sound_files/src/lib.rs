@@ -67,6 +67,14 @@ pub struct Take {
     /// electric motor. Play the loop at `wanted / hz` to get a motor that fires `wanted` times a second.
     #[serde(default)]
     pub hz: Option<f32>,
+    /// Motors that climb only: the same note at some moments of the recording, (second, Hz). Between
+    /// two of them it glides.
+    #[serde(default)]
+    pub notes: Vec<(f32, f32)>,
+    /// Endless music only: how many bars it has, so that the game can change it on a bar line. 0 for
+    /// everything else.
+    #[serde(default)]
+    pub bars: u32,
     /// Announcer only: the words, for captions.
     #[serde(default)]
     pub text: Option<String>,

@@ -12,8 +12,8 @@ use sound_gen::live::EngineId;
 
 /// Seconds the exhaust stays hot enough to bang after the throttle closed.
 const HOT: f32 = 0.35;
-/// Share of the moments a hot exhaust really bangs.
-const BANGS: f32 = 0.45;
+/// Share of the moments a hot exhaust really bangs. The motors crackle by themselves.
+const BANGS: f32 = 0.25;
 /// Seconds a turbo needs to build pressure, and the pressure from which on it sneezes when the
 /// throttle closes.
 const SPOOL: f32 = 0.7;
@@ -27,6 +27,10 @@ const DRIVEN: (f32, f32) = (14.0, 1.2);
 const SPLASH: f32 = 10.0;
 /// Difference in speed between two tracks that makes them squeal, and how often, per second.
 const SQUEAL: (f32, f32) = (16.0, 0.5);
+/// Slip at which rubber tears loose with a bark, and below which it has a grip again.
+const LETS_GO: (f32, f32) = (0.5, 0.25);
+/// Seconds between two barks, the slowest car that barks, and how loud a bark is, in dB.
+const BARKS: (f32, f32, f32) = (0.55, 9.0, 11.0);
 /// Sparks per second at a car whose electronics are out.
 const SPARKS: f32 = 5.0;
 
@@ -60,6 +64,10 @@ pub struct Moment {
     rolled: bool,
     /// Pressure of the turbo, 0..1.
     spool: f32,
+    /// How much rubber slides over wood, whether it has torn loose, and seconds since it last barked.
+    slip: f32,
+    loose: bool,
+    quiet: f32,
 }
 
 /// Motors with a turbo that is heard on its own.
@@ -72,13 +80,13 @@ fn has_turbo(engine: EngineId) -> bool {
 
 impl Moment {
     fn of(car: &HeardItem) -> Self {
-        let (state, status) = (car.state, car.status);
+        let (state, status, motor) = (car.state, car.status, car.motor());
         Self {
             engine: Some(engine_of(car.vehicle.shell)),
             own: car.local,
-            shifting: state.shift > 0.0,
-            pull: state.load,
-            rpm: state.rpm,
+            shifting: motor.shift > 0.0,
+            pull: motor.load,
+            rpm: motor.rpm(),
             speed: state.speed.abs(),
             turn: car.track_difference(),
             boosting: state.boosting,
@@ -96,6 +104,17 @@ impl Moment {
             exhaust: 0.0,
             rolled: false,
             spool: 0.0,
+            // Only the player's own, and only on wood: on a rug rubber rubs, on stunt track it knocks.
+            slip: if car.local
+                && car.on_rubber()
+                && floor_under(car) == Some(GroundSurface::Hardwood)
+            {
+                state.skid
+            } else {
+                0.0
+            },
+            loose: false,
+            quiet: 0.0,
         }
     }
 
@@ -120,7 +139,7 @@ impl Moment {
         if fuel && exhaust > 0.45 && was.pull > 0.15 && self.pull <= 0.15 {
             exhaust = 0.0;
             if rng.chance(BANGS) {
-                play(Sfx::Backfire, rng.range(-7.0, 0.0), None);
+                play(Sfx::Backfire, rng.range(-11.0, -4.0), None);
             }
         }
         let mut spool = was.spool;
@@ -204,6 +223,19 @@ impl Moment {
             play(Sfx::TrackSqueal, rng.range(-6.0, 0.0), None);
         }
 
+        // Tyres bite, let go and bite again: one bark says it better than minutes of rushing.
+        let mut loose = was.loose && self.slip > LETS_GO.1;
+        let mut quiet = was.quiet + dt;
+        if !loose && self.slip > LETS_GO.0 {
+            loose = true;
+            if quiet > BARKS.0 && self.speed > BARKS.1 {
+                quiet = 0.0;
+                play(Sfx::Squeak, BARKS.2 + rng.range(-3.0, 0.0), None);
+            }
+        }
+
+        self.loose = loose;
+        self.quiet = quiet;
         self.warned = warned;
         self.exhaust = exhaust;
         self.rolled = rolled;
@@ -307,6 +339,28 @@ mod tests {
     }
 
     #[test]
+    fn tyres_bark_when_they_let_go_and_not_all_the_time() {
+        let grips = Moment {
+            speed: 40.0,
+            quiet: 1.0,
+            ..truck()
+        };
+        let slides = Moment { slip: 0.8, ..grips };
+        assert_eq!(heard(grips, slides, 2.0), [Sfx::Squeak]);
+        // Slow enough and nobody hears it.
+        let creeps = |m: Moment| Moment { speed: 3.0, ..m };
+        assert!(heard(creeps(grips), creeps(slides), 1.0).is_empty());
+        // Ten bites a second are one slide.
+        let (mut rng, mut was, mut barks) = (Rng::new(6), grips, 0);
+        for step in 0..180 {
+            let mut now = if step / 3 % 2 == 0 { slides } else { grips };
+            now.since(&was, 1.0 / 60.0, &mut rng, &mut |_, _, _| barks += 1);
+            was = now;
+        }
+        assert!((3..=6).contains(&barks), "{barks} barks in 3 s");
+    }
+
+    #[test]
     fn a_hop_is_heard_when_it_happens() {
         let hopped = Moment {
             hop: 1.5,
@@ -388,7 +442,7 @@ mod tests {
                 bang
             })
             .count();
-        assert!((60..=120).contains(&bangs), "{bangs} of 200");
+        assert!((30..=75).contains(&bangs), "{bangs} of 200");
         assert!(!heard(truck(), truck(), 1.0).contains(&Sfx::Backfire));
     }
 }

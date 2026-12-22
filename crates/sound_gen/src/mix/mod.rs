@@ -6,9 +6,11 @@
 //! voices ended.
 
 mod duck;
+mod glue;
 mod limiter;
 mod proto;
 mod reverb;
+mod tone;
 mod voice;
 
 pub use limiter::CEILING;
@@ -20,9 +22,11 @@ pub use proto::{
 use crate::dsp::db;
 use crate::dsp::live::Svf;
 use duck::Ducker;
+use glue::Glue;
 use limiter::Limiter;
 use reverb::Reverb;
 use std::sync::atomic::Ordering;
+use tone::Desk;
 use voice::{Smooth, Target, Voice};
 
 /// Samples mixed between two control updates.
@@ -44,6 +48,10 @@ const SAME_FIGHT: f32 = 0.5;
 
 type Stereo = [[f32; BLOCK]; 2];
 
+/// Hears every group by itself, left and right, before one drowns out the other, and with the number
+/// [`Group::COUNT`] the echo of the room.
+pub type Tap = Box<dyn FnMut(usize, &[f32], &[f32]) + Send>;
+
 pub struct Mixer {
     rate: f32,
     voices: Vec<Voice>,
@@ -54,8 +62,11 @@ pub struct Mixer {
     floor: [Svf; 2],
     ducker: Ducker,
     reverb: Reverb,
+    desk: Option<Desk>,
+    glue: Option<Glue>,
     limiter: Limiter,
     feed: Option<MixerFeed>,
+    tap: Option<Tap>,
     /// Voices that ended in this call, waiting to be reported.
     ended: Vec<Ended>,
     age: u64,
@@ -85,8 +96,11 @@ impl Mixer {
             floor: [Svf::new(FLOOR_HZ * 48_000.0 / rate, 0.7); 2],
             ducker: Ducker::new(),
             reverb: Reverb::new(rate),
+            desk: None,
+            glue: None,
             limiter: Limiter::new(rate),
             feed,
+            tap: None,
             ended: Vec::with_capacity(MAX_VOICES * 2),
             age: 0,
             last_bang: 1.0,
@@ -98,6 +112,20 @@ impl Mixer {
             energy: [0.0; Group::COUNT],
             counted: 0,
         }
+    }
+
+    /// The finished desk, as the game is heard: everybody has a place, see [`tone`], and everything is
+    /// held together, see [`glue`].
+    pub fn finished(mut self) -> Self {
+        self.desk = Some(Desk::new(self.rate));
+        self.glue = Some(Glue::new(self.rate));
+        self
+    }
+
+    /// Lets somebody listen to the groups one by one, for judging a mix.
+    pub fn tapped(mut self, tap: Tap) -> Self {
+        self.tap = Some(tap);
+        self
     }
 
     /// Average level of every group in the output since the last call, in dB.
@@ -118,6 +146,8 @@ impl Mixer {
             self.rate = rate;
             self.reverb = Reverb::new(rate);
             self.reverb.set(room);
+            self.desk = self.desk.is_some().then(|| Desk::new(rate));
+            self.glue = self.glue.is_some().then(|| Glue::new(rate));
             self.limiter = Limiter::new(rate);
             self.floor = [Svf::new(FLOOR_HZ * 48_000.0 / rate, 0.7); 2];
         }
@@ -178,7 +208,7 @@ impl Mixer {
                 .iter()
                 .find(|v| v.active && v.id == id)
                 .and_then(Voice::position),
-            Start::Beginning => None,
+            Start::Beginning | Start::At(_) => None,
         };
         let slot = self
             .voices
@@ -276,22 +306,27 @@ impl Mixer {
             }
         }
 
-        // Group volumes, then who drowns out whom.
+        // Group volumes and tone, then who drowns out whom.
         let mut levels = [0.0f32; Group::COUNT];
-        for ((bus, volume), level) in self
+        for (group, ((bus, volume), level)) in self
             .buses
             .iter_mut()
             .zip(&mut self.volumes)
             .zip(&mut levels)
+            .enumerate()
         {
             let (from, to) = volume.advance(n);
-            let mut energy = 0.0;
+            let seat = self.desk.as_ref().map_or(1.0, |desk| desk.level(group));
+            let (from, to) = (from * seat, to * seat);
             for side in bus.iter_mut() {
                 for (i, x) in side[..n].iter_mut().enumerate() {
                     *x *= from + (to - from) * i as f32 / n as f32;
-                    energy += *x * *x;
                 }
             }
+            if let Some(desk) = &mut self.desk {
+                desk.shape(group, bus, n);
+            }
+            let energy: f32 = bus.iter().flat_map(|side| &side[..n]).map(|x| x * x).sum();
             *level = (energy / (2 * n) as f32).sqrt();
         }
         let (before, after) = self.ducker.follow(&levels, n, self.rate);
@@ -305,6 +340,12 @@ impl Mixer {
         let room = self.volumes[Group::Sfx as usize].value();
         for x in wl[..n].iter_mut().chain(&mut wr[..n]) {
             *x *= room;
+        }
+        if let Some(tap) = &mut self.tap {
+            for (part, [left, right]) in self.buses.iter().enumerate() {
+                tap(part, &left[..n], &right[..n]);
+            }
+            tap(Group::COUNT, &wl[..n], &wr[..n]);
         }
         for (group, bus) in Group::ALL.into_iter().zip(self.buses.iter()) {
             let (from, to) = (before[group as usize], after[group as usize]);
@@ -335,13 +376,23 @@ impl Mixer {
         }
 
         let (g0, g1) = self.master.advance(n);
-        for (i, frame) in out.iter_mut().enumerate() {
-            let gain = HEADROOM * (g0 + (g1 - g0) * i as f32 / n as f32);
-            let mut l = self.floor[0].high((world[0][i] + front[0][i]) * gain);
-            let mut r = self.floor[1].high((world[1][i] + front[1][i]) * gain);
-            self.limiter.process(&mut l, &mut r);
-            frame[0] += l;
-            frame[1] += r;
+        let mut mix: Stereo = [[0.0; BLOCK]; 2];
+        for (((mix, floor), world), front) in
+            mix.iter_mut().zip(&mut self.floor).zip(&world).zip(&front)
+        {
+            for (i, x) in mix[..n].iter_mut().enumerate() {
+                let gain = HEADROOM * (g0 + (g1 - g0) * i as f32 / n as f32);
+                *x = floor.high((world[i] + front[i]) * gain);
+            }
+        }
+        let [left, right] = &mut mix;
+        if let Some(glue) = &mut self.glue {
+            glue.process(&mut left[..n], &mut right[..n]);
+        }
+        for ((frame, l), r) in out.iter_mut().zip(left).zip(right) {
+            self.limiter.process(l, r);
+            frame[0] += *l;
+            frame[1] += *r;
         }
         for filter in self.floor.iter_mut().chain(&mut self.muffle) {
             filter.settle();

@@ -4,7 +4,7 @@ The four loops are the same motor at four speeds. `hz` in the manifest is the no
 a mixer can play any speed: pick the two loops around it and play each at `wanted / hz`.
 """
 
-from .model import ENGINE, HIT, LOOP, RISE, WHOLE, sound
+from .model import BLAST, CRASH, ENDLESS_PUNCH, ENGINE, HIT, LOOP, RISE, SNAP, SOFT, TAPE, TICK, WHOLE, sound
 
 # slug: (what it is, idle, low, mid, high, start, stop)
 _CLOSE = "constant, close-mic, dry"
@@ -177,6 +177,79 @@ _SPEEDS = ("idle", "low", "mid", "high")
 _LEVELS = (-6, -3, -1, 0)
 
 
+# Every motor again as stretches of tape, see motors.py: long pulls through the revs, and notes that hold. The game runs
+# along them, and that is what one hears; the loops above serve the motors that are not in this list, and as held notes.
+_TAPES = {
+    "brickhouse": [
+        ("tzmCu1alar7fAUrJL7Ly", 0.15, 3.3, [(0.15, 56), (0.5, 80), (1, 130), (1.5, 190), (2.2, 258), (3.3, 265)]),
+        ("tzmCu1alar7fAUrJL7Ly", 3.7, 7, [(3.6, 283), (5, 318), (7, 318)]),
+        ("JLblkBToohwxpUw44UTF", 0.4, 3.4, [(0.5, 88), (1, 130), (2, 181), (3, 279), (3.4, 321)]),
+        ("JLblkBToohwxpUw44UTF", 3.9, 6.6, [(3.8, 244), (6.6, 298)]),
+        ("PqqiuWRTGBBsGB4aDzjk", 0.1, 7.6, [(0, 100), (2, 105), (2.5, 108), (3, 150), (3.5, 190), (4, 178), (5, 195), (6, 217), (7, 235), (7.6, 243)]),
+        ("UUm3ZPaTODTnSQDTtB7Y", 0.1, 6.2, [(0, 105), (1.3, 140), (2.5, 163), (3, 151), (4.2, 205), (4.6, 260), (5.2, 302), (5.7, 330), (6.3, 332)]),
+        ("lEt3Pwsa71F38oiIccX0", 0.1, 1.7, [(0, 74), (1.7, 74)]),
+        ("e9sWlJDSldKfSXfPuFi6", 0.25, 9.2, [(0, 152), (10, 150)]),
+        ("7jFdla2r0snmyzr2ZJmN", 1.9, 9.5, [(1.7, 300), (10, 300)]),
+    ],
+    "big_gulch": [
+        ("9ITc2zCQ7jxAjB03QlFO", 0.1, 5.4, [(0, 125), (1.9, 125), (3.5, 260), (5.4, 260)]),
+        ("LxcfkedRaja3eDHqTXDC", 0.6, 9.5, [(1, 93), (1.8, 109), (3, 109), (4, 179), (5, 232), (5.5, 249), (5.7, 235), (9.5, 235)]),
+        ("T4rpiYkBfQGNgVpn1Ppq", 0.1, 7.1, [(0, 110), (0.6, 110), (0.8, 144), (1, 179), (2, 221), (3, 249), (4, 256), (7.1, 252)]),
+        ("vIfQNn2Qv69Oh2rxZrxx", 0.8, 9.2, [(0, 128), (10, 129)]),
+        ("P5lwv4pdOi8BzhW2UfWj", 1.3, 9.8, [(1, 214), (10, 220)]),
+    ],
+    "nightshift": [
+        ("SVzLo4hp8BmPUDyujbgm", 0.05, 5, [(0, 98), (1.2, 100), (1.8, 125), (2.3, 185), (3, 235), (4, 268), (5, 292)]),
+        ("gZkRts6VYhtDnnBmCT2A", 0.1, 4.6, [(0, 60), (0.75, 101), (1.75, 108), (2.25, 129), (2.75, 159), (3.25, 211), (3.75, 252), (4.25, 302), (4.6, 320)]),
+        ("3oBFBJqk71NltsxaGsI0", 0.25, 5.1, [(0.25, 94), (1.75, 151), (2.8, 175), (5.1, 290)]),
+        ("66cDlhyZNCxXPmjQPQu7", 2.2, 3.1, [(2.2, 112), (3.1, 302)]),
+        ("66cDlhyZNCxXPmjQPQu7", 3.5, 5, [(3.5, 216), (5, 286)]),
+        ("39y75FCALGYjzwShyjoi", 1.6, 9, [(1, 146), (5, 143), (9, 140)]),
+        ("5N8T1pvtXSIsk1xgQzur", 0.1, 9.8, [(0, 116), (2.4, 118), (3.2, 130), (7.7, 131), (8.2, 124), (10, 124)]),
+    ],
+    "dustmite": [
+        ("ZjocC1JWFgTrC34Qvk9u", 0.05, 4, [(0, 108), (0.5, 158), (4, 160)]),
+        ("o6B7vo8YpExe3rWc91K5", 0.05, 4.5, [(0, 87), (1.5, 112), (3, 160), (4.5, 160)]),
+        ("ZK08uRSv7npRQhthQelg", 3, 6, [(3, 88), (6, 88)]),
+        ("Q3BDi9xggY8tCa4yosIS", 0.2, 6, [(0.2, 80), (6, 80)]),
+        ("vnHIuoWKud3Q0cT5nxG8", 4, 8.3, [(4, 67), (8.3, 67)]),
+        ("WxtYtoWga9LDUayRRYD9", 2.7, 9.9, [(2.7, 72), (4, 78), (6, 78), (6.3, 80), (6.8, 75), (10, 81)]),
+        ("5rw9JXIMb6amCimw7t6v", 3.4, 6.6, [(3.4, 74), (4, 82), (5, 87), (6, 102), (6.6, 125)]),
+        ("engine/dustmite/low", 2), ("engine/dustmite/mid", 1), ("engine/dustmite/high", 1),
+    ],
+    "zipline": [
+        ("2FXBiuMqfGjYtMAQY2Yn", 0.1, 5.4, [(0.1, 45), (1, 108), (2, 130), (3, 178), (4, 225), (4.3, 250), (5.4, 292)]),
+        ("2FXBiuMqfGjYtMAQY2Yn", 5.6, 8.5, [(5.6, 240), (7, 265), (8.5, 288)]),
+        ("FT0ZvbCXt3B69PBfo24K", 0.3, 2.5, [(0.3, 88), (1, 140), (2, 198), (2.5, 228)]),
+        ("FT0ZvbCXt3B69PBfo24K", 4.1, 7.7, [(4.1, 198), (5.4, 251), (7, 302), (7.7, 330)]),
+        ("pLvazO3Fgk42ksEX1AeA", 2.9, 7, [(2.9, 135), (4, 163), (5, 181), (5.5, 205), (7, 326)]),
+        ("catvkruJtGrSPmatXoOI", 0.75, 3.2, [(0.75, 85), (3.2, 168)]),
+        ("catvkruJtGrSPmatXoOI", 4.2, 6.2, [(4.2, 235), (6.25, 336)]),
+        ("LbI02N1DnliD542h33Bi", 0.2, 9.4, [(0, 193), (10, 192)]),
+        ("V5Condb5kuskeXsPKxb8", 0.1, 9.9, [(0, 227), (10, 227)]),
+    ],
+    # The ticking of the spring is too slow for a note: three octaves up it is one.
+    "thimble": [
+        ("engine/thimble/idle", 8), ("engine/thimble/low", 8), ("engine/thimble/mid", 8), ("engine/thimble/high", 8),
+    ],
+    "forkful": [
+        ("E1pqx12y6zzzk3GFRiKJ", 0.05, 7.4, [(0, 121), (1.3, 125), (2, 198), (2.5, 232), (3.5, 256), (4.2, 267), (7.5, 267)]),
+        ("wzPxrYTdCpjBq1LxtNnp", 0.05, 5, [(0, 48), (1, 120), (5, 120)]),
+        ("e0eFJMwwZIhLl20V55bq", 1, 3.3, [(1, 250), (3.3, 420)]),
+        ("DFgY18OHoN1fp7aI7BFi", 0.7, 9.2, [(0.5, 143), (10, 143)]),
+    ],
+    "skiff": [
+        ("hPfRCEiIPyMqV8iZR209", 0.1, 7, [(0, 55), (2, 65), (3, 92), (5, 114), (6, 117), (7, 139)]),
+        ("WqzEc0l8VnGjcL75fjyO", 0.05, 5, [(0, 59), (2, 120), (5, 120)]),
+        ("r2xqpdnzpt0fns67ulT4", 0.1, 9.9, [(0, 82), (2.9, 82), (3.3, 79), (6, 77), (10, 77)]),
+        ("zSeYCphzC56Sdc9whlEh", 0.1, 9.9, [(0, 106), (5, 108), (10, 111)]),
+    ],
+    "longhaul": [("engine/longhaul/low", 1), ("engine/longhaul/idle", 1), ("engine/longhaul/mid", 1), ("engine/longhaul/high", 1)],
+    "slabside": [("engine/slabside/low", 1), ("engine/slabside/idle", 1), ("engine/slabside/mid", 1), ("engine/slabside/high", 1), ("hUoQKCiqfn2LiE2l4szt", 1.6, 6, [(1.6, 70), (6, 71)])],
+    "bulwark": [("engine/bulwark/low", 1), ("engine/bulwark/idle", 1), ("engine/bulwark/mid", 1), ("engine/bulwark/high", 1)],
+    "ridgeback": [("engine/ridgeback/low", 1), ("engine/ridgeback/idle", 1), ("engine/ridgeback/mid", 1), ("engine/ridgeback/high", 1)],
+}
+
 # Loops that are put together differently, see cut.py.
 _SPECIAL = {
     # No take of the idle holds its speed: the slow drone with every second beat weaker does.
@@ -282,36 +355,144 @@ SOUNDS = [
         _moment(slug, "start", start, -2),
         _moment(slug, "stop", stop, -5),
     )
+] + [
+    sound(f"engine/{slug}/tape", TAPE, len(stretches), tape=stretches) for slug, stretches in _TAPES.items()
 ] + [    # ---- turbo, blower, brakes, gears ----
-    sound("engine/turbo_spool", RISE, 2, "Turbocharger spooling up, airy whistle rising fast in pitch, close-mic, dry", level=-8),
-    # The hiss of the air brake, smaller and shorter: the takes made for this one had no hiss.
-    sound("engine/blowoff", HIT, 5, "Turbo blow-off valve releasing pressure, short sharp airy sneeze, close-mic, dry", takes=["Av2E63GJ40DgpFBQ201q", "YVAHownO415DUhnx3EfK"], level=-3, speed=1.45, low=350, longest=0.45, fade=0.35),
-    sound("engine/air_brake", HIT, 5, "Truck air brake releasing, loud sharp pressurized hiss, close-mic, dry", level=-3),
-    sound("engine/backfire", HIT, 6, "Exhaust backfire, one sharp explosive pop with a short crackle, close-mic, dry", several=True),
-    sound("engine/shift", HIT, 5, "Heavy gear lever shifted, solid mechanical clunk, close-mic, dry", level=-10, several=True, longest=0.45, fade=0.15),
+    sound(
+        "engine/turbo_spool", RISE, 2,
+        "Turbine whine climbing quickly to a shriek, forced air roar",
+        level=-8, takes=["bRniCwPuheElIrLuo8p3"], only=True, longest=1.4, punch=SOFT,
+    ),
+    sound(
+        "engine/blowoff", HIT, 5,
+        "Turbo blow-off valve, violent pressurized flutter, sharp chirping air burst, loud",
+        level=-3, takes=["UiOaGaoEvgySyx4KmT3h"], only=True, longest=0.7, several=True, punch=TICK,
+    ),
+    sound(
+        "engine/air_brake", HIT, 5,
+        "Truck air brakes blasting, explosive pressurized hiss, heavy valve clunk, loud",
+        "Big rig air dump, saturated, tight popping transient, long rushing hiss",
+        level=-3, takes=["PXvsKxB7EHf18iNSwWsX", "QsDV5CBJ8QotDkwSAsHV"], only=True, longest=0.8, punch=TICK,
+    ),
+    sound(
+        "engine/backfire", HIT, 6,
+        "Race car exhaust backfire, gunshot bang with a crackling flame burst, extremely loud",
+        takes=["4zGF68972zg3bCyA7aDU", "azlVg1J60mkaiDX6N9xT"], only=True, longest=0.5, several=True, punch=BLAST,
+        plain=["azlVg1J60mkaiDX6N9xT"],
+    ),
+    # The crackle while a car pushes its motor: the heads of the best bangs.
+    sound("engine/pops", HIT, 6, takes=["4zGF68972zg3bCyA7aDU", "L93Mncip7SB53KNxeqVP", "azlVg1J60mkaiDX6N9xT", "1Jr88utz8YCiQ1lG4AY6", "5tczMFD3tKGZfZJvqpMJ", "ptvZUnAyuGOKdRzdvQna"], longest=0.45, fade=0.3, fall=(0.01, 90)),
+    sound(
+        "engine/shift", HIT, 5,
+        "Rifle-bolt gear change, saturated, tight snapping transient, steel clunk, very short",
+        level=-10, takes=["isG8uR7XAOg9Iz3wSgqK"], only=True, longest=0.35, several=True, punch=SNAP,
+    ),
     # ---- boost ----
-    sound("boost/start", HIT, 5, "Nitro boost kicking in, sudden pressurized blast of burning gas, close-mic, dry", level=2),
-    sound("boost/loop", LOOP, 2, "Nitro jet flame burning at full pressure, fierce steady roaring hiss, constant, close-mic"),
+    sound(
+        "boost/start", HIT, 5,
+        "Nitrous boost kicking in, explosive ignition crack, jet flame blast, deep overdriven thump, "
+        "extremely loud",
+        "Afterburner igniting, saturated and compressed, tight snapping transient, roaring rocket surge",
+        level=2,
+        takes=["oRCnQD3d80Tw2BLTV6j1", "ZosCP0dI8cx773ArHPkJ", "uFe2GEyLjqkJ9NXH54WV", "hv797s5ly0j0W8Qu91Ay"],
+        only=True, longest=1, punch=BLAST, plain=["ZosCP0dI8cx773ArHPkJ"],
+    ),
+    sound(
+        "boost/loop", LOOP, 1,
+        "Rocket engine burning at one level, chest-thumping rumble and ripping flame, constant",
+        takes=["4TqcTURVqSeXw1XHLMRY"], only=True, punch=ENDLESS_PUNCH,
+    ),
     # The flame of the loop, running out of gas.
     sound("boost/end", RISE, 3, "Burning gas jet shut off at once, flame collapses with a short choked puff, close-mic, dry", takes=["K98kO7FS5NJQBmMKMx6y", "oGXoM4ktbS70JbJVbmYS"], level=-6, spin=[(0, 1.0), (0.15, 0.85), (0.4, 0.45), (0.8, 0.15)], fade=0.3),
     # ---- trouble ----
-    sound("engine/sputter", LOOP, 1, "Engine misfiring badly, coughing and sputtering irregularly, constant, close-mic, dry", level=-4),
-    sound("engine/rattle", LOOP, 1, "Loose broken metal parts rattling on a shaking engine, constant, close-mic, dry", level=-8),
-    sound("engine/steam", LOOP, 1, "Steam leaking from an overheated radiator, steady hiss and bubbling, constant, close-mic, dry", level=-8),
+    sound(
+        "engine/sputter", LOOP, 1,
+        "Damaged muscle car idling rough, thumping misfires, exhaust popping, constant",
+        level=-4, takes=["BQg3rDKSzfHCo52cgtBX"], only=True, punch=ENDLESS_PUNCH,
+    ),
+    sound(
+        "engine/rattle", LOOP, 1,
+        "Loose steel plates shaking on a speeding truck, heavy clanking, crunchy, irregular, constant",
+        level=-8, takes=["L9i79pXTGqovpUTmcyOb"], only=True, texture=True, length=10, thick=2, punch=ENDLESS_PUNCH,
+    ),
+    sound(
+        "engine/steam", LOOP, 1,
+        "Boiler leaking hard, thick low hiss and bubbling, constant",
+        level=-8, takes=["7oIJzFahEB3q7URT2VSe"], only=True, punch=ENDLESS_PUNCH,
+    ),
     # ---- tracks ----
-    sound("track/clatter", LOOP, 1, "Steel tank tracks rolling slowly, regular heavy metal link clatter, constant, close-mic, dry", level=-3),
+    sound(
+        "track/clatter", LOOP, 1,
+        "Bulldozer crawling, hard metallic track clatter, grinding rollers, constant",
+        level=-3, takes=["9Tid7lr9BfbztPUgcDZR"], only=True, punch=ENDLESS_PUNCH,
+    ),
     sound("track/clatter_fast", LOOP, 1, "Steel tank tracks rolling fast, rapid heavy metal link clatter and squeaking rollers, constant, close-mic, dry", level=-1),
-    sound("track/squeal", RISE, 4, "Steel tank track squealing under strain, short rusty metal screech, close-mic, dry", level=-7, vary="copies", below=14, longest=1.3, fade=0.5),
+    sound(
+        "track/squeal", RISE, 4,
+        "Tank tracks screeching in a hard turn, harsh steel on steel shriek, grinding rollers, loud",
+        level=-7, takes=["g3bNb8dj9bOqFzIwy2PB", "4LbDFvelmrRlqWX4np2W"], only=True, longest=1, vary="copies",
+        punch=SNAP,
+    ),
     # ---- loader, claw, rig ----
-    sound("hydraulics/loop", LOOP, 1, "Hydraulic pump lifting a heavy load, straining steady whine, constant, close-mic, dry", level=-6, texture=True),
-    sound("hydraulics/stop", HIT, 3, "Hydraulic cylinder reaching its end, short hiss and a steel clunk, close-mic, dry", level=-6),
-    sound("hydraulics/grab", HIT, 4, "Steel forks sliding under a load, scrape and a solid clank, close-mic, dry", level=-3),
-    sound("hydraulics/release", HIT, 4, "Heavy load set free from steel forks, hydraulic hiss and a drop, close-mic, dry", level=-4),
-    sound("hydraulics/throw", HIT, 4, "Hydraulic catapult flinging a load, sudden hiss and a hard metal clack, close-mic, dry"),
-    sound("hydraulics/claw_fire", HIT, 3, "Grapple claw shot out on a steel cable, pneumatic pop and a zipping wire, close-mic, dry"),
-    sound("hydraulics/claw_catch", HIT, 4, "Steel claw snapping shut on something hard, metal clank and ratchet click, close-mic, dry", level=-2),
+    sound(
+        "hydraulics/loop", LOOP, 1,
+        "Hydraulic pump under load, low oily whine and gear growl, constant",
+        level=-6, takes=["04YhMeGwKUb9k63Rsi2v"], only=True, punch=ENDLESS_PUNCH,
+    ),
+    sound(
+        "hydraulics/stop", HIT, 3,
+        "Heavy hydraulic arm slamming to a stop, hard steel clunk, short pressure hiss, loud",
+        "Excavator arm locking, saturated, tight metal thunk, valve snap",
+        level=-6, takes=["in7bblZZ7tuaUfYFbPEt", "8d7MyfqcJK7KPbFA9qNL", "KEpAj5cO506v4YAqwJsR"], longest=0.5,
+        punch=SNAP,
+    ),
+    sound(
+        "hydraulics/grab", HIT, 4,
+        "Steel forks ramming under a car, violent scrape and a heavy clamp slam, loud",
+        level=-3, takes=["T67PeU7xy7dPsA80peLl"], only=True, longest=0.7, punch=SNAP,
+    ),
+    sound(
+        "hydraulics/release", HIT, 4,
+        "Latch blown open by hydraulics, saturated, tight snapping transient, pressure burst, metal rattle",
+        level=-4, takes=["xTsQI1SJ7uDeN8dAdkQG"], only=True, longest=0.8, punch=SNAP,
+    ),
+    sound(
+        "hydraulics/throw", HIT, 4,
+        "Catapult hurling a car, massive spring snap, heavy steel arm slam, whooshing air, extremely loud",
+        "Hydraulic ejector firing, saturated and compressed, tight cracking transient, deep punch, rushing "
+        "whoosh",
+        takes=["Gm606SH5vTVS6nZ95pXk", "IcY0KTmlV8ctPPQa9poV", "TpSz4tRcfmnp5ycpWcMS"], only=True, longest=0.8,
+        punch=CRASH, plain=["TpSz4tRcfmnp5ycpWcMS"],
+    ),
+    sound(
+        "hydraulics/claw_fire", HIT, 3,
+        "Harpoon gun firing, explosive pneumatic crack, steel cable whipping out fast, loud",
+        takes=["RmHcPDZ2tQPPcbOiYvFE", "sDk5nfUhj0ls0tFPCF2q"], only=True, longest=0.8, punch=SNAP,
+        plain=["RmHcPDZ2tQPPcbOiYvFE"],
+    ),
+    sound(
+        "hydraulics/claw_catch", HIT, 4,
+        "Steel grapple claw biting into a car, vicious metal clang, jaws locking, cable snapping tight, loud",
+        "Bear trap slamming shut on steel, saturated, tight snapping transient, heavy clank, chain jerk",
+        level=-2,
+        takes=["wSqBgRjUeaCQLuwve0D5", "vhIdJ54xOXSkjNniYHx3", "kJVmra36pq7rZeN9CsXg", "glAYEOL1ZQR66Am0NeNz"],
+        longest=0.7, punch=CRASH, plain=["wSqBgRjUeaCQLuwve0D5", "vhIdJ54xOXSkjNniYHx3", "kJVmra36pq7rZeN9CsXg"],
+    ),
     sound("hydraulics/winch", LOOP, 1, "Small electric winch reeling in a steel cable, steady grinding whir, constant, close-mic, dry", level=-7),
-    sound("engine/hitch", WHOLE, 3, "Trailer hitch unlocking, heavy steel latch clank and an air hose popping off, close-mic, dry", level=-1),
-    sound("engine/hop", HIT, 4, "Strong steel spring released, quick springy boing with a pneumatic puff, close-mic, dry", level=-3, vary="copies"),
-    sound("engine/flip", WHOLE, 3, "Toy car turned over and dropped back on its wheels, plastic flick and a bouncy landing, close-mic, dry", level=-5),
+    sound(
+        "engine/hitch", WHOLE, 3,
+        "Trailer hitch blown loose, heavy steel latch bang, air hose popping, chain drop, loud",
+        "Truck coupling unlocking, saturated, tight clanking transient, pressure burst",
+        level=-1, takes=["q4yHEhjawLYqcdNQwSm9", "V1t3Nupetj5MizwagmPZ", "GRLEZMgK7y425QoZABqg"], longest=0.8,
+    ),
+    sound(
+        "engine/hop", HIT, 4,
+        "Massive steel spring released, saturated, tight snapping transient, twanging recoil, air burst",
+        level=-3, takes=["HuR7LtbyHPHjfMgxiptz"], only=True, longest=0.7, vary="copies", punch=SNAP,
+    ),
+    sound(
+        "engine/flip", WHOLE, 3,
+        "Car flung over and slammed back on its wheels, whoosh, heavy suspension crash, rattling steel, loud",
+        level=-5, takes=["xgO3EsuNHJlDxmxyiu9y", "SDkDKDXI8QW32k692KzW"], only=True, longest=0.8, punch=SNAP,
+    ),
 ]

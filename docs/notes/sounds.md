@@ -15,15 +15,15 @@ recording: play a synthesised sound instead.
 * Every group has one loudness (table in `tools/audio/cut.py`). Loops, speech, rooms and music keep it within 2 dB; short
   hits stay up to 14 dB below because their peaks are at the limit already, so the mixer levels every file by its own
   meter. `level` in the manifest says how much louder or quieter a sound is meant to be; files are not turned down for it.
-* `hz` of an engine loop: the note that rises with the motor speed. Play it at `wanted / hz`. The four loops of a motor
-  count the same thing, high is 3 to 8 times idle. `tools/audio/revs.py OUT.png` draws every motor from idle to the top,
-  blended like in the mixer: all lines must rise.
-* `music/match_calm`, `match_hot` and `last_minute` share tempo, bar lines and chords: start them at the same position
-  (modulo their length) and fade between them at any moment.
+* `engine/*/tape` are recordings of a motor going up and down. `notes` in the manifest is its curve: (second, Hz). The four
+  loops `idle`, `low`, `mid`, `high` with one `hz` each are older; menus and start and stop still use them.
+* `music/<mode>_hot` and `music/<mode>_calm` are the whole band and the bare groove of one song: same tempo, same bar lines,
+  same length, so they may be swapped on any bar. `_b` is the second song of a mode, menu and garage have two as well.
 
 ## Licence
 
-Everything here was made with ElevenLabs. The manifest says for every file: maker, model, date and generation id. The
+Everything here was made with ElevenLabs, except the toy piano that counts a match in, which `countin.py` computes. The
+manifest says for every file: maker, model, date and generation id. The
 files may be shipped inside the game, never offered on their own. So a release packs them into one file, and **the
 folder is not in the public repository**: the game then plays the sounds it computes itself. Music is instrumental and
 lies in `music/`. The game must run without that folder as well: `tools/game release --no-music` makes a pack without the
@@ -32,7 +32,10 @@ group `Music`, and the mixer plays its own tunes. The terms for everybody who ge
 
 ## How it is made
 
-Takes are chosen by measurement and by looking at pictures, not by ear.
+Takes are chosen by ear. The ears are Gemini's: Claude cannot hear. Every candidate for a sound is put into one clip, blind,
+in random order and at the same loudness, and the listener is told what the sound is for and that it is heard inside a loud
+mix, again and again. The first set of sounds was chosen by measurement and by looking at pictures, and it showed: most of
+its sounds got 3 to 5 of 10. The ones that replaced them get 7 or 8.
 
 1. `tools/audio/catalog/` says what every sound is called, what to ask for and how to cut it (options: top of `cut.py`).
 2. `tools/audio/wanted.py` prints the prompts that still need takes. They run as lists in one flow of the connector (at
@@ -47,13 +50,21 @@ Takes are chosen by measurement and by looking at pictures, not by ear.
    the band come in on it, ends on a last chord and gives way to blasts. The picture is copied, the sound of the game
    stays where it was. The licence was only checked for music in the game: read it again before a film is published.
 
+* What to ask for: material and weight, "crunchy, saturated, heavy, low", "single hit" or "constant". "Close-mic, dry", which
+  the first set asked for everywhere, gives small and polite sounds.
+* `forge.py` gives a cut its punch the way a mixing desk does: a harder attack, body, a little overdrive. The sets
+  (`TAP`, `CRASH`, `GUN`, `BLAST`...) are in `catalog/model.py`.
+* A loop is judged over its seam, six seconds long. Anything that swells or pulses comes round again and again: `texture=True`
+  lays two layers of short pieces over each other instead, `thick` adds a third below them.
 * Loops: the steadiest part of a take, level evened out, cut between two places that sound alike and blended into each
   other. Patchy or swelling grounds are laid out of pieces of their full parts (`texture`). In loops that one drives on for
   minutes no single tick may stand out (`calm`), or the ear learns the loop.
 * The meter hardly counts deep notes, so a bare bass tone gets turned up until it booms: `build.py` says "only deep bass or
   hiss" when less than 5 % of a file lies between 130 Hz and 9 kHz. On purpose only for `explosion/sub`.
 * Beeps come back at 4 kHz whatever is asked for: `speed` brings them down to 2 to 3 kHz.
-* Engines get the wobble of their note removed and are cut at a whole number of firings. The generator has no idea of
+* Motors for driving are asked for as "accelerating from idle to redline, one long pull"; `pulls.py` follows their note and
+  `motors.py` cuts them into tapes with even loudness.
+* The older engine loops get the wobble of their note removed and are cut at a whole number of firings. The generator has no idea of
   revs ("full speed" may come back lower than "low speed"), so for most motors the note an ear hears in the take is
   given by hand (`own`) and the take is played up to twice as fast, with most of its colour put back (`_same_body`).
 * Most motors hold their note for one to three seconds only, and a loop of that length is a rhythm. `_longer` lays about
@@ -73,8 +84,14 @@ Takes are chosen by measurement and by looking at pictures, not by ear.
   them, a light hit is a tick of 20 ms.
 * Starts, stops and endings that came back without a motor or a flame in them are the loop itself, played through a
   curve of speeds (`spin`). Thimble's clockwork is laid out of single ticks (`clockwork.py`).
-* Music is cut on bar lines by counting: the generator keeps the tempo it is asked for exactly. The last minute is the
-  hot tune under a second take of snare, claps and woodblock.
-* The announcer speaks 13 passages; `speech.py` cuts them into lines by the times of the words and adds the megaphone.
+* Songs are cut on bar lines by counting: the generator keeps the tempo it is asked for exactly and begins on the first beat.
+  The bare groove is a part of the same song where the guitars rest. The drum roll before the last minute comes from the song
+  of the last minute.
+* Songs are judged twice: whole, and then half a minute of each against the others at the same loudness, with the question
+  whether it is still good after ten minutes. Four songs were replaced after the second round. What is
+  exciting once wears out first: scratches that hammer, a siren, a lead guitar that never rests. Bars with shouts in them
+  are left out, because the announcer talks over them.
+* The announcer has 139 lines in several takes each. `speech.py` cuts them by the times of the words, takes out gasps, and
+  sends them through the loudspeakers of an arena.
 * `vorbis.py` calls the reference encoder because ffmpeg's changes the length of a file by up to 128 samples, which is a
   click in a loop.

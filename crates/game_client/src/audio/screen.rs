@@ -20,6 +20,8 @@ use std::f32::consts::{PI, TAU};
 /// A spray can that stood for this many seconds is shaken first, for this long.
 const SETTLED: f32 = 6.0;
 const SHAKEN: f32 = 0.35;
+/// Pitch and loudness in dB of the door that falls shut on the way back to the menu.
+const BACK: (f32, f32) = (0.84, -4.0);
 /// Speed of the turntable in radians/s at which its motor sounds as recorded.
 const PLATTER: f32 = 1.6;
 
@@ -71,7 +73,7 @@ fn typed(edit: On<FieldEdited>, mut stage: ResMut<Stage>) {
     }
 }
 
-/// Pitch and loudness in dB of a part: a whole body lands heavier than a power core.
+/// Pitch and loudness in dB of a part that comes off: a whole body is heavier than a power core.
 fn heft(slot: Slot) -> (f32, f32) {
     match slot {
         Slot::Shell => (0.72, 3.0),
@@ -79,6 +81,48 @@ fn heft(slot: Slot) -> (f32, f32) {
         Slot::Primary => (1.0, 0.0),
         Slot::Secondary => (1.05, -1.0),
         Slot::Core => (1.2, -2.0),
+    }
+}
+
+/// What it sounds like when a part is fitted: sound, pitch, loudness in dB on top of its card, seconds after it touched
+/// down. Every kind has something that no other one has, so that the ear knows what was changed. The thud they share is
+/// soft and what is their own is loud, or the music leaves nothing of them but the thud.
+fn fitting(slot: Slot) -> &'static [(Sfx, f32, f32, f32)] {
+    match slot {
+        // A hollow body drops onto its frame and snaps in at both ends.
+        Slot::Shell => &[
+            (Sfx::LandPlasticHeavy, 0.8, -2.0, 0.0),
+            (Sfx::PlasticHeavy, 0.75, -6.0, 0.01),
+            (Sfx::PartDrop, 0.65, -1.0, 0.02),
+            (Sfx::PartOn, 0.68, 3.0, 0.25),
+            (Sfx::PartOn, 0.76, 4.0, 0.36),
+        ],
+        // Rubber, then the air wrench on two nuts. The only ones that get the wrench.
+        Slot::Drivetrain => &[
+            (Sfx::PartDrop, 0.92, -2.0, 0.0),
+            (Sfx::PartOn, 0.92, -3.0, 0.05),
+            (Sfx::Squeak, 1.0, 15.0, 0.08),
+            (Sfx::Ratchet, 1.0, 6.0, 0.17),
+            (Sfx::Ratchet, 1.12, 7.0, 0.62),
+        ],
+        // A gun is racked.
+        Slot::Primary => &[
+            (Sfx::PartDrop, 1.0, -6.0, 0.0),
+            (Sfx::PartOn, 1.0, -6.0, 0.05),
+            (Sfx::CannonReload, 1.0, 10.0, 0.17),
+        ],
+        // A hiss, and the hydraulics clamp down.
+        Slot::Secondary => &[
+            (Sfx::PartDrop, 1.05, -6.0, 0.0),
+            (Sfx::LiftThrow, 1.15, -2.5, 0.05),
+            (Sfx::LiftStop, 1.0, 6.5, 0.42),
+        ],
+        // A spark, and the core wakes up.
+        Slot::Core => &[
+            (Sfx::PartOn, 1.25, -1.0, 0.0),
+            (Sfx::EmpSpark, 1.0, 5.0, 0.07),
+            (Sfx::PickupOvercharge, 0.97, -3.0, 0.16),
+        ],
     }
 }
 
@@ -96,10 +140,9 @@ pub fn bench(
                 stage.play(screen(Sfx::PartOff).pitch(pitch).level(level));
             }
             Cue::PartLanded(slot) => {
-                let (pitch, level) = heft(*slot);
-                stage.play(screen(Sfx::PartDrop).pitch(pitch).level(level));
-                stage.play(screen(Sfx::PartOn).pitch(pitch).delay(0.05));
-                stage.play(screen(Sfx::Ratchet).delay(0.17));
+                for &(sfx, pitch, level, after) in fitting(*slot) {
+                    stage.play(screen(sfx).pitch(pitch).level(level).delay(after));
+                }
             }
             Cue::Rejected => stage.play(screen(Sfx::Reject)),
             Cue::Painted => {
@@ -169,12 +212,15 @@ pub fn listen(
     mut closed: RemovedComponents<UiModal>,
     curtain: Option<Res<Curtain>>,
     mut covered: Local<Option<f32>>,
+    mut home: Local<bool>,
     mut stage: ResMut<Stage>,
 ) {
     let now = focus.get().filter(|e| widgets.contains(*e));
     if now != *last_focus {
+        // A new page brings its own first focus. That was not a move of the player, whose click is still in the air.
+        let moved = last_focus.is_none_or(|before| widgets.contains(before));
         *last_focus = now;
-        if now.is_some() {
+        if now.is_some() && moved {
             stage.play(screen(Sfx::UiHover));
         }
     }
@@ -196,10 +242,49 @@ pub fn listen(
     }
     if let Some(curtain) = curtain {
         let before = covered.replace(curtain.cover).unwrap_or(curtain.cover);
+        // The way back to the menu is no big entrance: the same door, but heavier and farther away.
+        let door = |sfx, home| {
+            let (pitch, level) = if home { BACK } else { (1.0, 0.0) };
+            screen(sfx).pitch(pitch).level(level)
+        };
         if before <= 0.0 && curtain.cover > 0.0 {
-            stage.play(screen(Sfx::CurtainClose));
+            *home = curtain.goes_home();
+            stage.play(door(Sfx::CurtainClose, *home));
         } else if before >= 1.0 && curtain.cover < 1.0 {
-            stage.play(screen(Sfx::CurtainOpen));
+            stage.play(door(Sfx::CurtainOpen, std::mem::take(&mut *home)));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn has(slot: Slot, sfx: Sfx) -> bool {
+        fitting(slot).iter().any(|piece| piece.0 == sfx)
+    }
+
+    #[test]
+    fn the_ear_can_tell_what_was_fitted() {
+        for slot in Slot::ALL {
+            let others = || Slot::ALL.into_iter().filter(move |other| *other != slot);
+            let own = fitting(slot)
+                .iter()
+                .any(|piece| others().all(|other| !has(other, piece.0)));
+            assert!(own, "{slot:?} has nothing of its own");
+        }
+    }
+
+    /// The mixer drops a sound that comes too soon after the same one.
+    #[test]
+    fn no_piece_of_a_fitting_is_lost() {
+        for slot in Slot::ALL {
+            let pieces = fitting(slot);
+            for (i, a) in pieces.iter().enumerate() {
+                for b in pieces[..i].iter().filter(|b| b.0 == a.0) {
+                    assert!((a.3 - b.3).abs() >= a.0.card().gap, "{slot:?} {:?}", a.0);
+                }
+            }
         }
     }
 }

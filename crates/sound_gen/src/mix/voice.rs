@@ -293,6 +293,7 @@ impl Voice {
             Source::Sample(sample) => {
                 let at = match (cmd.start, other) {
                     (Start::With(_), Some(at)) => at % sample.frames().max(1) as f64,
+                    (Start::At(seconds), _) => f64::from(seconds.max(0.0) * sample.rate),
                     _ => 0.0,
                 };
                 Feed::Sample {

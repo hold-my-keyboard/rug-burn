@@ -20,18 +20,25 @@ const CROWD_ATTACK: f32 = 0.22;
 const CROWD_RELEASE: f32 = 0.8;
 
 /// Who pushes whom, and by how many decibels at most.
-const RULES: [(Group, Group, f32); 9] = [
+const RULES: [(Group, Group, f32); 14] = [
+    // What the player does comes first.
+    (Group::Mine, Group::Sfx, 4.0),
+    (Group::Mine, Group::Cars, 4.0),
+    (Group::Mine, Group::Music, 3.0),
+    (Group::Mine, Group::Ambience, 9.0),
     // Who fires is a car, and it must be heard where it comes from.
     (Group::Sfx, Group::Cars, 3.5),
     (Group::Sfx, Group::Ambience, 9.0),
-    (Group::Sfx, Group::Music, 6.0),
+    (Group::Sfx, Group::Music, 4.5),
     // The player's own car gives way least: it must always be clear.
     (Group::Sfx, Group::Own, 2.5),
     (Group::Own, Group::Ambience, 5.0),
-    (Group::Announcer, Group::Music, 7.0),
+    (Group::Announcer, Group::Music, 5.0),
     (Group::Announcer, Group::Cars, 3.0),
     (Group::Announcer, Group::Sfx, 2.0),
     (Group::Announcer, Group::Ambience, 5.0),
+    // A button that is pressed answers. The quiet tick of moving through a menu is below the threshold.
+    (Group::Ui, Group::Music, 3.0),
 ];
 
 #[derive(Default)]
@@ -114,6 +121,21 @@ mod tests {
             ducker.follow(&levels, 64, 48_000.0);
         }
         assert!(ducker.gain[Group::Music as usize] > 0.97);
+    }
+
+    #[test]
+    fn a_button_is_heard_over_the_music_and_a_tick_leaves_it_alone() {
+        let music_beside = |ui: f32| {
+            let mut ducker = Ducker::new();
+            let mut levels = [0.0; Group::COUNT];
+            levels[Group::Ui as usize] = ui;
+            for _ in 0..40 {
+                ducker.follow(&levels, 64, 48_000.0);
+            }
+            ducker.gain[Group::Music as usize]
+        };
+        assert!(music_beside(0.2) < 0.8);
+        assert!(music_beside(0.04) > 0.98);
     }
 
     #[test]

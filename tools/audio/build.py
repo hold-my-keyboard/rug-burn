@@ -23,7 +23,7 @@ import dsp
 import layers
 import vorbis
 from catalog import SOUNDS
-from catalog.model import ENDLESS, HIT, STEREO, VOICE
+from catalog.model import ENDLESS, HIT, SCORE, STEREO, TAPE, TRACK, VOICE
 from cut import USABLE
 from fetch import TAKES
 from manifest import ASSETS, read_manifest, write_manifest
@@ -47,19 +47,22 @@ QUALITY = 5
 def candidates(sound, shelf):
     """Every usable event of every take, cut: [(label, Cut)]."""
     result = []
-    ids = [t.split("#")[0] for t in sound.takes] if len(sound.takes) >= sound.want else shelf.takes_of(sound)
+    only = sound.cut.get("only", False)
+    ids = [t.split("#")[0] for t in sound.takes] if only or len(sound.takes) >= sound.want else shelf.takes_of(sound)
     for ident in dict.fromkeys(ids):
         raw = shelf.wave(ident)
         stretches = sound.cut.get("stretches", {}).get(ident)
         if stretches:
-            result += [(f"{ident}@{part[0]:g}", cut.cut(sound, raw, stretch=part)) for part in stretches]
+            result += [(f"{ident}@{part[0]:g}", cut.cut(sound, raw, stretch=part, take=ident)) for part in stretches]
             continue
         single = sound.cut.get("single", False)
-        for event in range((8 if single else 3) if sound.kind == HIT and sound.want > 1 else 1):
+        # Of a take that was chosen by ear, only its strikes are known to be good, not what comes after them.
+        more = sound.kind == HIT and sound.want > 1 and (single or not only)
+        for event in range((8 if single else 3) if more else 1):
             label = f"{ident}#{event + 1}" if event else ident
             if label in sound.reject:
                 continue
-            piece = cut.cut(sound, raw, event)
+            piece = cut.cut(sound, raw, event, take=ident)
             if piece.faults >= 99:
                 break
             if event:
@@ -97,7 +100,8 @@ def ranked(sound, found):
 def derived(sound, shelf, found):
     """More variations where too few takes are good: `borrow`, then two good takes played as one event, `id~0.94 + id~1.08`,
     or the good ones slower and faster, `id~0.88`."""
-    good = [label for label, piece in found if piece.faults < USABLE and "@" not in label]
+    only = sound.cut.get("only", False)
+    good = [label for label, piece in found if (only or piece.faults < USABLE) and "@" not in label]
     way = sound.cut.get("vary", "pairs" if sound.group in VARIED else False)
     if not good or not way or sound.kind in ENDLESS or sound.want < 3:
         return []
@@ -105,7 +109,7 @@ def derived(sound, shelf, found):
     missing = lambda: sound.want - len(good) - len(more)
     # Takes of a similar sound are more different than anything made of its own.
     for ident, speed in sound.cut.get("borrow", ()):
-        piece = cut.cut(sound, shelf.wave(ident), 0, speed)
+        piece = cut.cut(sound, shelf.wave(ident), 0, speed, take=ident)
         if missing() > 0 and piece.faults < USABLE:
             more.append((f"{ident}~{speed}", piece))
     if way == "pairs" and missing() > 0:
@@ -118,8 +122,8 @@ def derived(sound, shelf, found):
             speed = APART[(turn + i) % len(APART)]
             ident, event, _ = layers.taken_apart(label)
             if missing() > 0 and len(good) + len(more) < 5:
-                piece = cut.cut(sound, shelf.wave(ident), event, speed)
-                if piece.faults < USABLE + 1:
+                piece = cut.cut(sound, shelf.wave(ident), event, speed, take=ident)
+                if only or piece.faults < USABLE + 1:
                     more.append((f"{label}~{speed}", piece))
     return more
 
@@ -180,7 +184,7 @@ def origin(sound, label):
     parts = [*label.split(" + "), *joined, *sound.cut.get("also", ()), *sound.cut.get("whir", ())[:1]]
     made = [json.loads(TAKES.read_text())[generation(part)] for part in parts]
     return {
-        "maker": "ElevenLabs",
+        "maker": made[0].get("maker", "ElevenLabs"),
         "model": made[0]["model"],
         "date": max(take["date"] for take in made),
         "generation": " + ".join(parts),
@@ -194,6 +198,14 @@ def make(name):
         import speech
 
         pieces = speech.pieces(sound)
+    elif sound.kind == TAPE:
+        import motors
+
+        pieces = motors.pieces(sound, Shelf())
+    elif sound.kind == SCORE:
+        import countin
+
+        pieces = countin.pieces(sound, Shelf())
     else:
         shelf = Shelf()
         found = ranked(sound, candidates(sound, shelf))
@@ -221,6 +233,8 @@ def make(name):
             "loudness": round(cut.measured(sound, back if sound.kind in STEREO else back[0]), 1),
             "peak": round(dsp.true_peak(back), 1),
             "hz": round(piece.hz, 2) if piece.hz else None,
+            "notes": piece.curve,
+            "bars": sum(count for _, count in sound.cut["bars"]) if sound.kind == TRACK else None,
             "text": text,
             **origin(sound, label),
             "prompt": prompt,

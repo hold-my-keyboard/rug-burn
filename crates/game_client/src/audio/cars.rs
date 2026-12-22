@@ -2,6 +2,7 @@
 
 use super::ears::Place;
 use super::stage::{CarSound, Hold, LoopKey, Shot, Stage};
+use crate::vehicles::Motor;
 use avian3d::prelude::*;
 use bevy::ecs::query::QueryData;
 use bevy::prelude::*;
@@ -11,16 +12,16 @@ use sound_gen::dsp::{clamp01, smoothstep};
 use sound_gen::live::{Controls, EngineControls, EngineId, Floor, GroundControls, Patch, Tyre};
 use sound_gen::mix::Group;
 
-/// `VehicleState::rpm` of an idling motor.
-const IDLE: f32 = 0.18;
 /// Units per metre of the fiction: a toy is driven at 1:64.
 const UNITS_PER_METRE: f32 = 1.5625;
-/// Other cars are mixed this much under the player's own, in dB.
-const OTHERS: f32 = -1.5;
+/// The player's own motor stands in front of everything that goes on all the time, in dB...
+const OWN: f32 = 1.5;
+/// ...and those of the others behind it.
+const OTHERS: f32 = -5.0;
 /// Distances in units up to which other motors and their tyres keep their full loudness. A rival who
-/// comes up from behind must be heard before he hits.
-const MOTOR_REACH: f32 = 28.0;
-const TYRE_REACH: f32 = 20.0;
+/// comes up from behind must be heard before the bang.
+const MOTOR_REACH: f32 = 20.0;
+const TYRE_REACH: f32 = 16.0;
 /// Suspension speed in units/s that makes it squeak.
 const SQUEAK_AT: f32 = 26.0;
 
@@ -33,6 +34,7 @@ pub struct Heard {
     pub body: &'static GlobalTransform,
     pub velocity: &'static LinearVelocity,
     pub state: &'static VehicleState,
+    motor: Option<&'static Motor>,
     wheels: &'static Wheels,
     pub status: &'static Status,
     health: &'static Health,
@@ -52,6 +54,11 @@ impl HeardItem<'_, '_> {
         }
     }
 
+    /// Revs, load and gear. Idling in the first frame.
+    pub fn motor(&self) -> Motor {
+        self.motor.copied().unwrap_or_default()
+    }
+
     /// 0 = new, 1 = about to fall apart.
     pub fn hurt(&self) -> f32 {
         1.0 - self.health.current / self.health.max.max(1.0)
@@ -60,6 +67,12 @@ impl HeardItem<'_, '_> {
     /// Rides on air instead of wheels.
     pub fn hovers(&self) -> bool {
         tyre_of(self.vehicle.shell, self.loadout.drivetrain).is_none()
+    }
+
+    /// Has tyres that squeal, neither tracks nor a cushion of air.
+    pub fn on_rubber(&self) -> bool {
+        let tyre = tyre_of(self.vehicle.shell, self.loadout.drivetrain);
+        tyre.is_some_and(|t| t != Tyre::Treads)
     }
 
     pub fn group(&self) -> Group {
@@ -164,30 +177,18 @@ pub fn weight_of(mass: f32) -> f32 {
     clamp01((mass / 24.0).ln() / (290.0f32 / 24.0).ln())
 }
 
-/// Engine speed and load, 0..1. A car driven on another computer sends no motor state, so it is
-/// guessed from how fast it moves.
-pub fn revs(car: &HeardItem) -> (f32, f32) {
-    let speed = car.velocity.length();
-    let state = car.state;
-    if state.rpm > 0.0 {
-        return (clamp01((state.rpm - IDLE) / (1.0 - IDLE)), state.load);
-    }
-    let pace = (speed / car.stats.top_speed).clamp(0.0, 1.1) * 4.0;
-    let in_gear = if pace >= 4.0 { 1.0 } else { pace.fract() };
-    let rev = if pace < 1.0 {
-        0.75 * pace
-    } else {
-        0.35 + 0.5 * in_gear
-    };
-    (rev, clamp01(0.35 + 0.4 * smoothstep(2.0, 20.0, speed)))
-}
-
 pub fn engines(cars: Query<Heard>, mut stage: ResMut<Stage>) {
     for car in &cars {
-        let (rpm, load) = revs(&car);
+        let motor = car.motor();
+        if car.local {
+            trace!(
+                "own motor {} {:.3} {:.2} {:.2}",
+                motor.gear, motor.rev, motor.load, car.state.skid
+            );
+        }
         let controls = EngineControls {
-            rpm,
-            load,
+            rpm: motor.rev,
+            load: motor.load,
             boost: f32::from(u8::from(car.state.boosting)),
             heat: if car.state.overheated {
                 1.0
@@ -206,10 +207,12 @@ pub fn engines(cars: Query<Heard>, mut stage: ResMut<Stage>) {
             car.group(),
             car.place(),
         );
-        hold.level = if car.local { 0.0 } else { OTHERS };
+        hold.level = if car.local { OWN } else { OTHERS };
         hold.priority = if car.local { 9 } else { 4 };
         hold.reach = MOTOR_REACH;
         hold.fade = 0.25;
+        // A wreck takes its motor along, but not from one moment to the next.
+        hold.release = 0.6;
         stage.hold(hold);
     }
 }

@@ -8,7 +8,7 @@
 use super::stage::{Stage, Tally};
 use bevy::prelude::*;
 use bevy_kira_audio::prelude::*;
-use sound_gen::mix::{Group, Mixer, MixerFeed};
+use sound_gen::mix::{BLOCK, Group, Mixer, MixerFeed, Tap};
 use sound_gen::wav::Wav;
 use std::path::Path;
 use std::sync::Mutex;
@@ -28,7 +28,7 @@ impl AudioEffect for Console {
     type Handle = ();
 
     fn build_effect(self) -> (Box<dyn Effect>, ()) {
-        let mixer = Mixer::new(48_000.0, Some(self.0));
+        let mixer = Mixer::new(48_000.0, Some(self.0)).finished();
         (Box::new(Speaker { mixer, load: 0.0 }), ())
     }
 }
@@ -138,12 +138,40 @@ impl Drop for Tape {
     }
 }
 
-/// Records into a file instead of playing.
-pub fn to_file(app: &mut App, feed: MixerFeed, path: &Path) {
+/// Writes every group into a file of its own: `match.wav` gets `match.music.wav`, `match.cars.wav`...
+fn stems(path: &Path) -> std::io::Result<Tap> {
+    let names = Group::ALL.iter().map(|group| format!("{group:?}"));
+    let mut files = names
+        .chain(["Echo".to_owned()])
+        .map(|name| {
+            let end = format!("{}.wav", name.to_lowercase());
+            Wav::create(&path.with_extension(end), FILE_RATE)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(Box::new(move |part, left, right| {
+        let mut frames = [[0.0f32; 2]; BLOCK];
+        for (frame, (l, r)) in frames.iter_mut().zip(left.iter().zip(right)) {
+            *frame = [*l, *r];
+        }
+        if let Err(error) = files[part].write(&frames[..left.len()]) {
+            error!("recording a group stopped: {error}");
+        }
+    }))
+}
+
+/// Records into a file instead of playing, and `apart` every group into one of its own.
+pub fn to_file(app: &mut App, feed: MixerFeed, path: &Path, apart: bool) {
+    let mut mixer = Mixer::new(FILE_RATE as f32, Some(feed)).finished();
+    if apart {
+        match stems(path) {
+            Ok(tap) => mixer = mixer.tapped(tap),
+            Err(error) => error!("cannot record the groups apart: {error}"),
+        }
+    }
     match Wav::create(path, FILE_RATE) {
         Ok(wav) => {
             app.insert_resource(Recorder(Mutex::new(Tape {
-                mixer: Mixer::new(FILE_RATE as f32, Some(feed)),
+                mixer,
                 wav,
                 owed: 0.0,
                 most: (0, 0, 0, 0.0),

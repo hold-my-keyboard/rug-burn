@@ -52,12 +52,15 @@ pub fn hums(
     mut stage: ResMut<Stage>,
 ) {
     let window = plan::WINDOW.center();
-    stage.hold(hum(
+    let mut garden = hum(
         RoomSound::Garden,
         TextureId::Garden,
         Place::fixed(window),
         70.0,
-    ));
+    );
+    // Birds are for the menu. Here is a war on.
+    garden.level -= 6.0;
+    stage.hold(garden);
     if !bank.has_loop("place/room") {
         // The recorded room has a mower in it already.
         let round = time.elapsed_secs() % (MOWING + RESTING);

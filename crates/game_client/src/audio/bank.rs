@@ -20,12 +20,24 @@ struct Content {
     recordings: Recordings,
 }
 
+/// A piece of music, ready to play.
+#[derive(Clone)]
+pub struct Track {
+    pub sample: Arc<Sample>,
+    /// Seconds of one bar.
+    pub bar: f32,
+}
+
+/// Every tune can have a second one for the same purpose.
+const SONGS: usize = 2 * Tune::ALL.len();
+
 struct Shelf {
     content: OnceLock<Content>,
     done: AtomicUsize,
-    /// Music by the number of the tune. Asked for once, made on a thread of its own.
-    tunes: [OnceLock<Arc<Sample>>; Tune::ALL.len()],
-    ordered: [std::sync::atomic::AtomicBool; Tune::ALL.len()],
+    /// Music by the number of the tune, the second ones after all first ones. Asked for once, made on
+    /// a thread of its own.
+    tunes: [OnceLock<Track>; SONGS],
+    ordered: [std::sync::atomic::AtomicBool; SONGS],
 }
 
 /// Every sound of the game. Until it is ready, asking for one gives nothing.
@@ -38,7 +50,7 @@ impl Bank {
         Self(Arc::new(Shelf {
             content: OnceLock::new(),
             done: AtomicUsize::new(0),
-            tunes: Default::default(),
+            tunes: [const { OnceLock::new() }; SONGS],
             ordered: Default::default(),
         }))
     }
@@ -100,29 +112,41 @@ impl Bank {
         }
     }
 
-    /// A piece of music. The first question for it starts the work; ask again until it is there.
-    pub fn tune(&self, tune: Tune) -> Option<Arc<Sample>> {
+    /// Whether there is a second song for this purpose.
+    pub fn has_second(&self, tune: Tune) -> bool {
+        let content = self.0.content.get();
+        content.is_some_and(|c| c.recordings.has_second(tune))
+    }
+
+    /// A piece of music, the first or the second one of its kind. The first question for it starts the
+    /// work; ask again until it is there.
+    pub fn tune(&self, tune: Tune, side: usize) -> Option<Track> {
         let shelf = &self.0;
-        let ready = shelf.tunes[tune as usize].get().cloned();
+        let place = tune as usize + side * Tune::ALL.len();
+        let ready = shelf.tunes.get(place)?.get().cloned();
         if ready.is_none()
             && shelf.content.get().is_some()
-            && !shelf.ordered[tune as usize].swap(true, Ordering::Relaxed)
+            && !shelf.ordered[place].swap(true, Ordering::Relaxed)
         {
             let bank = self.clone();
-            in_background("music", move || bank.make_tune(tune));
+            in_background("music", move || bank.make_tune(tune, side));
         }
         ready
     }
 
-    fn make_tune(&self, tune: Tune) {
+    fn make_tune(&self, tune: Tune, side: usize) {
         let Some(content) = self.0.content.get() else {
             return;
         };
-        let sample = content.recordings.tune(tune).unwrap_or_else(|| {
-            let key = format!("tune {RECIPES:x} {}", tune.name());
-            cached(&key, || tune.sample())
+        let (sample, bars) = content.recordings.tune(tune, side).unwrap_or_else(|| {
+            let key = format!("tune {RECIPES:x} {tune:?}");
+            (cached(&key, || tune.sample()), tune.bars())
         });
-        let _ = self.0.tunes[tune as usize].set(Arc::new(sample));
+        let track = Track {
+            bar: sample.seconds() / bars.max(1) as f32,
+            sample: Arc::new(sample),
+        };
+        let _ = self.0.tunes[tune as usize + side * Tune::ALL.len()].set(track);
     }
 
     fn fill(&self) {

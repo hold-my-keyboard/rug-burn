@@ -3,6 +3,7 @@
 //! ```text
 //! cargo run -p sound_gen --example lab -- engines [name]   rpm sweeps as in the game, one file per engine
 //! cargo run -p sound_gen --example lab -- synth [name]     the same without the recordings
+//! cargo run -p sound_gen --example lab -- drive FILE [name]  the drive of a match: revs, load and slip 60 times a second
 //! cargo run -p sound_gen --example lab -- floors           rolling and sliding on every floor
 //! cargo run -p sound_gen --example lab -- textures         every continuous sound
 //! cargo run -p sound_gen --example lab -- bank [name]      every short sound, one file per group
@@ -12,10 +13,10 @@
 //! Files go to `captures/lab/`. Pictures: `ffmpeg -i x.wav -lavfi showspectrumpic=s=1600x700 x.png`.
 
 use rayon::prelude::*;
-use sound_files::Library;
+use sound_files::{Library, Sound};
 use sound_gen::bank::Sfx;
 use sound_gen::dsp::buf::{peak, rms};
-use sound_gen::dsp::{SR, lerp, loudness, secs, smoothstep, to_db};
+use sound_gen::dsp::{SR, inverse_lerp, lerp, loudness, secs, smoothstep, to_db};
 use sound_gen::live::*;
 use sound_gen::mix::Sample;
 use sound_gen::wav::Wav;
@@ -93,18 +94,69 @@ fn drive(t: f32) -> EngineControls {
     c
 }
 
+/// The same lap as in the listening tests: idle, a blip, three gears with a lift at the end, back on the
+/// throttle, two seconds at a steady speed, and down to idle again.
+fn lap(t: f32) -> EngineControls {
+    const KEYS: [(f32, f32, f32); 26] = [
+        (0.0, 0.02, 0.0),
+        (1.2, 0.02, 0.0),
+        (1.22, 0.03, 1.0),
+        (1.42, 0.36, 1.0),
+        (1.45, 0.36, 0.0),
+        (1.95, 0.05, 0.0),
+        (2.3, 0.04, 0.0),
+        (2.32, 0.05, 1.0),
+        (3.0, 0.55, 1.0),
+        (3.9, 1.0, 1.0),
+        (3.92, 1.0, 0.0),
+        (4.02, 0.55, 0.0),
+        (4.04, 0.55, 1.0),
+        (6.0, 1.0, 1.0),
+        (6.02, 1.0, 0.0),
+        (6.12, 0.62, 0.0),
+        (6.14, 0.62, 1.0),
+        (8.5, 0.97, 1.0),
+        (8.52, 0.97, 0.0),
+        (10.3, 0.33, 0.0),
+        (10.32, 0.33, 1.0),
+        (11.5, 0.74, 1.0),
+        (12.2, 0.76, 0.8),
+        (14.0, 0.75, 0.8),
+        (14.02, 0.75, 0.0),
+        (15.4, 0.05, 0.0),
+    ];
+    let i = KEYS.iter().rposition(|k| k.0 <= t).unwrap_or(0);
+    let (a, b) = (KEYS[i], KEYS[(i + 1).min(KEYS.len() - 1)]);
+    let f = inverse_lerp(a.0, b.0, t);
+    EngineControls {
+        rpm: lerp(a.1, b.1, f),
+        load: lerp(a.2, b.2, f),
+        speed: 60.0 * lerp(a.1, b.1, f),
+        ..Default::default()
+    }
+}
+
 /// The recorded loops, at the loudness the game plays them.
 fn recorded() -> Records {
     let mut records = Records::default();
     let files = Library::open("assets").unwrap_or_default();
-    for sound in files.iter().filter(|s| s.looped && s.name.contains('/')) {
+    let lasts = |s: &&Sound| s.looped || s.name == "engine/pops" || !s.takes[0].notes.is_empty();
+    for sound in files.iter().filter(lasts) {
         for take in &sound.takes {
             let Ok(wave) = files.decode(take) else {
                 continue;
             };
-            let loud = loudness::steady(&wave.mono());
+            let loud = if sound.looped {
+                loudness::steady(&wave.mono())
+            } else {
+                loudness::loudest(&wave.mono(), loudness::FAST)
+            };
             let sample = Sample::pack(&wave.samples, wave.channels == 2, wave.rate as f32);
             let sample = Arc::new(sample.at_loudness(loud));
+            if !take.notes.is_empty() {
+                records.add_climb(&sound.name, sample, &take.notes);
+                continue;
+            }
             records.add(
                 &sound.name,
                 Record {
@@ -165,7 +217,67 @@ fn engines(only: Option<&str>, records: Records) {
             jump(&mid),
         );
         save(&format!("engine_{name}"), &mid, &side, 4.0);
+        let (mid, side) = perform(Patch::Engine(*id), &kit, 16.4, |t| Controls::Engine(lap(t)));
+        save(&format!("lap_{name}"), &mid, &side, 4.0);
     });
+}
+
+/// Every engine and three floors on the drive in a file: revs (0..1), load and slip on every line, 60 lines a
+/// second. `RUST_LOG=rug_burn::audio=trace` makes the game write them ("own motor").
+fn driven(file: &str, only: Option<&str>) {
+    let text = std::fs::read_to_string(file).unwrap_or_default();
+    let keys: Vec<[f32; 3]> = text
+        .lines()
+        .filter_map(|line| {
+            let mut words = line.split_whitespace().filter_map(|w| w.parse().ok());
+            Some([words.next()?, words.next()?, words.next()?])
+        })
+        .collect();
+    let Some(last) = keys.last().copied() else {
+        return eprintln!("{file}: no drive in it");
+    };
+    let at = |t: f32| *keys.get((t * 60.0).round() as usize).unwrap_or(&last);
+    let seconds = keys.len() as f32 / 60.0;
+    let grids: Vec<LevelGrid> = EngineId::ALL
+        .par_iter()
+        .map(|id| Levels::tune(*id))
+        .collect();
+    let kit = Kit {
+        levels: Levels::from_grids(grids),
+        records: recorded(),
+    };
+    let wanted = |name: &str| only.is_none_or(|o| name.contains(o));
+    EngineId::ALL.par_iter().for_each(|id| {
+        let name = format!("{id:?}").to_lowercase();
+        if wanted(&name) {
+            let (mid, side) = perform(Patch::Engine(*id), &kit, seconds, |t| {
+                let [rev, load, _] = at(t);
+                let rpm = 0.18 + 0.82 * rev;
+                Controls::Engine(EngineControls {
+                    rpm,
+                    load,
+                    speed: 60.0 * rev,
+                    ..Default::default()
+                })
+            });
+            save(&format!("drive_{name}"), &mid, &side, 4.0);
+        }
+    });
+    for floor in [Floor::Hardwood, Floor::Carpet, Floor::PlasticTrack] {
+        let name = format!("tyres_{floor:?}").to_lowercase();
+        if wanted(&name) {
+            let (mid, side) = perform(Patch::Ground(Tyre::Slick), &kit, seconds, |t| {
+                let [rev, _, slip] = at(t);
+                Controls::Ground(GroundControls {
+                    speed: 12.0 + 50.0 * rev,
+                    slip,
+                    floor,
+                    ..Default::default()
+                })
+            });
+            save(&format!("drive_{name}"), &mid, &side, 4.0);
+        }
+    }
 }
 
 /// The largest step between two samples compared with how large steps usually are: clicks stand out.
@@ -351,6 +463,10 @@ fn main() {
     match args.first().map(String::as_str) {
         Some("engines") => engines(name, recorded()),
         Some("synth") => engines(name, Records::default()),
+        Some("drive") => driven(
+            name.unwrap_or("captures/lab/drive.txt"),
+            args.get(2).map(String::as_str),
+        ),
         Some("floors") => floors(),
         Some("textures") => textures(),
         Some("bank") => bank(name),

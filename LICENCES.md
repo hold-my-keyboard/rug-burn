@@ -48,9 +48,10 @@ paid plan. They live in `assets/audio/`, and that folder is not in this reposito
 
 * They may be shipped **inside the game**, never offered as files of their own. That is why git ignores the folder, and
   why a release has one file `audio.pack` instead. Whoever builds the game from this repository hears the sounds the game
-  computes by itself: there is one for every recording, music included. Only the voice of the commentator is missing.
-* The scripts that asked for the sounds and cut them are here (`tools/audio`), with every word of the requests, so
-  anybody can make their own set. The game plays whatever `assets/audio/manifest.ron` names.
+  computes by itself: every motor, shot, blast and crash has one, and there is music. About fifty small sounds, such as the
+  sneeze of a turbo, and the voice of the commentator are missing.
+* The recipes are here (`tools/audio`): every word that was asked for, which takes were chosen and how they are cut and
+  layered, so anybody can make their own set. The game plays whatever `assets/audio/manifest.ron` names.
 * The music has narrower terms than the rest. `tools/game release --no-music` leaves it out.
 * This is how we read the terms in December 2026. They belong to a contract with the service, so read them yourself
   before you publish sounds made that way.

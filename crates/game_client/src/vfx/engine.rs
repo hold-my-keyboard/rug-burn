@@ -87,9 +87,10 @@ pub fn run(fx: &mut Fx, car: &CarItem, memory: &mut CarFx, step: f32) {
     let state = car.state;
     let breath = breath(spec.class);
     let started = state.boosting && !memory.was_boosting;
-    let shifted = state.shift > 0.0 && !memory.was_shifting;
+    let shifting = car.motor.is_some_and(|motor| motor.shift > 0.0);
+    let shifted = shifting && !memory.was_shifting;
     memory.was_boosting = state.boosting;
-    memory.was_shifting = state.shift > 0.0;
+    memory.was_shifting = shifting;
 
     let day = daylight(memory.spot(car.at.translation).light);
     let mut lamp = Vec3::ZERO;

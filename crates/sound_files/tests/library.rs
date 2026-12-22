@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
 /// The whole folder, so the game stays quick to download.
-const FOLDER_LIMIT: u64 = 40_000_000;
+const FOLDER_LIMIT: u64 = 60_000_000;
 
 /// Nothing in a public copy of the repository: the recordings may not lie there, see LICENCES.md. The
 /// tests have nothing to check then.

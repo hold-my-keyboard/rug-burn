@@ -29,6 +29,8 @@ Useful game arguments (`rug_burn --help` lists all):
 * `--film clip.mp4 --sound clip.wav` with `--offscreen --fixed-step --frames N` films a match at 60 pictures per
   second, however long a picture takes. `clip.txt` next to it says what happened when, and where the film begins in
   the sound. `GAME_FILM_CODEC` replaces the encoder's options
+* `--stems` next to `--sound clip.wav`: one more file for every group of sounds (own car, own weapons, other cars, effects,
+  room, music, interface, announcer, echo), to try another balance or another song on the same fight
 * `--tier baseline|recommended|extreme|raster`, `--rt off|hybrid|full|reference`, `--scale 0.67`,
   `--size 3840x2160`
 

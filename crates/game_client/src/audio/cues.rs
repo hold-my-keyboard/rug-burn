@@ -186,7 +186,7 @@ fn ram(
     // Close to the ears either way, but where exactly is worth hearing.
     let place = Place::fixed(point);
     hits::ram(place, strength, weight, car.plastic, met, &mut |shot| {
-        play(shot.level(shot.level + level));
+        play(shot.level(shot.level + level).mine(own));
     });
 }
 
@@ -328,8 +328,11 @@ fn translate(
             killed,
             ..
         } => {
-            // Burning ticks are heard as fire, not as ten hits a second.
-            let ticking = matches!(source, DamageSource::Fire);
+            // Flames are heard as fire, not as ten hits a second.
+            let ticking = matches!(
+                source,
+                DamageSource::Fire | DamageSource::Primary(PrimaryWeapon::Torch)
+            );
             if by.is_some() && by == scene.own && Some(victim) != scene.own {
                 if killed {
                     play(Shot::new(Sfx::HitKill, Place::Flat));

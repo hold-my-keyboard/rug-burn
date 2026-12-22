@@ -5,7 +5,8 @@
 
 STATUS.json is a saved reply of the ElevenLabs connector's `creative_get_flow_run_status`. The links in it
 work for two days. `captures/sounds_raw/takes.json` maps every generation id to its prompt and settings;
-the catalogue finds the takes of a sound by the prompt. Transcriptions become `<generation id>.words.json`.
+the catalogue finds the takes of a sound by the prompt. When which word is spoken goes into
+`<generation id>.words.json`, from a transcription or from the voice itself.
 """
 
 import json
@@ -101,6 +102,8 @@ def main(files):
                 **settings_of(media.get(ident, {})),
             }
             jobs.append((url, RAW / f"{ident}.mp3"))
+            if words := media.get(ident, {}).get("words"):
+                (RAW / f"{ident}.words.json").write_text(json.dumps(spoken_words({"words": words})))
     RAW.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(8) as pool:
         refused = [error for error in pool.map(download, jobs) if error]

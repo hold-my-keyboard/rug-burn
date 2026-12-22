@@ -57,7 +57,7 @@ pub fn projectiles(
             velocity,
         };
         let (id, level, pitch) = match projectile.kind {
-            ProjectileKind::Shell => (TextureId::ShellFlight, 2.0, lerp(0.7, 1.3, speed / 200.0)),
+            ProjectileKind::Shell => (TextureId::ShellFlight, 0.0, lerp(0.7, 1.3, speed / 200.0)),
             ProjectileKind::Saw => (TextureId::SawFlight, 6.0, lerp(0.75, 1.15, speed / 160.0)),
             ProjectileKind::Missile => (TextureId::MissileFlight, 9.0, 1.0),
             ProjectileKind::Mine | ProjectileKind::GlueGlob | ProjectileKind::OilGlob => continue,
@@ -122,6 +122,7 @@ pub fn things(
                 1.0,
             );
             hold.level = 4.0 + 4.0 * size;
+            hold.settles = 6.0;
             hold.reach = 14.0 + 14.0 * size;
             stage.hold(hold);
         }
@@ -175,6 +176,7 @@ pub fn zone(
             pitch,
         );
         hold.level = -4.0;
+        hold.settles = 6.0;
         hold.reach = spot.radius.max(12.0);
         hold.priority = 2;
         hold.fade = 0.6;

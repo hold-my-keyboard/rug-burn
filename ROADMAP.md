@@ -32,9 +32,12 @@ The faults everybody meets in the first half hour.
 
 ## 0.4: Sounds as good as it looks
 
+Half of it is done since December 2026: new recordings, motors, music that follows the match, a new balance
+([what changed](README.md#since-that-night)). Still to come:
+
+- Songs from Suno in place of the first ones.
 - Recordings that may lie in a public repository, or better computed ones.
-- One round through all levels by ear, on headphones and on speakers.
-- Music that follows the match.
+- One round through everything by a human ear, on headphones and on speakers. So far only a machine has listened.
 
 *Done when* a fresh copy of this repository sounds like the film.
 

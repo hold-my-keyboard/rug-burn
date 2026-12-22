@@ -65,7 +65,7 @@ pub fn plugin(app: &mut App) {
         Some(path) => {
             // A recording must not depend on how fast this computer makes the sounds.
             bank.wait();
-            output::to_file(app, feed, path.as_ref());
+            output::to_file(app, feed, path.as_ref(), args.stems);
         }
         None => output::to_speakers(app, feed),
     }
@@ -107,7 +107,7 @@ pub fn plugin(app: &mut App) {
                     world::behind_the_menu.run_if(not(driving)),
                     (screen::listen, screen::bench, screen::platter),
                     music::music,
-                    commentator::speak,
+                    (commentator::title, commentator::speak).chain(),
                 )
                     .in_set(SoundSet::Collect),
                 (volumes, settle).chain().in_set(SoundSet::Settle),
@@ -142,7 +142,7 @@ fn volumes(
     for group in Group::ALL {
         let volume = match group {
             Group::Own | Group::Cars => gain(prefs.engines, designed.engines),
-            Group::Sfx => gain(prefs.effects, designed.effects),
+            Group::Mine | Group::Sfx => gain(prefs.effects, designed.effects),
             Group::Ambience => gain(prefs.world, designed.world),
             Group::Music => gain(prefs.music, designed.music),
             Group::Ui | Group::Announcer => gain(prefs.interface, designed.interface),

@@ -18,7 +18,7 @@ use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use places::{Candidate, KEEP, TOO_FAR, seated, worth_a_voice};
 use sound_gen::bank::Sfx;
-use sound_gen::dsp::{Rng, db, to_db};
+use sound_gen::dsp::{Rng, db, smoothstep, to_db};
 use sound_gen::live::{Controls, Patch};
 use sound_gen::mix::{
     Blast, Command, Group, MixerHandle, PlayCmd, Source, Start, Stats, VoiceId, VoiceParams,
@@ -42,6 +42,10 @@ struct Held {
     /// Frame of the last look for furniture.
     looked: u32,
     asked: u32,
+    /// When it began.
+    since: f32,
+    /// Seconds it takes to end.
+    release: f32,
     sent: Option<(VoiceParams, Controls)>,
 }
 
@@ -49,6 +53,8 @@ struct Playing {
     voice: VoiceId,
     sfx: Sfx,
     started: f32,
+    /// When it was meant to begin: a wrench on two nuts is asked for in one frame.
+    due: f32,
     ends: f32,
     point: Option<Vec3>,
     /// Loudness at the ears in dB plus its importance.
@@ -85,6 +91,8 @@ pub struct Tally {
     pub loops: HashMap<Patch, u32>,
 }
 
+/// Seconds for which a sound that goes on is news, and after which the ear has got used to it.
+const NEWS: (f32, f32) = (1.2, 4.5);
 /// Seconds for which the furniture in front of a sound that does not play is remembered. Without
 /// that, a car behind the wardrobe would come back in every frame, be found too quiet and go again.
 const SHADE: f32 = 1.5;
@@ -193,8 +201,13 @@ impl Stage {
         }
 
         for (hold, h, _) in heard {
+            let age = self
+                .held
+                .get(&hold.key)
+                .map_or(0.0, |held| now - held.since);
+            let level = hold.level - hold.settles * smoothstep(NEWS.0, NEWS.1, age);
             let params = VoiceParams {
-                gain: h.gain * db(hold.level),
+                gain: h.gain * db(level),
                 pan: h.pan,
                 rate: h.rate,
                 cutoff: h.cutoff,
@@ -234,6 +247,8 @@ impl Stage {
                     if let Some(tally) = &mut self.tally {
                         *tally.loops.entry(hold.patch).or_default() += 1;
                     }
+                    let loud = to_db(params.gain);
+                    debug!("{now:.2} + {:?} {:?} {loud:.0} dB", hold.key, hold.patch);
                     self.held.insert(
                         hold.key,
                         Held {
@@ -244,6 +259,8 @@ impl Stage {
                             blocked_goal: blocked,
                             looked: self.frame,
                             asked: self.frame,
+                            since: now,
+                            release: hold.release,
                             sent: Some((params, hold.controls)),
                         },
                     );
@@ -276,10 +293,11 @@ impl Stage {
         self.held.retain(|key, held| {
             let wanted = held.asked == frame;
             if !wanted {
+                debug!("{now:.2} - {key:?} {:?}", held.patch);
                 shaded.insert(*key, (held.blocked, now + SHADE));
                 mixer.send(Command::Stop {
                     id: held.voice,
-                    fade: 0.18,
+                    fade: held.release,
                 });
             }
             wanted
@@ -314,16 +332,8 @@ impl Stage {
         for (rank, (shot, mut h, score)) in heard.into_iter().enumerate() {
             let card = shot.sfx.card();
             let point = shot.place.point();
-            let echo = self.playing.iter().any(|p| {
-                p.sfx == shot.sfx
-                    && self.now - p.started < card.gap
-                    && p.score + 6.0 > score
-                    && match (p.point, point) {
-                        (Some(a), Some(b)) => a.distance(b) < 2.0 * MERGE_RADIUS,
-                        _ => true,
-                    }
-            });
-            if echo {
+            let due = self.now + shot.delay;
+            if self.is_echo(shot.sfx, due, score, point) {
                 continue;
             }
             let sample = match shot.take {
@@ -346,7 +356,11 @@ impl Stage {
             let sent = self.mixer.send(Command::Play(PlayCmd {
                 id: voice,
                 source: Source::Sample(sample.clone()),
-                group: card.group,
+                group: if shot.mine && card.group == Group::Sfx {
+                    Group::Mine
+                } else {
+                    card.group
+                },
                 params: VoiceParams {
                     gain: h.gain * db(shot.level + card.level),
                     pan: h.pan,
@@ -364,6 +378,9 @@ impl Stage {
                 blast: shot.sfx.blast(),
             }));
             if sent {
+                let loud = to_db(h.gain) + shot.level + card.level;
+                let whose = if shot.mine { "mine" } else { "" };
+                debug!("{:.2} ! {} {loud:.0} dB {whose}", self.now, card.name);
                 if let Some(tally) = &mut self.tally {
                     let (count, energy) = tally.shots.entry(shot.sfx).or_default();
                     *count += 1;
@@ -373,12 +390,26 @@ impl Stage {
                     voice,
                     sfx: shot.sfx,
                     started: self.now,
+                    due,
                     ends: self.now + delay + sample.seconds() / rate + 0.1,
                     point,
                     score,
                 });
             }
         }
+    }
+
+    /// The same sound begins at almost the same moment in the same place, and is not much softer.
+    fn is_echo(&self, sfx: Sfx, due: f32, score: f32, point: Option<Vec3>) -> bool {
+        self.playing.iter().any(|p| {
+            p.sfx == sfx
+                && (due - p.due).abs() < sfx.card().gap
+                && p.score + 6.0 > score
+                && match (p.point, point) {
+                    (Some(a), Some(b)) => a.distance(b) < 2.0 * MERGE_RADIUS,
+                    _ => true,
+                }
+        })
     }
 
     /// Makes room for a sound of this importance, or says no.
@@ -428,6 +459,7 @@ fn merge(shots: &mut Vec<Shot>) {
         let twin = merged.iter_mut().find(|m| {
             m.sfx == shot.sfx
                 && m.take == shot.take
+                && m.mine == shot.mine
                 && (m.delay - shot.delay).abs() < 0.02
                 && match (m.place.point(), shot.place.point()) {
                     (Some(a), Some(b)) => a.distance(b) < MERGE_RADIUS,
