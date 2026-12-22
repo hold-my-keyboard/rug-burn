@@ -44,8 +44,8 @@ may only go down.
 
 ## Picture
 
-- [ ] Measure on the cards the tiers are named after: Baseline on an RTX 2080 Ti, Extreme at 7680x2160 on an RTX 4090. So
-      far everything was measured on an RTX 3090 Ti ([table](docs/RENDERING.md#measuring)).
+- [ ] Measure Baseline on an RTX 2080 Ti. RTX 3090 Ti and RTX 4090 are now measured
+      ([table](docs/RENDERING.md#measuring)).
 - [ ] Find out why one picture in a hundred takes 31 ms in 4K and 42 ms at 7680x2160, when half of them take 15 and 26 ms.
 - [ ] DLSS is not wired up; [RENDERING.md](docs/RENDERING.md#dlss) says what it needs. It wants NVIDIA's SDK.
 - [ ] Motion blur exists (Settings, Picture) but is off by default and was never judged.

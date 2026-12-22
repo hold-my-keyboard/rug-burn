@@ -211,8 +211,22 @@ threads of a Ryzen 9 9950X3D:
 | Recommended | 3840x2160 | 1920x1080 | 66 | 14.7 ms | 31.4 ms | 12.2 ms | 5.4 GB |
 | Extreme | 7680x2160 | 3840x1080 | 37 | 26.4 ms | 42.4 ms | 25.6 ms | 6.9 GB |
 
-In `Full` a picture takes this card 4 to 9 ms, more for a larger screen, plus 4 ms for every million pixels really drawn
-(lighting 2.3, denoiser 1, G-buffer 0.6). A 4090 should be about 1.6 times as fast; nobody has measured it on one.
+Measured on the same day with the same command (`--scene match --frames 720`) on an RTX 4090 (Ryzen 9 9950X3D, driver 620.85.02):
+
+| Tier | Output | Drawn at the end | Pictures a second | Half of all frames below | 99 % below | GPU | Memory |
+| :-- | --: | --: | --: | --: | --: | --: | --: |
+| Raster | 1920x1080 | 1920x1080 | 180 | 5.4 ms | 7.4 ms | 5.6 ms | 3.8 GB |
+| Baseline | 1920x1080 | 1920x1080 | 244 | 4.1 ms | 4.6 ms | 4.1 ms | 3.5 GB |
+| Recommended | 1920x1080 | 1920x1080 | 137 | 7.3 ms | 7.8 ms | 7.2 ms | 4.3 GB |
+| Recommended | 2560x1440 | 2360x1328 | 96 | 10.4 ms | 10.9 ms | 10.4 ms | 4.8 GB |
+| Recommended | 3840x2160 | 2760x1552 | 74 | 13.6 ms | 16.6 ms | 12.3 ms | 5.5 GB |
+| Extreme | 7680x2160 | 3840x1080 | 67 | 14.6 ms | 18.9 ms | 13.2 ms | 7.0 GB |
+
+In `Full` a picture takes the 3090 Ti 4 to 9 ms, more for a larger screen, plus 4 ms for every million pixels really drawn
+(lighting 2.3, denoiser 1, G-buffer 0.6). At matched internal resolution (`Extreme`, 3840x1080 drawn for 7680x2160 output),
+the RTX 4090 runs about 1.8x faster in FPS (1.94x lower GPU time) and keeps 99 % of frames under 18.9 ms. In `Recommended`,
+dynamic resolution automatically spends the 4090's headroom on higher internal resolution (native 1080p, 2360x1328 at 1440p,
+and 2760x1552 at 4K).
 
 * **4K went from 58 to 66 pictures a second** when its lowest scale went from 0.55 to 0.5, which is 1080 real lines.
 * **One picture in a hundred takes far longer than the others** in 4K (31 ms) and at 7680x2160 (42 ms). Nobody has looked

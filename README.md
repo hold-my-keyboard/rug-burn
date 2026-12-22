@@ -11,7 +11,7 @@ A ray-traced car combat game in Rust and Bevy, built by an AI in one night.<br>
 
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm_Noncommercial-ff8c1a?style=for-the-badge)](LICENSE)
 [![Bevy 0.20](https://img.shields.io/badge/Bevy-0.20-1d1b3a?style=for-the-badge)](https://bevy.org)
-[![Rust](https://img.shields.io/badge/Rust-212k_lines-1d1b3a?style=for-the-badge&logo=rust)](docs/ARCHITECTURE.md)
+[![Rust](https://img.shields.io/badge/Rust-215k_lines-1d1b3a?style=for-the-badge&logo=rust)](docs/ARCHITECTURE.md)
 [![Vulkan ray tracing](https://img.shields.io/badge/Vulkan-ray_traced-1d1b3a?style=for-the-badge&logo=vulkan)](docs/RENDERING.md)
 [![Built by Claude Opus 5.6](https://img.shields.io/badge/built_by-Claude_Opus_5.6-ff8c1a?style=for-the-badge&logo=anthropic)](#one-brief-one-night)
 
@@ -292,18 +292,19 @@ sticks.
 
 ## How fast it runs
 
-Measured on an **RTX 3090 Ti** with 12 threads of a Ryzen 9 9950X3D, in a match with 12 cars in the whole room:
+Measured on an **RTX 4090** and an **RTX 3090 Ti** with a Ryzen 9 9950X3D, in a match with 12 cars in the whole room (720
+frames each, 540 measured after warm-up; dynamic resolution enabled where the tier uses it):
 
-| Quality | Screen | Pictures a second | 99 of 100 pictures within |
-| :-- | :-- | --: | --: |
-| Raster | 1920x1080 | 136 | 9.1 ms |
-| Baseline | 1920x1080 | 162 | 6.8 ms |
-| Recommended | 1920x1080 | 112 | 10.5 ms |
-| Recommended | 2560x1440 | 88 | 12.8 ms |
-| Recommended | 3840x2160 | 66 | 31.4 ms |
-| Extreme | 7680x2160 | 37 | 42.4 ms |
+| Quality | Screen | RTX 4090 | RTX 4090 99% | RTX 3090 Ti | RTX 3090 Ti 99% |
+| :-- | :-- | --: | --: | --: | --: |
+| Raster | 1920x1080 | 180 | 7.4 ms | 136 | 9.1 ms |
+| Baseline | 1920x1080 | 244 | 4.6 ms | 162 | 6.8 ms |
+| Recommended | 1920x1080 | 137 | 7.8 ms | 112 | 10.5 ms |
+| Recommended | 2560x1440 | 96 | 10.9 ms | 88 | 12.8 ms |
+| Recommended | 3840x2160 | 74 | 16.6 ms | 66 | 31.4 ms |
+| Extreme | 7680x2160 | 67 | 18.9 ms | 37 | 42.4 ms |
 
-The cards each setting is made for. Nobody has measured it on the RTX 2080 Ti or the RTX 4090 yet:
+The cards each setting is made for. Nobody has measured it on the RTX 2080 Ti yet:
 
 | Quality | Made for | Light |
 | :-- | :-- | :-- |
@@ -340,6 +341,6 @@ a window](docs/PLAYTESTING.md), and a page for every part of the game in [docs/n
 
 ## License
 
-Rug Burn is free to play, read and mod for non-commercial use, under the [PolyForm Noncommercial License 1.0.0](LICENSE).\
+Rug Burn is source-available: free to play, read and mod for non-commercial use, under the [PolyForm Noncommercial License 1.0.0](LICENSE).\
 The scripts that build the models in Blender, `tools/blender`, are free software under the [GNU GPL 3.0 or later](tools/blender/LICENSE).\
-All other commercial rights are reserved by the author, © 2026 Mannsion/HMKGames. Third-party code and fonts, such as the Bevy engine, keep [the licenses of their makers](LICENCES.md); pull requests come in under [one set of terms](CONTRIBUTING.md).
+This is a non-commercial educational and experimental project (© 2026 Mannsion/HMKGames), with no intention of selling it. Third-party code and fonts, such as the Bevy engine, keep [the licenses of their makers](LICENCES.md); pull requests come in under [the same licenses](CONTRIBUTING.md) with no commercial CLA, so contributed code cannot be sold either.
