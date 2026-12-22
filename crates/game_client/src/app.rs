@@ -1,0 +1,132 @@
+//! Puts all the plugins together.
+
+use crate::capture::CapturePlugin;
+use crate::cli::{Args, Scene};
+use crate::prefs::{Saved, WindowPlan};
+use crate::{
+    audio, camera, crash, film, flow, garage, hud, input, items, menus, piece_view, prefs,
+    projectiles, ui, vehicles, vfx, viewer,
+};
+use avian3d::prelude::*;
+use bevy::app::{ScheduleRunnerPlugin, TaskPoolOptions, TaskPoolThreadAssignmentPolicy};
+use bevy::log::{DEFAULT_FILTER, Level, LogPlugin};
+use bevy::prelude::*;
+use bevy::window::ExitCondition;
+use bevy::winit::WinitPlugin;
+use core_sim::CoreSimPlugin;
+use render_rt::prelude::*;
+use std::time::Duration;
+
+pub fn build(args: Args) -> App {
+    let mut app = App::new();
+    app.insert_resource(ClearColor(Color::BLACK));
+
+    let scripted = args.scripted();
+    let saved = if scripted {
+        Saved::default()
+    } else {
+        Saved::read()
+    };
+    let mut plugins = DefaultPlugins
+        .set(render_plugin(args.gpu.clone(), scripted))
+        .set(AssetPlugin {
+            file_path: asset_gen::assets_dir().to_string_lossy().into_owned(),
+            ..default()
+        })
+        .set(log_plugin())
+        .set(thread_plan());
+    if args.offscreen {
+        plugins = plugins
+            .set(WindowPlugin {
+                primary_window: None,
+                exit_condition: ExitCondition::DontExit,
+                ..default()
+            })
+            .disable::<WinitPlugin>();
+    } else {
+        plugins = plugins.set(WindowPlugin {
+            primary_window: Some(WindowPlan::new(&saved.graphics, &args).window()),
+            ..default()
+        });
+    }
+    app.add_plugins(plugins);
+    if args.offscreen {
+        app.add_plugins(ScheduleRunnerPlugin::run_loop(Duration::ZERO));
+    }
+
+    #[cfg(feature = "dev")]
+    app.add_plugins(bevy_brp_extras::BrpExtrasPlugin);
+
+    app.insert_resource(prefs::first_settings(&args, &saved.graphics));
+    app.insert_resource(args.clone());
+    saved.insert(&mut app);
+    if !scripted {
+        app.insert_resource(prefs::Remember);
+    }
+    app.add_plugins((
+        RoomRenderPlugin,
+        PhysicsPlugins::default().set(PhysicsInterpolationPlugin::interpolate_all()),
+        CoreSimPlugin,
+        bot_ai::BotPlugin,
+        net_sync::NetPlugin,
+    ));
+    if !matches!(args.scene, Scene::Viewer | Scene::Ui) {
+        app.add_plugins(arena_bedroom::ArenaPlugin);
+    }
+    app.add_plugins((
+        crash::plugin,
+        prefs::plugin,
+        flow::plugin,
+        input::plugin,
+        camera::plugin,
+        vehicles::plugin,
+        projectiles::plugin,
+        items::plugin,
+        vfx::plugin,
+        viewer::plugin,
+        piece_view::plugin,
+    ));
+    if !args.no_ui {
+        app.add_plugins((ui::plugin, menus::plugin, garage::plugin, hud::plugin));
+    }
+    if !args.mute || args.sound.is_some() {
+        app.add_plugins(audio::plugin);
+    }
+    if scripted || args.frames.is_some() || args.fixed_step {
+        app.add_plugins((CapturePlugin, film::plugin));
+    }
+    app
+}
+
+/// Textures, models and shaders are made by the threads for long jobs. Bevy gives them four at most,
+/// which keeps players waiting in front of the loading screen; afterwards they sleep.
+fn thread_plan() -> TaskPoolPlugin {
+    TaskPoolPlugin {
+        task_pool_options: TaskPoolOptions {
+            async_compute: TaskPoolThreadAssignmentPolicy {
+                min_threads: 2,
+                max_threads: 12,
+                percent: 0.4,
+                on_thread_spawn: None,
+                on_thread_destroy: None,
+            },
+            ..default()
+        },
+    }
+}
+
+/// Developers read what the game does. Everybody else only hears about trouble. `RUST_LOG` overrides
+/// both.
+fn log_plugin() -> LogPlugin {
+    // The gamepad library complains about every keyboard that looks like a pad.
+    const NOISE: &str = "gilrs=error,gilrs_core=error";
+    LogPlugin {
+        level: if cfg!(feature = "dev") {
+            Level::INFO
+        } else {
+            Level::WARN
+        },
+        filter: format!("{DEFAULT_FILTER},{NOISE},{}", net_sync::LOG_FILTER),
+        ..default()
+    }
+}

@@ -1,0 +1,65 @@
+// Hand-made builds for the bots, four or so per shell. Every one is legal (a test checks), and each
+// has a paint of its own. `demand` is the lowest skill that gets the best out of it: Rookies mostly
+// take the forgiving ones, Veterans and Nightmares the fiddly ones.
+//
+// Fields: name, shell, drivetrain, primary, secondary, core, demand, base and accent colour (sRGB),
+// stripes, flake / roughness / weathering (0..255), and the sticker on the doors.
+[
+    // Dustmite
+    (name: "Thumbtack", shell: Dustmite, drivetrain: Knobby, primary: NailGatling, secondary: CapMines, core: NitroCapacitor, demand: Rookie, base: (140, 200, 40), accent: (245, 240, 226), stripes: Center, flake: 150, roughness: 60, weathering: 40, decal: Bolt),
+    (name: "Dust Devil", shell: Dustmite, drivetrain: Slick, primary: Torch, secondary: CapMines, core: NitroCapacitor, demand: Regular, base: (236, 96, 20), accent: (28, 30, 36), stripes: Flames, flake: 120, roughness: 70, weathering: 60, decal: Skull),
+    (name: "Pinprick", shell: Dustmite, drivetrain: Slick, primary: SawLauncher, secondary: OilDispenser, core: HighRevBrushless, demand: Veteran, base: (120, 52, 168), accent: (242, 178, 12), stripes: Chevron, flake: 200, roughness: 50, weathering: 50, decal: Star),
+    (name: "Fleabite", shell: Dustmite, drivetrain: Knobby, primary: NailGatling, secondary: GlueDispenser, core: HighRevBrushless, demand: Regular, base: (16, 160, 170), accent: (245, 240, 226), stripes: SideWedge, flake: 90, roughness: 80, weathering: 80, decal: Paw),
+    // Zipline
+    (name: "Zip Tie", shell: Zipline, drivetrain: Slick, primary: NailGatling, secondary: HomingMissiles, core: NitroCapacitor, demand: Regular, base: (242, 178, 12), accent: (28, 30, 36), stripes: Rally, flake: 160, roughness: 55, weathering: 30, decal: Roundel),
+    (name: "Short Fuse", shell: Zipline, drivetrain: Slick, primary: RailZapper, secondary: CapMines, core: NitroCapacitor, demand: Veteran, base: (214, 38, 30), accent: (245, 240, 226), stripes: Chevron, flake: 180, roughness: 45, weathering: 40, decal: Bolt),
+    (name: "Jumpstart", shell: Zipline, drivetrain: Knobby, primary: Torch, secondary: OilDispenser, core: NitroCapacitor, demand: Regular, base: (232, 62, 128), accent: (245, 240, 226), stripes: TwoTone, flake: 100, roughness: 70, weathering: 70, decal: Rocket),
+    (name: "Static Cling", shell: Zipline, drivetrain: Slick, primary: NailGatling, secondary: EmpShock, core: NitroCapacitor, demand: Veteran, base: (24, 92, 200), accent: (245, 240, 226), stripes: Checker, flake: 220, roughness: 40, weathering: 30, decal: Eye),
+    // Brickhouse
+    (name: "Brick Wall", shell: Brickhouse, drivetrain: Slick, primary: Mortar, secondary: HomingMissiles, core: HighRevBrushless, demand: Regular, base: (214, 38, 30), accent: (245, 240, 226), stripes: Rally, flake: 120, roughness: 70, weathering: 60, decal: Roundel),
+    (name: "Hot Lunch", shell: Brickhouse, drivetrain: Slick, primary: Torch, secondary: RamPlow, core: TwinMotorTorque, demand: Rookie, base: (236, 96, 20), accent: (28, 30, 36), stripes: Flames, flake: 100, roughness: 80, weathering: 90, decal: Skull),
+    (name: "Cold Shoulder", shell: Brickhouse, drivetrain: Knobby, primary: RailZapper, secondary: OilDispenser, core: NitroCapacitor, demand: Veteran, base: (240, 236, 224), accent: (24, 92, 200), stripes: SideWedge, flake: 200, roughness: 40, weathering: 30, decal: Star),
+    (name: "Loud Pipes", shell: Brickhouse, drivetrain: Slick, primary: NailGatling, secondary: HomingMissiles, core: HighRevBrushless, demand: Regular, base: (28, 30, 36), accent: (212, 160, 40), stripes: Center, flake: 220, roughness: 35, weathering: 50, decal: Crown),
+    // Nightshift
+    (name: "Curfew", shell: Nightshift, drivetrain: Slick, primary: NailGatling, secondary: EmpShock, core: HighRevBrushless, demand: Regular, base: (20, 40, 96), accent: (110, 176, 230), stripes: SideWedge, flake: 230, roughness: 35, weathering: 40, decal: Eye),
+    (name: "Side Hustle", shell: Nightshift, drivetrain: Slick, primary: Torch, secondary: GlueDispenser, core: NitroCapacitor, demand: Regular, base: (120, 52, 168), accent: (232, 62, 128), stripes: Flames, flake: 200, roughness: 40, weathering: 50, decal: Bolt),
+    (name: "Late Bloomer", shell: Nightshift, drivetrain: Knobby, primary: SawLauncher, secondary: CapMines, core: HighRevBrushless, demand: Veteran, base: (120, 210, 170), accent: (28, 30, 36), stripes: Chevron, flake: 140, roughness: 60, weathering: 70, decal: Cherry),
+    (name: "Sleeper", shell: Nightshift, drivetrain: Slick, primary: RailZapper, secondary: CapMines, core: NitroCapacitor, demand: Veteran, base: (150, 158, 170), accent: (214, 38, 30), stripes: None, flake: 160, roughness: 50, weathering: 60, decal: None),
+    // BigGulch
+    (name: "Couch Potato", shell: BigGulch, drivetrain: Knobby, primary: SawLauncher, secondary: RamPlow, core: TwinMotorTorque, demand: Regular, base: (150, 84, 40), accent: (242, 178, 12), stripes: Rally, flake: 60, roughness: 110, weathering: 120, decal: Paw),
+    (name: "Mudflap", shell: BigGulch, drivetrain: Knobby, primary: NailGatling, secondary: GlueDispenser, core: TwinMotorTorque, demand: Rookie, base: (34, 140, 72), accent: (245, 240, 226), stripes: SideWedge, flake: 80, roughness: 100, weathering: 110, decal: Wrench),
+    (name: "Tall Order", shell: BigGulch, drivetrain: Knobby, primary: Torch, secondary: OilDispenser, core: NitroCapacitor, demand: Regular, base: (214, 38, 30), accent: (28, 30, 36), stripes: Flames, flake: 90, roughness: 90, weathering: 100, decal: Skull),
+    (name: "Bunk Bed", shell: BigGulch, drivetrain: Knobby, primary: Mortar, secondary: CapMines, core: TwinMotorTorque, demand: Veteran, base: (214, 190, 140), accent: (20, 40, 96), stripes: Chevron, flake: 60, roughness: 120, weathering: 130, decal: Dice),
+    // Ridgeback
+    (name: "Crumb Hauler", shell: Ridgeback, drivetrain: Knobby, primary: RailZapper, secondary: GlueDispenser, core: NitroCapacitor, demand: Veteran, base: (236, 96, 20), accent: (28, 30, 36), stripes: Chevron, flake: 110, roughness: 90, weathering: 90, decal: Bolt),
+    (name: "Moss Back", shell: Ridgeback, drivetrain: Knobby, primary: SawLauncher, secondary: OilDispenser, core: TwinMotorTorque, demand: Regular, base: (34, 140, 72), accent: (214, 190, 140), stripes: Center, flake: 50, roughness: 120, weathering: 140, decal: Wrench),
+    (name: "Davenport", shell: Ridgeback, drivetrain: Knobby, primary: NailGatling, secondary: RamPlow, core: TwinMotorTorque, demand: Rookie, base: (110, 24, 36), accent: (212, 160, 40), stripes: Rally, flake: 70, roughness: 100, weathering: 100, decal: Crown),
+    (name: "Rock Candy", shell: Ridgeback, drivetrain: Slick, primary: Mortar, secondary: CapMines, core: NitroCapacitor, demand: Regular, base: (232, 62, 128), accent: (240, 236, 224), stripes: TwoTone, flake: 180, roughness: 60, weathering: 50, decal: Cherry),
+    // Longhaul
+    (name: "Long Division", shell: Longhaul, drivetrain: Slick, primary: NailGatling, secondary: SentryTrailer, core: TwinMotorTorque, demand: Regular, base: (24, 92, 200), accent: (245, 240, 226), stripes: Rally, flake: 140, roughness: 70, weathering: 70, decal: Roundel),
+    (name: "Red Eye", shell: Longhaul, drivetrain: Slick, primary: Mortar, secondary: CapMines, core: TwinMotorTorque, demand: Regular, base: (214, 38, 30), accent: (28, 30, 36), stripes: Center, flake: 110, roughness: 75, weathering: 90, decal: Eye),
+    (name: "Overdue", shell: Longhaul, drivetrain: Knobby, primary: SawLauncher, secondary: OilDispenser, core: TwinMotorTorque, demand: Veteran, base: (150, 84, 40), accent: (245, 240, 226), stripes: Chevron, flake: 70, roughness: 100, weathering: 120, decal: Dice),
+    (name: "Night Freight", shell: Longhaul, drivetrain: Slick, primary: Mortar, secondary: SentryTrailer, core: NitroCapacitor, demand: Rookie, base: (28, 30, 36), accent: (242, 178, 12), stripes: SideWedge, flake: 180, roughness: 45, weathering: 60, decal: Star),
+    // Slabside
+    (name: "Wall To Wall", shell: Slabside, drivetrain: Slick, primary: Torch, secondary: RamPlow, core: TwinMotorTorque, demand: Rookie, base: (236, 96, 20), accent: (245, 240, 226), stripes: Rally, flake: 100, roughness: 80, weathering: 90, decal: Bolt),
+    (name: "Slow Burn", shell: Slabside, drivetrain: Slick, primary: Mortar, secondary: GlueDispenser, core: TwinMotorTorque, demand: Regular, base: (110, 24, 36), accent: (214, 190, 140), stripes: Flames, flake: 90, roughness: 90, weathering: 100, decal: Skull),
+    (name: "Parcel Post", shell: Slabside, drivetrain: Knobby, primary: NailGatling, secondary: CapMines, core: TwinMotorTorque, demand: Regular, base: (242, 178, 12), accent: (24, 92, 200), stripes: TwoTone, flake: 120, roughness: 80, weathering: 80, decal: Paw),
+    (name: "Lane Hog", shell: Slabside, drivetrain: Slick, primary: SawLauncher, secondary: OilDispenser, core: NitroCapacitor, demand: Veteran, base: (16, 160, 170), accent: (28, 30, 36), stripes: Chevron, flake: 160, roughness: 60, weathering: 60, decal: Wrench),
+    // Thimble
+    (name: "Thimble Brigade", shell: Thimble, drivetrain: Treads, primary: Mortar, secondary: HomingMissiles, core: TwinMotorTorque, demand: Regular, base: (34, 140, 72), accent: (214, 190, 140), stripes: None, flake: 50, roughness: 120, weathering: 110, decal: Star),
+    (name: "Needle Point", shell: Thimble, drivetrain: Treads, primary: RailZapper, secondary: CapMines, core: NitroCapacitor, demand: Veteran, base: (150, 158, 170), accent: (214, 38, 30), stripes: Center, flake: 120, roughness: 70, weathering: 80, decal: Eye),
+    (name: "Pot Roast", shell: Thimble, drivetrain: Treads, primary: Torch, secondary: GlueDispenser, core: TwinMotorTorque, demand: Rookie, base: (150, 84, 40), accent: (236, 96, 20), stripes: Flames, flake: 40, roughness: 130, weathering: 130, decal: Skull),
+    // Bulwark
+    (name: "Hold The Line", shell: Bulwark, drivetrain: Treads, primary: Mortar, secondary: EmpShock, core: TwinMotorTorque, demand: Regular, base: (20, 40, 96), accent: (212, 160, 40), stripes: Chevron, flake: 80, roughness: 100, weathering: 90, decal: Crown),
+    (name: "Bad Hair Day", shell: Bulwark, drivetrain: Treads, primary: NailGatling, secondary: HomingMissiles, core: HighRevBrushless, demand: Regular, base: (120, 52, 168), accent: (120, 210, 170), stripes: SideWedge, flake: 100, roughness: 90, weathering: 80, decal: Bolt),
+    (name: "Dead Weight", shell: Bulwark, drivetrain: Treads, primary: SawLauncher, secondary: CapMines, core: TwinMotorTorque, demand: Veteran, base: (28, 30, 36), accent: (214, 38, 30), stripes: Rally, flake: 60, roughness: 110, weathering: 100, decal: Dice),
+    // Forkful
+    (name: "Pallet Jack", shell: Forkful, drivetrain: Slick, primary: SawLauncher, secondary: GlueDispenser, core: TwinMotorTorque, demand: Regular, base: (242, 178, 12), accent: (28, 30, 36), stripes: Chevron, flake: 100, roughness: 80, weathering: 90, decal: Wrench),
+    (name: "Shelf Stacker", shell: Forkful, drivetrain: Knobby, primary: NailGatling, secondary: OilDispenser, core: NitroCapacitor, demand: Rookie, base: (236, 96, 20), accent: (245, 240, 226), stripes: SideWedge, flake: 90, roughness: 90, weathering: 100, decal: Roundel),
+    (name: "Lift Off", shell: Forkful, drivetrain: Slick, primary: Mortar, secondary: CapMines, core: NitroCapacitor, demand: Veteran, base: (110, 176, 230), accent: (20, 40, 96), stripes: Center, flake: 120, roughness: 70, weathering: 70, decal: Rocket),
+    // Skiff
+    (name: "Pond Skater", shell: Skiff, drivetrain: HoverPads, primary: RailZapper, secondary: CapMines, core: NitroCapacitor, demand: Veteran, base: (16, 160, 170), accent: (245, 240, 226), stripes: SideWedge, flake: 200, roughness: 35, weathering: 30, decal: Eye),
+    (name: "Dry Ice", shell: Skiff, drivetrain: HoverPads, primary: NailGatling, secondary: HomingMissiles, core: TwinMotorTorque, demand: Regular, base: (240, 236, 224), accent: (110, 176, 230), stripes: Chevron, flake: 180, roughness: 40, weathering: 40, decal: Star),
+    (name: "Soap Dish", shell: Skiff, drivetrain: HoverPads, primary: Torch, secondary: OilDispenser, core: TwinMotorTorque, demand: Rookie, base: (120, 210, 170), accent: (232, 62, 128), stripes: TwoTone, flake: 150, roughness: 50, weathering: 50, decal: Cherry),
+    (name: "Wet Paint", shell: Skiff, drivetrain: HoverPads, primary: SawLauncher, secondary: EmpShock, core: NitroCapacitor, demand: Veteran, base: (120, 52, 168), accent: (140, 200, 40), stripes: Flames, flake: 210, roughness: 35, weathering: 40, decal: Bolt),
+]

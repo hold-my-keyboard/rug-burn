@@ -1,0 +1,11 @@
+/target
+/captures
+/cache
+/.cargo
+.dev-env
+__pycache__
+*.blend1
+# Recorded with ElevenLabs. Its terms allow these files inside the finished game, not as loose files for everybody, see
+# LICENCES.md. Without them the game plays the sounds it computes itself.
+/assets/audio/
+/assets/audio.pack

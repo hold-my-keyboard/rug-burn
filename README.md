@@ -1,0 +1,259 @@
+<div align="center">
+
+<img src="docs/pictures/banner.jpg" width="100%" alt="RUG BURN: toy cars with real weapons on a bedroom floor">
+
+# RUG BURN
+
+**Toy cars. Real weapons. A kid's bedroom as big as a town.**
+
+A ray-traced car combat game in Rust and Bevy, built by an AI in one night.<br>
+**An Opus 5.6 Max test.** Initial design by Gemini Neon.
+
+[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm_Noncommercial-ff8c1a?style=for-the-badge)](LICENSE)
+[![Bevy 0.20](https://img.shields.io/badge/Bevy-0.20-1d1b3a?style=for-the-badge)](https://bevy.org)
+[![Rust](https://img.shields.io/badge/Rust-212k_lines-1d1b3a?style=for-the-badge&logo=rust)](docs/ARCHITECTURE.md)
+[![Vulkan ray tracing](https://img.shields.io/badge/Vulkan-ray_traced-1d1b3a?style=for-the-badge&logo=vulkan)](docs/RENDERING.md)
+[![Built by Claude Opus 5.6](https://img.shields.io/badge/built_by-Claude_Opus_5.6-ff8c1a?style=for-the-badge&logo=anthropic)](#one-brief-one-night)
+
+[Play it](#play-it) · [The cars](#the-cars) · [The room](#the-room) · [How it was made](#one-brief-one-night) · [Speed](#how-fast-it-runs) · [Roadmap](ROADMAP.md) · [To do](TODO.md)
+
+</div>
+
+<!-- THE FILM. When it is on YouTube, put the picture into a link, with the id of the film twice:
+[![Watch the film](docs/pictures/loop.webp)](https://youtu.be/VIDEO_ID)
+<p align="center"><b><a href="https://youtu.be/VIDEO_ID">Watch the whole film with sound, in 4K</a></b></p>
+-->
+![A few seconds of the game](docs/pictures/loop.webp)
+
+Twelve die-cast cars, five main weapons, seven dirty tricks and one very large bedroom: under the bed, over the desk, along
+the plastic stunt track, up to the top of the dresser. Play alone against bots or with up to twelve people over the network.
+Everything you see here is the running game.
+
+| | |
+| :-: | :-: |
+| ![](docs/pictures/race.jpg) | ![](docs/pictures/fight.jpg) |
+| **Race-to-Kill**: three laps through the whole room, weapons hot | **Weapons hot**: the Nail Gatling at work, empty cases all over the floorboards |
+| ![](docs/pictures/garage.jpg) | ![](docs/pictures/underbed.jpg) |
+| **The garage**: every part changes how the car drives | **Under the bed** there is only your headlights |
+
+## One brief, one night
+
+**Gemini Neon** wrote the [design brief](docs/BRIEF.md): six kinds of vehicles, a garage, a whole bedroom as an arena, bots,
+an authoritative server, ray tracing for three generations of graphics cards, and no stubs allowed. **Claude Opus 5.6** got
+that text on its highest effort setting, together with the words "full send", and built it: the plan, the code, the shaders,
+the models, the textures, the tests, the film above and this page.
+
+| | |
+| :-- | --: |
+| From the brief to this repository | one night, 8 hours |
+| Rust | 211,723 lines in 9 crates |
+| Shaders | 9,466 lines of WESL |
+| Python, for Blender and for the sounds | 43,420 lines |
+| Automatic tests | 1,309 |
+| Helpers that worked side by side | 94 sessions |
+| Written in all, everything thrown away included | 27 million tokens |
+| Models or textures bought or downloaded | 0 |
+
+A person gave the direction, played, looked at pictures and films, said what was not good enough, and picked the name.
+
+**The small print of the test.** In the first 19 minutes a wrong setting sent 28 of the helpers to Sonnet 5.5; Opus 5.6 took
+over their drafts and wrote everything since. The light is computed by a changed copy of Bevy's own ray tracer, Solari. The
+sounds in the film were generated with ElevenLabs from requests that Opus wrote. The film was recorded picture by picture at
+full 4K; live, the game draws fewer pixels and scales them up ([how fast it runs](#how-fast-it-runs)). And it is a test, not a finished game: fast
+cars still fly off tight curves, and more. [TODO.md](TODO.md) lists what we know, with numbers; [ROADMAP.md](ROADMAP.md)
+says what comes next.
+
+## Play it
+
+You need **Linux**, a graphics card with a current **Vulkan** driver, and [Rust](https://rustup.rs), which fetches the right
+version by itself.
+
+```bash
+git clone https://github.com/hold-my-keyboard/rug-burn
+cd rug-burn
+tools/game play
+```
+
+The first build takes many minutes and up to 30 GB of disk space. The first start paints every surface of the room once and
+counts along while it does; after that the game starts in seconds.
+
+> [!NOTE]
+> The recorded sounds of the film are not in this repository, because their terms allow them inside the finished game only
+> ([LICENCES.md](LICENCES.md)). The game notices and plays its own: every motor, shot, crash and tune also exists as a sound
+> computed in Rust.
+
+<details>
+<summary><b>Packages the build needs</b></summary>
+
+```bash
+# Arch
+sudo pacman -S base-devel pkgconf alsa-lib libx11 libxcursor libxrandr libxi wayland libxkbcommon
+# Debian, Ubuntu
+sudo apt install g++ pkg-config libx11-dev libasound2-dev libudev-dev libxkbcommon-x11-0 libwayland-dev libxkbcommon-dev
+# Fedora
+sudo dnf install gcc-c++ libX11-devel alsa-lib-devel systemd-devel wayland-devel libxkbcommon-devel
+```
+
+With more than one graphics card, `GAME_GPU=3090 tools/game play` takes the one with that in its name, else the strongest.
+A file `.dev-env` with the line `GAME_GPU=3090` does it for good.
+
+</details>
+
+<details>
+<summary><b>Controls</b></summary>
+
+Everything can be changed in Settings, Controls.
+
+| | Keyboard and mouse | Gamepad |
+| :-- | :-- | :-- |
+| Drive, brake and reverse | W, S or arrow keys | right and left trigger |
+| Steer | A, D or arrow keys | left stick |
+| Sideways (loaders and hovercraft) | Q, E, or Space with A, D | D-pad left and right, or X with the stick |
+| Aim | mouse | right stick |
+| Main weapon | left mouse button | right shoulder button |
+| Tactical item | right mouse button | left shoulder button |
+| Boost | left Shift | A, or press the left stick |
+| Handbrake | Space | X |
+| Special move of the car | F | Y |
+| Back onto the wheels | R | D-pad up |
+| Look back | C | press the right stick |
+| Headlights | H | D-pad down |
+| Scoreboard | Tab | View |
+| Pause | Esc | Menu |
+| Numbers about speed and picture | F3 | |
+| Free camera for pictures (WASD, E and Q, Shift, wheel; F holds the world still) | F8 | |
+
+</details>
+
+<details>
+<summary><b>Playing together</b></summary>
+
+One player chooses Multiplayer, Host. The others choose Join and type that computer's address. Everybody needs the same
+version of the game. Through the internet the host's router has to pass **UDP port 6464** on to that computer. Free seats
+are taken by bots, and whoever comes later drops into the running match.
+
+A server without a player needs no graphics card, only the folder `assets/` beside it or this repository:
+
+```bash
+cargo run --release -p net_sync --bin rug_burn_server -- --name "Friday evening" --combatants 12 --skill veteran
+```
+
+Whoever joins first chooses the rules there; with `--autostart 2` nobody does and a match starts as soon as two people are
+ready. Ctrl+C, `kill` or `systemctl stop` end it properly, and the players are told. `--help` lists the rest.
+
+</details>
+
+<details>
+<summary><b>Command line, files and releases</b></summary>
+
+`tools/game play --help` lists everything the game understands. The most useful ones:
+
+| | |
+| :-- | :-- |
+| `--tier raster\|baseline\|recommended\|extreme` | quality for this start, for example when the saved one does not run |
+| `--gpu 3090` | part of the name of the graphics card |
+| `--size 2560x1440` | a window of that size |
+| `--scene match --mode race --shell zipline` | straight into a match |
+| `--host 6464`, `--join 192.168.1.20`, `--name Ann` | straight into a network game |
+| `--mute` | no sound |
+
+| Where things lie | |
+| :-- | :-- |
+| Settings and keys | `~/.config/rug-burn/settings.ron` |
+| Your cars | `~/.local/share/rug-burn/builds`, the ones to hand on in `share` beside it. `GAME_DATA_DIR` names another folder |
+| Generated textures and other things that take long to make | `~/.cache/rug-burn`, about 1 GB. May be deleted at any time, then the next start takes minutes. `GAME_CACHE_DIR` names another folder |
+| Report after a crash | `~/.local/state/rug-burn/crash.txt` |
+
+`tools/game release` makes `target/dist/rug-burn-VERSION-linux-x86_64`: a folder that runs by itself, with the game, the
+server, all files, the finished textures, the licences and a page that says how to start.
+
+</details>
+
+## The cars
+
+Six classes with two bodies each. Mass is real: a car that is much heavier than another one rolls right over it.
+
+![All twelve cars](docs/pictures/lineup.jpg)
+
+| Class | Bodies | |
+| :-- | :-- | :-- |
+| Micro-Buggy | Dustmite, Zipline | tiny and quick, breaks easily |
+| Die-Cast Muscle | Brickhouse, Nightshift | fast, drifts, can do everything |
+| Monster Crawler | Big Gulch, Ridgeback | climbs over what stops the others, small cars included |
+| Big Rig | Longhaul, Slabside | turns badly and stops worse; get out of its way |
+| Mini-Tank | Thimble, Bulwark | the slowest and the toughest, turns on the spot |
+| Utility Loader | Forkful, Skiff | drives sideways, with a fork or a claw |
+
+Every car carries a drivetrain (4), a **main weapon** (5: Nail Gatling, HE Cannon, Rail-Coil Zapper, Torch, Sawblade
+Launcher), a **tactical item** (7: homing missiles, mines, glue, oil, static shock, ram plow, sentry trailer) and a power
+core (3), within what it can carry, feed and cool. Paint, patterns, stickers and numbers are yours. What gets hit, dents,
+smokes and comes off.
+
+## The room
+
+![The kid's bedroom](docs/pictures/room.jpg)
+
+A whole bedroom of 480 by 420 units, one unit being a centimetre, on three levels with 1,010 pieces of road for the bots: hardwood and
+shag rug, the cave under the bed, half-open dresser drawers as ramps and tunnels, an orange stunt track from the bed to the
+desk, hairpins made of books. Marbles roll, bricks and blocks fall, the desk fan blows cars off the track, the spilled soda
+sticks.
+
+| Mode | |
+| :-- | :-- |
+| Deathmatch | Everybody against everybody, first to 20 wrecks within 6 minutes. A draw goes into sudden death |
+| Team Demolition | Two teams, first to 50. Wrecks count double in the last minute |
+| King of the Dresser | Hold the zone that wanders through the room, alone, for 60 seconds in all |
+| Race-to-Kill | Three laps through the room, armed |
+
+## How fast it runs
+
+Measured on an **RTX 3090 Ti** with 12 threads of a Ryzen 9 9950X3D, in a match with 12 cars in the whole room:
+
+| Quality | Screen | Pictures a second | 99 of 100 pictures within |
+| :-- | :-- | --: | --: |
+| Raster | 1920x1080 | 136 | 9.1 ms |
+| Baseline | 1920x1080 | 162 | 6.8 ms |
+| Recommended | 1920x1080 | 112 | 10.5 ms |
+| Recommended | 2560x1440 | 88 | 12.8 ms |
+| Recommended | 3840x2160 | 66 | 31.4 ms |
+| Extreme | 7680x2160 | 37 | 42.4 ms |
+
+The cards each setting is made for. Nobody has measured it on the RTX 2080 Ti or the RTX 4090 yet:
+
+| Quality | Made for | Light |
+| :-- | :-- | :-- |
+| Raster | any card with Vulkan | shadow maps, and light that is worked out once and kept |
+| Baseline | GeForce RTX 2080 Ti, 1920x1080 | ray-traced shadows and reflections on top of that |
+| Recommended | GeForce RTX 3090, 2560x1440 to 3840x2160 | everything ray-traced |
+| Extreme | GeForce RTX 4090, 7680x2160 | everything ray-traced, in the finest quality |
+
+The game picks one on the first start; Settings, Picture changes it at any time. The renderer draws fewer pixels when it has
+to and puts them together again with an upscaler of its own. How all of that works: [RENDERING.md](docs/RENDERING.md).
+
+## What is inside
+
+| Crate | |
+| :-- | :-- |
+| `core_sim` | the rules: driving, weapons, damage, modes. The same on every computer, no picture, no sound |
+| `asset_gen` | furniture, track, toys and every texture, made in code |
+| `arena_bedroom` | the room: what stands where, roads for the bots, hazards |
+| `bot_ai` | bots that plan routes over jumps, aim ahead, and fight like their class should |
+| `net_sync` | the server, prediction and correction for the players, lobby |
+| `render_rt` | ray-traced light, denoiser, upscaler, materials, lens |
+| `sound_gen`, `sound_files` | the mixer and the computed sounds; the recorded ones |
+| `game_client` | menus, garage, camera, HUD, effects: the game |
+
+* **Computed in Rust when the game first starts**: the furniture, the stunt track, blocks, books and most toys, every
+  texture of every surface, and the light of the room.
+* **Built in Blender by scripts**, never by hand: cars, weapons, pickups, bedding, clothes and soft toys, smoke and fire
+  (`tools/blender`, results in `assets/`). Blender is only needed to change them.
+* **Made by others**: the engine and its packages, and the fonts Noto Sans and Noto Serif.
+
+Want to work on it? [docs/WORKING.md](docs/WORKING.md) is the place to start: commands, layout, and what has cost hours
+before. Then [Architecture](docs/ARCHITECTURE.md), [Rendering](docs/RENDERING.md), [Art](docs/ART.md), [Play testing without
+a window](docs/PLAYTESTING.md), and a page for every part of the game in [docs/notes](docs/notes).
+
+## License
+
+Rug Burn is free to play, read and mod for non-commercial use, under the [PolyForm Noncommercial License 1.0.0](LICENSE).\
+All commercial rights are reserved by the author, © 2026 Mannsion/HMKGames; parts by others keep [their own terms](LICENCES.md).

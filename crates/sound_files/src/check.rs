@@ -1,0 +1,96 @@
+//! Holds a file against its entry in the manifest.
+
+use crate::{Group, Library, SAMPLE_RATE, Sound, Take, Wave};
+
+/// No recording may come closer to full scale than this, measured on the samples (−1 dB is 0.89; the space above
+/// is for what the codec adds).
+const PEAK_LIMIT: f32 = 0.92;
+
+/// What is wrong with a take: empty when it can be played as the manifest says.
+pub fn problems(library: &Library, sound: &Sound, take: &Take) -> Vec<String> {
+    let wave = match library.decode(take) {
+        Ok(wave) => wave,
+        Err(error) => return vec![error],
+    };
+    let mut problems = shape(sound, take, &wave);
+    let mono = wave.mono();
+    let peak = wave.samples.iter().fold(0.0f32, |m, x| m.max(x.abs()));
+    if peak > PEAK_LIMIT {
+        problems.push(format!("peak {peak:.3}"));
+    }
+    if peak < 0.02 {
+        problems.push(format!("almost silent, peak {peak:.3}"));
+    }
+    let offset = mono.iter().sum::<f32>() / mono.len().max(1) as f32;
+    if offset.abs() > 0.004 {
+        problems.push(format!("leans to one side by {offset:.4}"));
+    }
+    if sound.looped {
+        problems.extend(seam(&mono));
+    } else {
+        let end = rms(&mono[mono.len().saturating_sub(48)..]);
+        if end > 0.01 {
+            problems.push(format!("cut off at the end, {end:.4}"));
+        }
+    }
+    problems
+}
+
+fn shape(sound: &Sound, take: &Take, wave: &Wave) -> Vec<String> {
+    let mut problems = Vec::new();
+    if wave.rate != SAMPLE_RATE {
+        problems.push(format!("{} Hz", wave.rate));
+    }
+    if wave.frames() != take.frames as usize {
+        problems.push(format!("{} frames, not {}", wave.frames(), take.frames));
+    }
+    if (take.frames as f32 / SAMPLE_RATE as f32 - take.seconds).abs() > 0.01 {
+        problems.push(format!("{} s for {} frames", take.seconds, take.frames));
+    }
+    let wide = matches!(sound.group, Group::Place | Group::Music);
+    if wave.channels != take.channels as usize
+        || !(wave.channels == 1 || wide && wave.channels == 2)
+    {
+        problems.push(format!("{} channels", wave.channels));
+    }
+    problems
+}
+
+/// The bend of the wave from the last samples to the first must not be sharper than bends inside the loop, and
+/// the level must not jump there.
+fn seam(wave: &[f32]) -> Vec<String> {
+    let n = wave.len();
+    if n < SAMPLE_RATE as usize / 2 {
+        return vec![format!("a loop of only {n} frames")];
+    }
+    let bend = |a: f32, b: f32, c: f32| (c - 2.0 * b + a).abs();
+    let across = bend(wave[n - 2], wave[n - 1], wave[0]).max(bend(wave[n - 1], wave[0], wave[1]));
+    let mut inside: Vec<f32> = wave.windows(3).map(|w| bend(w[0], w[1], w[2])).collect();
+    let rank = inside.len() * 999 / 1000;
+    let usual = *inside.select_nth_unstable_by(rank, f32::total_cmp).1;
+    let mut problems = Vec::new();
+    if across > usual * 1.5 + 1e-4 {
+        problems.push(format!("clicks at the seam: {across:.4}, usual {usual:.4}"));
+    }
+    // Levels of 50 ms: the step at the seam against the largest steps inside.
+    let (parts, _) = wave.as_chunks::<2400>();
+    let levels: Vec<f32> = parts
+        .iter()
+        .map(|part| 20.0 * rms(part).max(1e-5).log10())
+        .collect();
+    let step = (levels[0] - levels[levels.len() - 1]).abs();
+    let largest = levels
+        .windows(2)
+        .map(|w| (w[1] - w[0]).abs())
+        .fold(0.0f32, f32::max);
+    if step > largest.max(3.0) {
+        problems.push(format!(
+            "jumps by {step:.1} dB at the seam, inside at most {largest:.1}"
+        ));
+    }
+    problems
+}
+
+fn rms(x: &[f32]) -> f32 {
+    (x.iter().map(|v| v * v).sum::<f32>() / x.len().max(1) as f32).sqrt()
+}

@@ -1,0 +1,64 @@
+# layout: The Kid's Bedroom
+
+Files: `crates/arena_bedroom` and `core_sim/src/{arena,nav}.rs`.
+
+## How it works
+
+* `plan.rs` holds every size and place. `level/` builds the room as plain data (`Level`): one file per area (`bed`,
+  `helix`, `desk`, `shelf`, `dresser`, `spans`, `closet`, `south`, `floor`) adds its solids and its nav nodes together.
+* `level/kit.rs`: `Kit::road(&Route, &Road)` builds what cars drive on. `Road::track` = orange snap track with rails,
+  towers, clamps and boosters (`asset_gen::toys::track`), `Road::{ruler, steel, notebook, cardboard}` = one long thing
+  bent over the edges it leans on (`asset_gen::sweep::bend`). Distances of `open`, `clamped`, `booster` are measured on
+  the plan. A route comes from `route::Draft` (go, left, right, shift, finish); crests are rounded over 6 units.
+* `Kit::mouth(&Route)` puts two flared boards in front of a track that one has to hit at speed (drawer road, orange track).
+  `Road::filled_to(base)` closes the space below a road for the physics; `skirt` in the same file shows it as walls of
+  cardboard, 1.4 behind the edges, so that nobody stops in front of nothing.
+* **A track lifts itself** wherever something solid is less than 6.5 above the foot of its edge (5 + 1 beside the middle, 0.78
+  below the road), and its towers stand on whatever they find. `Kit::keep_free` lists the boxes in which nothing counts as
+  ground for either: the clothes beside the drawer road, the crook of its bend, the east door of the closet, the strip north
+  of the dresser. Whoever puts something next to a road adds a box or looks at the unit test in `level/dresser.rs`.
+* `level/stacks.rs`: piles of books, shirts, a towel and shoeboxes that end exactly at a height. `level/props.rs`: loose
+  things.
+* `level/dress/` belongs to furniture (`walls`), soft (`soft`) and toys (`toys`).
+* `level/world.rs`: `StaticWorld` answers "how high is the ground, is this free, can a car roll from A to B" without a
+  physics world. The builder settles nodes, spawns, pads, gates and props with it. Its meshes are plain skins; the ones in the
+  physics are prepared against catching wheels on seams, and that gives them an inside (all of the space below the quilt).
+* `level/places.rs`: the first free-for-all spawn is the finest, the player of a new match gets it. Every start has 80 free
+  units in front of it; `every_start_looks_into_the_room` measures that.
+* `Level::problems` lists every mistake found while building: steps and low ceilings on roads, nodes in the air, places
+  nobody can leave. A test wants it empty. The game logs them as warnings.
+* `lib.rs` spawns everything solid in `Startup`. `look.rs` makes meshes and their simpler versions on worker threads and
+  moves them in bit by bit; `Furnishing { done, all, wait }` is for the loading screen, which lets them wait until it
+  is in the window itself.
+* `props.rs`: `PropHome::returns_in` alone says whether a prop is there; every role hides from that number. What stands
+  together (a `Cluster`) comes back together: 25 s after something in it broke, 45 s after it was only pushed over, and
+  only while nobody looks or stands there. Things are held in their place for three ticks and then sleep. In the tick in
+  which they fall asleep nothing may be written to them, or the physics wakes them at once and towers creep. The authority
+  also starts the marbles again. `PropId` = place in `Level::props`, the same with and without meshes.
+* `level/props.rs`: a cluster looks for room by itself, up to 20 around its place on the plan. So new things may be put
+  into the room without moving the loose ones. If it finds none, that is a line in `Level::problems`.
+* `movers.rs`: fan and booster rollers follow `ArenaClock`.
+
+## Tools
+
+* `cargo run -p arena_bedroom --example plan -- --out captures/plan.png [--top 40] [--bare]`: map from above and all problems.
+* `--example probe -- --x " -20,20" --z "0,40" --step 2 [--top 40]`: grid of ground heights. `--example stats`: counts and times.
+* `cargo test -p arena_bedroom --test links -- --nocapture`: a follower drives every link with every shell that may use
+  it. `GAME_SHELLS=dustmite,longhaul` picks shells, `GAME_LINK="hx3 hb1"` traces one link.
+* `--test drops`: cars fall on a grid over the whole room and must drive away. `GAME_SHELLS=all`.
+* `--test links` and `--test drops` take three shells unless told otherwise; all twelve take seven minutes for the links.
+
+## Decisions
+
+* The orange track is one-way from the desk to the bed: its booster would throw back whoever comes the other way.
+* The slid-off quilt is a one-way slide: heavy cars cannot climb 30 degrees of cloth. Three other ways lead up.
+* Low cars stop at a step of 0.3, so roads are level before the edge they lean on, and clothes beside a road end at the
+  height of its deck.
+* No bean bag: every corner has a lane.
+* A floor node of the grid moves over by 8 to get off an edge or a cloth. If no way leads to it from a node with a name of
+  its own, it is left out, also when it has neighbours that nobody reaches either.
+* Slots between furniture and wall that swallow small cars are filled with something to be seen: a folded moving box behind the
+  nightstand and behind the storage bins, a long wedge cushion between the quilt and the wall. What stops cars is always to
+  be seen: three books lie on the row between the desk's two flights, exactly as high as the barrier there.
+* From the drawers nobody drops from the stage to the clothes below any more: eight of twelve cars ended on their roofs.
+* The bots drive around the snake and the whale, not over them. The scarf is `Air`: cars push through it.

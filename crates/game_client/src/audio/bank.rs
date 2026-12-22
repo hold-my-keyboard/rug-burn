@@ -1,0 +1,235 @@
+//! All sounds, ready to play: recorded where there is a recording, made in code where there is none.
+//! Everything is read or made on a background thread at the start.
+
+use super::library::Recordings;
+use asset_gen::cache;
+use bevy::prelude::*;
+use rayon::prelude::*;
+use sound_files::Library;
+use sound_gen::RECIPES;
+use sound_gen::bank::{Sfx, Tune};
+use sound_gen::live::{Controls, EngineId, Instrument, Kit, LevelGrid, Levels, Patch};
+use sound_gen::mix::Sample;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, OnceLock};
+
+struct Content {
+    kit: Kit,
+    /// By the number of the sound.
+    takes: Vec<Vec<Arc<Sample>>>,
+    recordings: Recordings,
+}
+
+struct Shelf {
+    content: OnceLock<Content>,
+    done: AtomicUsize,
+    /// Music by the number of the tune. Asked for once, made on a thread of its own.
+    tunes: [OnceLock<Arc<Sample>>; Tune::ALL.len()],
+    ordered: [std::sync::atomic::AtomicBool; Tune::ALL.len()],
+}
+
+/// Every sound of the game. Until it is ready, asking for one gives nothing.
+#[derive(Resource, Clone)]
+pub struct Bank(Arc<Shelf>);
+
+impl Bank {
+    /// Nothing in it yet.
+    pub fn empty() -> Self {
+        Self(Arc::new(Shelf {
+            content: OnceLock::new(),
+            done: AtomicUsize::new(0),
+            tunes: Default::default(),
+            ordered: Default::default(),
+        }))
+    }
+
+    /// Starts reading and making the sounds on the other cores.
+    pub fn open() -> Self {
+        let bank = Self::empty();
+        let worker = bank.clone();
+        if !in_background("sound bank", move || worker.fill()) {
+            bank.fill();
+        }
+        bank
+    }
+
+    /// Parts ready and parts in all, for the loading screen.
+    pub fn progress(&self) -> (usize, usize) {
+        let total = Sfx::ALL.len() + 1;
+        if self.0.content.get().is_some() {
+            return (total, total);
+        }
+        (self.0.done.load(Ordering::Relaxed).min(total - 1), total)
+    }
+
+    /// Waits until every sound is there.
+    pub fn wait(&self) {
+        while self.0.content.get().is_none() {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+    }
+
+    pub fn takes(&self, sfx: Sfx) -> &[Arc<Sample>] {
+        self.0
+            .content
+            .get()
+            .and_then(|c| c.takes.get(sfx as usize))
+            .map_or(&[], Vec::as_slice)
+    }
+
+    /// Everything the commentator can say on an occasion.
+    pub fn lines(&self, occasion: &str) -> &[Arc<Sample>] {
+        self.0
+            .content
+            .get()
+            .and_then(|c| c.recordings.lines.get(occasion))
+            .map_or(&[], Vec::as_slice)
+    }
+
+    /// Whether an endless sound was recorded.
+    pub fn has_loop(&self, name: &str) -> bool {
+        let content = self.0.content.get();
+        content.is_some_and(|c| c.kit.records.has(name))
+    }
+
+    /// Builds the instrument for a continuous sound.
+    pub fn build(&self, patch: Patch, controls: &Controls, seed: u32) -> Box<dyn Instrument> {
+        match self.0.content.get() {
+            Some(content) => patch.build(controls, &content.kit, seed),
+            None => patch.build(controls, &Kit::bare(), seed),
+        }
+    }
+
+    /// A piece of music. The first question for it starts the work; ask again until it is there.
+    pub fn tune(&self, tune: Tune) -> Option<Arc<Sample>> {
+        let shelf = &self.0;
+        let ready = shelf.tunes[tune as usize].get().cloned();
+        if ready.is_none()
+            && shelf.content.get().is_some()
+            && !shelf.ordered[tune as usize].swap(true, Ordering::Relaxed)
+        {
+            let bank = self.clone();
+            in_background("music", move || bank.make_tune(tune));
+        }
+        ready
+    }
+
+    fn make_tune(&self, tune: Tune) {
+        let Some(content) = self.0.content.get() else {
+            return;
+        };
+        let sample = content.recordings.tune(tune).unwrap_or_else(|| {
+            let key = format!("tune {RECIPES:x} {}", tune.name());
+            cached(&key, || tune.sample())
+        });
+        let _ = self.0.tunes[tune as usize].set(Arc::new(sample));
+    }
+
+    fn fill(&self) {
+        let started = std::time::Instant::now();
+        let files = Library::open(asset_gen::assets_dir()).unwrap_or_else(|why| {
+            info!("no recorded sounds, all of them are made in code: {why}");
+            Library::default()
+        });
+        let mut recordings = Recordings::read(files);
+        let takes: Vec<Vec<Arc<Sample>>> = Sfx::ALL
+            .par_iter()
+            .map(|sfx| match recordings.shots.get(sfx) {
+                Some(recorded) if !recorded.is_empty() => recorded.clone(),
+                _ => (0..sfx.card().takes)
+                    .into_par_iter()
+                    .map(|take| Arc::new(cached_take(*sfx, take)))
+                    .collect(),
+            })
+            .inspect(|_| {
+                self.0.done.fetch_add(1, Ordering::Relaxed);
+            })
+            .collect();
+        let grids: Vec<LevelGrid> = EngineId::ALL
+            .par_iter()
+            .map(|id| {
+                let key = format!("sound level {RECIPES:x} {id:?}");
+                cache::load(&key)
+                    .and_then(|bytes| LevelGrid::from_bytes(&bytes))
+                    .unwrap_or_else(|| {
+                        let grid = Levels::tune(*id);
+                        cache::store(&key, &grid.to_bytes());
+                        grid
+                    })
+            })
+            .collect();
+        let kit = Kit {
+            levels: Levels::from_grids(grids),
+            records: std::mem::take(&mut recordings.loops),
+        };
+        recordings.shots.clear();
+        info!(
+            "sounds ready after {:.1} s: {} recordings, {} of them endless",
+            started.elapsed().as_secs_f32(),
+            recordings.len(),
+            kit.records.len(),
+        );
+        let _ = self.0.content.set(Content {
+            kit,
+            takes,
+            recordings,
+        });
+    }
+}
+
+/// Runs work on a thread of its own. Gives `false` if there is none to be had.
+fn in_background(name: &str, work: impl FnOnce() + Send + 'static) -> bool {
+    std::thread::Builder::new()
+        .name(name.into())
+        .spawn(work)
+        .inspect_err(|error| error!("no thread for the {name}: {error}"))
+        .is_ok()
+}
+
+fn cached_take(sfx: Sfx, take: u32) -> Sample {
+    let key = format!("sound {RECIPES:x} {} {take}", sfx.card().name);
+    cached(&key, || sfx.sample(take))
+}
+
+/// From the disk, or made now and kept.
+fn cached(key: &str, make: impl FnOnce() -> Sample) -> Sample {
+    if let Some(sample) = cache::load(key).and_then(|bytes| from_bytes(&bytes)) {
+        return sample;
+    }
+    let sample = make();
+    cache::store(key, &to_bytes(&sample));
+    sample
+}
+
+fn to_bytes(sample: &Sample) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(9 + sample.data.len() * 2);
+    bytes.push(u8::from(sample.stereo));
+    bytes.extend_from_slice(&sample.rate.to_le_bytes());
+    bytes.extend_from_slice(&sample.gain.to_le_bytes());
+    bytes.extend(sample.data.iter().flat_map(|x| x.to_le_bytes()));
+    bytes
+}
+
+fn from_bytes(bytes: &[u8]) -> Option<Sample> {
+    let (stereo, rest) = bytes.split_first()?;
+    let (rate, rest) = rest.split_first_chunk::<4>()?;
+    let (gain, rest) = rest.split_first_chunk::<4>()?;
+    let (pairs, _) = rest.as_chunks::<2>();
+    Some(Sample {
+        data: pairs.iter().map(|b| i16::from_le_bytes(*b)).collect(),
+        stereo: *stereo == 1,
+        rate: f32::from_le_bytes(*rate),
+        gain: f32::from_le_bytes(*gain),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_sample_survives_the_cache() {
+        let sample = Sfx::UiClick.sample(0);
+        assert_eq!(from_bytes(&to_bytes(&sample)), Some(sample));
+    }
+}

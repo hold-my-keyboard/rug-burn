@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+# Developer commands. Run from anywhere inside the workspace.
+#
+#   tools/game check               type-check and lint everything
+#   tools/game test [crate...]     run tests
+#   tools/game build               build the game (fast "play" profile)
+#   tools/game play [game args]    build and start the game
+#   tools/game shot FILE [args]    save a 1920x1080 screenshot without opening a window
+#   tools/game bench FILE [args]   measure frame and GPU times without a window; one at a time per GPU
+#   tools/game hidden [args]       run the real windowed game on an invisible desktop (KDE only)
+#   tools/game online FOLDER       a server and two games that play each other on invisible desktops (KDE only)
+#   tools/game model NAME [--preview]   build assets/models/NAME.glb with Blender
+#   tools/game inspect FILE...     print what the game sees in a model
+#   tools/game pack-audio [--no-music]   put assets/audio into one file, assets/audio.pack
+#   tools/game release [--no-music] [--no-cache] [FOLDER]   make a folder with the finished game
+#
+# Settings can come from the environment or from a private file `.dev-env` in the workspace folder:
+#   GAME_GPU=4090            part of the name of the graphics card to use, else the strongest one
+#   BRP_EXTRAS_PORT=15702    port of the remote control; give every running copy its own
+#   GAME_TIMEOUT=120         seconds after which a scripted run is stopped. Without it a run that is still making textures
+#                            may go on
+#   GAME_SIZE=1920x1080      size of the hidden desktop
+#   GAME_CACHE_DIR=FOLDER    where generated textures are kept, else ~/.cache/rug-burn
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+# The names of the programs, as in Cargo.toml, and of the player's folders, as in core_sim/src/brand.rs.
+program=rug_burn server=rug_burn_server folder=rug-burn
+cd "$root"
+if [ -f .dev-env ]; then
+    # What the caller has set wins over the file.
+    while IFS='=' read -r key value; do
+        case $key in '' | \#*) continue ;; esac
+        [ -n "${!key+set}" ] || export "$key=$(eval "printf %s $value")"
+    done < .dev-env
+fi
+export BEVY_ASSET_ROOT=$root
+command=${1:-help}
+shift || true
+gpu=()
+[ -n "${GAME_GPU:-}" ] && gpu=(--gpu "$GAME_GPU")
+programs=${CARGO_TARGET_DIR:-$root/target}/play
+game=$programs/$program
+cache=${GAME_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/$folder}
+# The first build takes many minutes. Whoever sits in front of it wants to see that it is working.
+quiet=(-q)
+[ -t 2 ] && quiet=()
+# Lines Blender prints on every start that say nothing about the model.
+noise='^(Blender|\s*$|INFO|ERROR MeshOpt|[0-9:]+ \| INFO|[0-9:.]+ +(cycles|render) +\||addon_utils)|skein|load_post|^Traceback \(most recent call last\):$|~~~\^'
+
+usage() { sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; }
+
+build() { cargo build "${quiet[@]}" -p game_client --bin "$program" --profile play; }
+
+# Names a missing program at once instead of failing somewhere in the middle.
+need() {
+    local program
+    for program in "$@"; do
+        if ! command -v "$program" > /dev/null; then
+            echo "tools/game $command needs the program $program, which is not installed." >&2
+            exit 1
+        fi
+    done
+}
+
+# The first argument has to be there: `tools/game shot` without a file.
+wants() {
+    [ -n "$2" ] && return
+    echo "tools/game $command $1: something is missing, see tools/game help" >&2
+    exit 2
+}
+
+# How many textures and other things that take long to make are finished.
+made() { { find "$cache" -name '*.bin' 2> /dev/null || true; } | wc -l; }
+
+# Runs the game for a script and stops it when it hangs. After a change to the texture tools a run makes all of them again,
+# which takes minutes and is no hanging: what is finished is kept, so it starts once more and goes on from there.
+limited() {
+    local limit=120 before code
+    # The very first run on this computer.
+    [ -d "$cache" ] || limit=1800
+    limit=${GAME_TIMEOUT:-$limit}
+    while :; do
+        before=$(made)
+        code=0
+        timeout "$limit" "$game" "$@" || code=$?
+        [ "$code" -eq 124 ] || return "$code"
+        if [ -n "${GAME_TIMEOUT:-}" ] || [ "$(made)" -le "$before" ]; then
+            echo "Stopped after $limit s. GAME_TIMEOUT gives it more time." >&2
+            return "$code"
+        fi
+        echo "Still making textures after $limit s, going on." >&2
+    done
+}
+
+case $command in
+check)
+    cargo fmt --all --check
+    cargo clippy "${quiet[@]}" --workspace --all-targets -- -D warnings
+    ;;
+test)
+    if [ $# -eq 0 ]; then cargo test "${quiet[@]}" --workspace; else
+        for crate in "$@"; do cargo test "${quiet[@]}" -p "$crate"; done
+    fi
+    ;;
+build) build ;;
+play) build && exec "$game" "${gpu[@]}" "$@" ;;
+shot)
+    wants FILE "${1:-}"
+    out=$1; shift
+    build
+    # Game arguments may bring their own --shots, --size or --frames.
+    extra=()
+    case " $* " in *" --shots "*) ;; *) extra+=(--shots "240:$out") ;; esac
+    case " $* " in *" --frames "*) ;; *) extra+=(--frames 241) ;; esac
+    limited --offscreen --fixed-step --mute "${gpu[@]}" "${extra[@]}" "$@"
+    ;;
+bench)
+    wants FILE "${1:-}"
+    out=$1; shift
+    build
+    lock=${XDG_RUNTIME_DIR:-/tmp}/$folder-bench-${GAME_GPU:-any}.lock
+    lock=${lock// /_}
+    exec 9>"$lock"; flock 9
+    extra=()
+    case " $* " in *" --frames "*) ;; *) extra+=(--frames 900) ;; esac
+    limited --offscreen --mute --autoplay "${gpu[@]}" --bench "$out" "${extra[@]}" "$@"
+    ;;
+hidden)
+    need dbus-run-session kwin_wayland
+    build
+    size=${GAME_SIZE:-1920x1080}
+    socket=wayland-game-$$
+    settings=$(mktemp -d); trap 'rm -rf "$settings"' EXIT
+    script=$settings/run.sh
+    printf '#!/bin/bash\nexec %q' "$game" > "$script"
+    # Silent, because somebody may be using this computer.
+    printf ' %q' --mute --size "$size" "${gpu[@]}" "$@" >> "$script"
+    chmod +x "$script"
+    # Settings, saved cars and crash reports of whoever uses this computer stay out of it. The textures are shared.
+    env -u DISPLAY XDG_CONFIG_HOME="$settings" XDG_CACHE_HOME="$settings/cache" XDG_DATA_HOME="$settings/data" \
+        XDG_STATE_HOME="$settings/state" GAME_CACHE_DIR="$cache" QT_LOGGING_RULES="*=false" \
+        dbus-run-session -- kwin_wayland --virtual --no-lockscreen --no-global-shortcuts \
+        --width "${size%x*}" --height "${size#*x}" --socket "$socket" --exit-with-session "$script"
+    ;;
+online)
+    wants FOLDER "${1:-}"
+    need python3 dbus-run-session kwin_wayland magick
+    build
+    cargo build "${quiet[@]}" -p net_sync --bin "$server" --profile play
+    exec python3 tools/online_look.py "$game" "$programs/$server" "$1"
+    ;;
+model)
+    wants NAME "${1:-}"
+    need blender
+    name=$1; shift
+    # Blender's own result counts, not that of grep, which is unhappy when there is nothing to print.
+    set +e
+    PYTHONPATH=$root/tools/blender blender --background --python-use-system-env --python-exit-code 1 \
+        --python "tools/blender/$name.py" -- "$@" 2>&1 | grep -vE "$noise"
+    result=${PIPESTATUS[0]}
+    exit "$result"
+    ;;
+inspect) cargo run -q -p asset_gen --example check_model -- "$@" ;;
+pack-audio) cargo run -q -p sound_files --example pack -- assets/audio assets/audio.pack "$@" ;;
+release) exec tools/release/build.sh "$@" ;;
+help | -h | --help) usage ;;
+*)
+    echo "tools/game does not know '$command'." >&2
+    usage >&2
+    exit 2
+    ;;
+esac

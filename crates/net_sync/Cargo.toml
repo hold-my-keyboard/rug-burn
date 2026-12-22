@@ -1,0 +1,34 @@
+[package]
+name = "net_sync"
+description = "Authoritative server, client prediction, interpolation, lobby and replication."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "rug_burn_server"
+path = "src/bin/server.rs"
+
+[dependencies]
+core_sim.workspace = true
+arena_bedroom.workspace = true
+bot_ai.workspace = true
+bevy.workspace = true
+avian3d.workspace = true
+lightyear.workspace = true
+serde.workspace = true
+postcard.workspace = true
+# Types for hand-written (de)serialisation that `lightyear` does not re-export.
+bevy_replicon = { version = "=0.45.11", default-features = false, features = ["client", "server"] }
+argh.workspace = true
+rand.workspace = true
+
+# `rug_burn_server` hears when systemd or Docker want it to end. The same version and features as below Bevy.
+[target.'cfg(target_os = "linux")'.dependencies]
+nix = { version = "0.32.0", default-features = false, features = ["signal"] }
+
+[lints]
+workspace = true

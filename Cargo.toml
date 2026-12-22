@@ -1,0 +1,163 @@
+# RUG BURN
+#
+# Dependency graph (arrows point at what a crate depends on):
+#
+#   game_client ──► render_rt ──► asset_gen ──► core_sim
+#        │    │         └──────► room_solari (in vendor/, knows nothing about the others)
+#        │    └───► arena_bedroom ─(visuals)─► render_rt
+#        │                 └──► asset_gen, core_sim
+#        ├────────► sound_gen, sound_files (know nothing about the others)
+#        ├────────► bot_ai ───► core_sim
+#        └────────► net_sync ─► core_sim, bot_ai, arena_bedroom (no visuals)
+#
+# `core_sim`, `bot_ai`, `net_sync` and `arena_bedroom` without `visuals` never touch the renderer,
+# so the dedicated server (`rug_burn_server`) builds and runs without a GPU.
+
+[workspace]
+resolver = "3"
+members = ["crates/*", "vendor/room_solari"]
+exclude = ["target"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+license-file = "LICENSE"
+repository = "https://github.com/hold-my-keyboard/rug-burn"
+publish = false
+
+[workspace.dependencies]
+# ---- our crates ----
+core_sim = { path = "crates/core_sim" }
+asset_gen = { path = "crates/asset_gen" }
+sound_files = { path = "crates/sound_files" }
+arena_bedroom = { path = "crates/arena_bedroom" }
+net_sync = { path = "crates/net_sync" }
+bot_ai = { path = "crates/bot_ai" }
+render_rt = { path = "crates/render_rt" }
+sound_gen = { path = "crates/sound_gen" }
+# Bevy Solari 0.20.1 with our changes on top.
+room_solari = { path = "vendor/room_solari" }
+
+# ---- engine (everything below is pinned to releases that support Bevy 0.20) ----
+# The base feature set is what the simulation and the dedicated server need.
+# `render_rt` and `game_client` switch on the 3D, UI, ray tracing and window features themselves.
+bevy = { version = "=0.20.1", default-features = false, features = [
+    "std",
+    "async_executor",
+    "multi_threaded",
+    "bevy_log",
+    "bevy_state",
+    "bevy_asset",
+    "bevy_color",
+    "bevy_mesh",
+    "bevy_scene",
+    "bevy_world_serialization",
+    "reflect_auto_register",
+    "serialize",
+] }
+avian3d = { version = "=0.8.0", default-features = false, features = [
+    "3d",
+    "parry-f32",
+    "parallel",
+    "serialize",
+    "enhanced-determinism",
+    "xpbd_joints",
+    "collider-from-mesh",
+] }
+lightyear = { version = "=0.31.0", default-features = false, features = [
+    "std",
+    "client",
+    "server",
+    "replication",
+    "prediction",
+    "interpolation",
+    "frame_interpolation",
+    "avian3d",
+    "netcode",
+    "udp",
+    "webtransport",
+    "crossbeam",
+    "input_native",
+] }
+leafwing-input-manager = { version = "=0.22.0", default-features = false, features = [
+    "keyboard",
+    "mouse",
+    "gamepad",
+] }
+bevy_kira_audio = { version = "=0.27.1", default-features = false, features = ["spatial", "wav"] }
+bevy_brp_extras = "=0.24.1"
+
+# ---- libraries ----
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+ron = "0.12.3"
+postcard = { version = "1.2.0", features = ["use-std"] }
+bytemuck = { version = "1.25.2", features = ["derive"] }
+blake3 = "1.8.9"
+rayon = "1.12.0"
+symphonia = { version = "0.6.1", default-features = false, features = ["ogg", "vorbis"] }
+rand = { version = "0.10.5", default-features = false }
+rand_chacha = { version = "0.10.1", default-features = false }
+half = "2.7.1"
+ttf-parser = "0.25.1"
+gltf = { version = "1.4.1", default-features = false, features = ["utils", "names", "extras"] }
+meshopt = "0.7.0"
+intel_tex_2 = "0.5.0"
+tiny-skia = { version = "0.11.4", default-features = false, features = ["std", "simd"] }
+wgpu-types = "30.0.2"
+image = { version = "0.25.9", default-features = false, features = ["png"] }
+argh = "0.1.19"
+smallvec = "1.16"
+swash = "0.2.11"
+dirs = "7.0.0"
+wgpu = { version = "30", default-features = false }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "allow"
+
+[workspace.lints.clippy]
+type_complexity = "allow"
+too_many_arguments = "allow"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+
+# Our own code stays quick to rebuild; dependencies are always fully optimised.
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+# The mixer runs against the clock in the audio thread, also in a development build.
+[profile.dev.package.sound_gen]
+opt-level = 3
+
+# What `tools/game play`, benchmarks and play tests run: fast code, still quick to link.
+[profile.play]
+inherits = "release"
+opt-level = 3
+lto = false
+codegen-units = 16
+incremental = true
+debug = "line-tables-only"
+
+# Many small units: a change recompiles only its own corner of the crate. The client is glue code, light
+# optimisation is enough there and halves its build. Release builds are not affected.
+[profile.play.package]
+game_client = { opt-level = 1, codegen-units = 256 }
+arena_bedroom = { codegen-units = 128 }
+asset_gen = { codegen-units = 128 }
+bot_ai = { codegen-units = 128 }
+core_sim = { codegen-units = 128 }
+net_sync = { codegen-units = 128 }
+render_rt = { codegen-units = 128 }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
