@@ -159,6 +159,18 @@ tools/game play
 The first build takes many minutes and up to 30 GB of disk space. The first start paints every surface of the room once and
 counts along while it does; after that the game starts in seconds.
 
+On **Arch Linux** you can install it instead, as a real package:
+
+```bash
+git clone https://github.com/hold-my-keyboard/rug-burn
+cd rug-burn
+tools/game install
+```
+
+This runs `makepkg -si` with [this PKGBUILD](tools/arch/PKGBUILD): it fetches what the build needs, builds the game and has
+pacman install it, which asks for your password. Then **Rug Burn** is among your games and `rug-burn` starts it in a terminal.
+The same command again updates it after a `git pull`, and `sudo pacman -R rug-burn` removes it.
+
 > [!NOTE]
 > The recorded sounds of the film are not in this repository, because their terms allow them inside the finished game only
 > ([LICENCES.md](LICENCES.md)). The game notices and plays its own: every motor, shot, crash and tune also exists as a sound

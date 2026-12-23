@@ -1,7 +1,7 @@
 //! What the game is called. Programs, windows, messages and the player's folders take the name from here.
 //!
-//! What cannot: the names of the two programs (`Cargo.toml`, `tools/game`, `tools/release`), the documents, and
-//! the lettering below the cars, which `tools/blender` puts there.
+//! What cannot: the names of the two programs (`Cargo.toml`, `tools/game`, `tools/release`), the package
+//! (`tools/arch`), the documents, and the lettering below the cars, which `tools/blender` puts there.
 
 /// In sentences.
 pub const NAME: &str = "Rug Burn";

@@ -13,6 +13,7 @@
 #   tools/game inspect FILE...     print what the game sees in a model
 #   tools/game pack-audio [--no-music]   put assets/audio into one file, assets/audio.pack
 #   tools/game release [--no-music] [--no-cache] [FOLDER]   make a folder with the finished game
+#   tools/game install [makepkg args]   build the finished game as a package and install it (Arch Linux only)
 #
 # Settings can come from the environment or from a private file `.dev-env` in the workspace folder:
 #   GAME_GPU=4090            part of the name of the graphics card to use, else the strongest one
@@ -21,6 +22,7 @@
 #                            may go on
 #   GAME_SIZE=1920x1080      size of the hidden desktop
 #   GAME_CACHE_DIR=FOLDER    where generated textures are kept, else ~/.cache/rug-burn
+#   GAME_AUDIO=FOLDER        the recorded sounds that go into a finished game, else assets/audio
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 # The names of the programs, as in Cargo.toml, and of the player's folders, as in core_sim/src/brand.rs.
@@ -163,6 +165,14 @@ model)
 inspect) cargo run -q -p asset_gen --example check_model -- "$@" ;;
 pack-audio) cargo run -q -p sound_files --example pack -- assets/audio assets/audio.pack "$@" ;;
 release) exec tools/release/build.sh "$@" ;;
+install)
+    need makepkg
+    # Not beside the PKGBUILD, where it would lie in the way.
+    export BUILDDIR=$root/target/arch PKGDEST=$root/target/dist
+    cd tools/arch
+    # Again also when there is a package of this commit already: files may have changed since. Cargo keeps that short.
+    exec makepkg --syncdeps --install --force --clean "$@"
+    ;;
 help | -h | --help) usage ;;
 *)
     echo "tools/game does not know '$command'." >&2

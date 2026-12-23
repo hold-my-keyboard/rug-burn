@@ -77,7 +77,8 @@ may only go down.
 
 ## Project
 
-- [ ] Make and try a first release (`tools/game release`). The script is there and was never run to the end.
+- [ ] Make and try a first release (`tools/game release`). With `--no-cache` it works, the Arch package is made that way. The
+      part that finishes the textures was never run to the end.
 - [ ] Windows: nothing in the game should prevent it, nobody has tried. `tools/game` is a shell script.
 - [ ] Automatic checks on GitHub: format, lints and the tests that need no graphics card.
 - [ ] Some files are longer than the 600 lines we allow ourselves: `geom/poly.rs`, `shatter.rs`, `track/support.rs`.

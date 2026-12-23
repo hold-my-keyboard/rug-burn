@@ -9,3 +9,7 @@ __pycache__
 # LICENCES.md. Without them the game plays the sounds it computes itself.
 /assets/audio/
 /assets/audio.pack
+# What makepkg leaves when it is run in the folder itself.
+/tools/arch/src/
+/tools/arch/pkg/
+/tools/arch/*.pkg.tar*

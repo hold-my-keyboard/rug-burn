@@ -1,0 +1,62 @@
+# Maintainer: Mannsion/HMKGames <https://github.com/hold-my-keyboard/rug-burn>
+#
+# Rug Burn as an Arch package, built from the checkout this file lies in:
+#
+#   makepkg -si           in this folder, or
+#   tools/game install    from anywhere in the repository, which leaves nothing lying here
+#
+# Recorded sounds come along if there are any (GAME_AUDIO, else assets/audio, see LICENCES.md). Without them the game
+# plays the ones it computes.
+
+_repo=$startdir/../..
+
+pkgname=rug-burn
+# The version of the game and the state of the repository, such as 0.1.0.r60.g5a8373b. A download without git has only
+# the first part. There is no pkgver(), because makepkg would write its result into this file.
+pkgver=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' "$_repo/Cargo.toml")
+if _commit=$(git -C "$_repo" rev-parse --short HEAD 2> /dev/null); then
+    pkgver+=.r$(git -C "$_repo" rev-list --count HEAD).g$_commit
+fi
+pkgrel=1
+pkgdesc="Toy cars with real weapons in a child's bedroom, ray traced"
+arch=(x86_64)
+url=https://github.com/hold-my-keyboard/rug-burn
+license=(PolyForm-Noncommercial-1.0.0 OFL-1.1)
+# From libx11 to wayland most are opened while the game runs, so ldd does not show them.
+depends=(alsa-lib glibc hicolor-icon-theme libgcc libstdc++ libx11 libxcb libxcursor libxi libxkbcommon
+    libxkbcommon-x11 systemd-libs vulkan-driver vulkan-icd-loader wayland)
+makedepends=(cargo git python)
+optdepends=('ffmpeg: films with --film' 'pipewire-alsa: sound through PipeWire')
+# strip: a report about a crash names the places in the code. lto: rustc cannot link C code that gcc left half finished.
+options=(!debug !lto !strip)
+
+build() {
+    # The same finished game that others get as a folder. Its textures are left to the first start, because making them
+    # takes a graphics card. The date that makepkg sets is a new one every time, and with it cargo would compile
+    # everything around a C library again.
+    env -u SOURCE_DATE_EPOCH "$_repo/tools/game" release --no-cache "$srcdir/$pkgname"
+}
+
+package() {
+    cd "$srcdir/$pkgname"
+    local programs=$pkgdir/usr/lib/$pkgname share=$pkgdir/usr/share icon size
+
+    install -Dm755 -t "$programs" rug_burn rug_burn_server
+    install -d "$share/$pkgname" "$pkgdir/usr/bin"
+    cp -r assets "$share/$pkgname/"
+    # The programs look for their files beside themselves, wherever they are started from.
+    ln -s "../../share/$pkgname/assets" "$programs/assets"
+    ln -s "../lib/$pkgname/rug_burn" "$pkgdir/usr/bin/$pkgname"
+    ln -s "../lib/$pkgname/rug_burn_server" "$pkgdir/usr/bin/$pkgname-server"
+
+    # The name of the entry is that of the window (core_sim/src/brand.rs), so a desktop knows whose icon to show.
+    install -Dm644 -t "$share/applications" "$startdir/$pkgname.desktop"
+    for icon in "$startdir"/icons/*.png; do
+        size=$(basename "$icon" .png)
+        install -Dm644 "$icon" "$share/icons/hicolor/${size}x$size/apps/$pkgname.png"
+    done
+
+    install -Dm644 -t "$share/licenses/$pkgname" LICENSE LICENCES.md
+    cp -r licences "$share/licenses/$pkgname/"
+    chmod -R a+rX "$pkgdir"
+}

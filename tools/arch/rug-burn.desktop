@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Rug Burn
+GenericName=Toy Car Combat
+Comment=Toy cars with real weapons in a child's bedroom
+Exec=rug-burn
+Icon=rug-burn
+Terminal=false
+Categories=Game;ActionGame;
+Keywords=cars;racing;toys;deathmatch;
+StartupNotify=true
+StartupWMClass=rug-burn

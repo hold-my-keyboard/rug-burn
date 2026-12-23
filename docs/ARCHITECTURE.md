@@ -91,6 +91,8 @@ function from the same numbers. The server asks for `Detail::SolidsOnly`.
 program, else the workspace. A release (`tools/game release`, built with `GAME_RELEASE` set) does not know the workspace.
 It has the recorded sounds in one file, `assets/audio.pack`, and a folder `cache` beside the program with everything
 that takes long to make. `asset_gen::cache` looks into the player's own cache first, then there, and never writes there.
+The Arch package (`tools/arch`) is the same release without that cache: programs in `/usr/lib/rug-burn`, `assets` beside them as
+a link to `/usr/share/rug-burn/assets`.
 
 ## Code rules
 

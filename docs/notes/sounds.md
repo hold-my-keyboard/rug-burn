@@ -50,7 +50,8 @@ trust the answers.
 6. `tools/audio/heard.py MATCH.wav` finds the recordings in the sound of a match (`rug_burn --mute --sound MATCH.wav`).
 7. `tools/audio/film.py IN.mp4 OUT.mp4` lays one unbroken tune under a cut film: it finds the start signal by itself, lets
    the band come in on it, ends on a last chord and gives way to blasts. The picture is copied, the sound of the game
-   stays where it was. The licence was only checked for music in the game: read it again before a film is published.
+   stays where it was. In December 2026 the terms of ElevenLabs Pro and Suno Pro allowed music in a YouTube film that says
+   an AI made it: read them again before the next one.
 
 * What to ask for: material and weight, "crunchy, saturated, heavy, low", "single hit" or "constant". "Close-mic, dry", which
   the first set asked for everywhere, gives small and polite sounds.

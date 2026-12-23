@@ -37,6 +37,7 @@ For whoever opens it next, a person or an assistant. What the game is and how to
 | let bots fight or race each other, much faster than in reality | `cargo run --profile play -p bot_ai --example league -- --mode race --seeds 4` |
 | find invisible walls, and visible things a car drives through | `cargo run --profile play -p arena_bedroom --example walls` |
 | make a release | `tools/game release` |
+| install the finished game on Arch Linux | `tools/game install` |
 
 Game options, remote control and films: [PLAYTESTING.md](PLAYTESTING.md).
 

@@ -10,8 +10,9 @@
 #                A name without / in front counts from the folder of the workspace
 #
 # What comes in: the game, the server, the assets with all sounds in one file, the finished textures, the licences and a
-# page that says how to start. To finish the textures, the new game is run a few times without a window and without sound,
-# on the graphics card named by GAME_GPU. That and two builds with every optimisation take their time.
+# page that says how to start. The recorded sounds are those in assets/audio, or in the folder that GAME_AUDIO names. To
+# finish the textures, the new game is run a few times without a window and without sound, on the graphics card named by
+# GAME_GPU. That and two builds with every optimisation take their time.
 set -Eeuo pipefail
 trap 'echo "No release: line $LINENO of tools/release/build.sh did not work." >&2' ERR
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -83,10 +84,11 @@ step "Files"
 for thing in assets/*; do
     case ${thing#assets/} in audio | audio.pack) ;; *) cp -r "$thing" "$new/assets/" ;; esac
 done
-if [ -f assets/audio/manifest.ron ]; then
-    cargo run --locked --release -p sound_files --example pack -- assets/audio "$new/assets/audio.pack" "${music[@]}"
+audio=${GAME_AUDIO:-assets/audio}
+if [ -f "$audio/manifest.ron" ]; then
+    cargo run --locked --release -p sound_files --example pack -- "$audio" "$new/assets/audio.pack" "${music[@]}"
 else
-    echo "No recorded sounds in assets/audio: this release plays the ones the game computes."
+    echo "No recorded sounds in $audio: this release plays the ones the game computes."
 fi
 cp LICENSE LICENCES.md "$new/"
 mkdir -p "$new/licences/room_solari"
