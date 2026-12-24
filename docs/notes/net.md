@@ -66,7 +66,8 @@ Both players in one row; hops are jumps on screen that a car's speed does not ex
 | +150 ms, 10 ms jitter, 2 % loss | 204 ms | 253 ms ago | 1.9 to 2.6 (8) | 0.34 / 5.1 / 8.7 | 0.85 / 5.0 | 1.6 / 9.1 | 238 (335) | 43 |
 
 The large corrections are crashes: the others are where they were a moment ago, so a crash happens a moment
-earlier or later on the server than on the screen.
+earlier or later on the server than on the screen. Three more runs of the last line with the heavy cars: half
+below 0.2 to 0.4, 95 % below 1.2 to 2.8, the largest of each player 3.5 to 5.0 and once 11.6, the others shown 0.23 s ago.
 
 ## Decisions
 

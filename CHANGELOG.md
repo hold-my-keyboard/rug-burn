@@ -63,8 +63,8 @@ processor, and the game is drawn by one of two cards beside it that have no scre
 * **New**: lane help pulls you lightly toward the middle of a track. Aim help leans the guns toward the car nearest to the
   crosshair, with the mouse too.
 * **New**: Settings, Driving, with sliders for speed, grip, steering, weight, bounce, both helps and the camera.
-* **Fixed**: cars flew off tight curves at full speed although somebody was steering. In a race of four minutes a bot now falls off
-  the course 0.3 times, where it was 3.8.
+* **Fixed**: cars flew off tight curves at full speed although somebody was steering. In a race of eight bots over four
+  minutes each now falls off the course 0.8 times, where it was 3.8.
 * **Fixed**: the jam at the hairpin before the drawer road, the open side of the track where the fan blows, and ramps at the chair
   that were too narrow.
 

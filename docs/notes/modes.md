@@ -45,7 +45,7 @@ Files: `core_sim/src/modes/`. The code is the truth, this is the map.
 * Team Demolition pays double in the last minute, and its limit is high enough that most matches get there. A tie
   goes to 60 s of sudden death, then to the finer points of the ranking. The winner is always rank 1.
 * King of the Dresser: new cars start a short drive from the zone, whoever holds it. With respawns far from the
-  enemy only, the team in the zone kept it (120 to 39 on average, now 107 to 50). For the same reason the team that
+  enemy only, the team in the zone kept it (120 to 39 on average, now 107 to 73). For the same reason the team that
   holds the zone waits 5 seconds for a new car, the other one the usual time.
 * The zone stays 38 seconds in teams and 50 when everybody plays for themselves. In a match of twelve bots nobody got
   more than 41 of the 60 seconds in six minutes: the zone was contested most of the time.

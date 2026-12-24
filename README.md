@@ -113,7 +113,7 @@ lets go of the gas. All twelve cars, the first night against now:
 | Misses the track altogether | 42 | 0 |
 | Time spent scraping along the rail in a wide bend | 58 % | 0 % |
 | Wheels in the air on a floor full of books | 17 % | 8 % |
-| Falls off the course per car, bots in a race of four minutes | 3.8 | 0.3 |
+| Falls off the course per car, eight bots in a race of four minutes | 3.8 | 0.8 |
 
 The film shows the driving of the first night. More in the [notes about the driving](docs/notes/dynamics.md) and
 [about the camera and the aim](docs/notes/camera.md).
@@ -277,7 +277,7 @@ smokes and comes off.
 
 ![The kid's bedroom](docs/pictures/room.jpg)
 
-A whole bedroom of 480 by 420 units, one unit being a centimetre, on three levels with 1,010 pieces of road for the bots: hardwood and
+A whole bedroom of 480 by 420 units, one unit being a centimetre, on three levels with 1,030 pieces of road for the bots: hardwood and
 shag rug, the cave under the bed, half-open dresser drawers as ramps and tunnels, an orange stunt track from the bed to the
 desk, hairpins made of books. Marbles roll, bricks and blocks fall, the desk fan blows cars off the track, the spilled soda
 sticks.

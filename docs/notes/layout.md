@@ -21,7 +21,8 @@ Files: `crates/arena_bedroom` and `core_sim/src/{arena,nav}.rs`.
 * **Where cars used to fall**: `league --mode race` lists it (`cars fell off here`). Three places made up most of it. The
   inner side of the windy track was open where the fan blows; it has a rail now and the fan is a push, not a throw. The north
   edge of the dresser has a rail up to the mouth of that track. And the two lines down the quilt were not joined, so bots
-  turned off to the side in the middle of the slope. From 1.2 falls per car and race to 0.3; the first version had 3.8.
+  turned off to the side in the middle of the slope. From 1.2 falls per car and race to 0.75
+  (sixteen races of eight bots; among twelve it is 1.1). The first version had 3.8.
 * `Lane::middle` hands the middle of every road to the game (`ArenaInfo::lanes`) for the lane help in the steering.
   `Road::filled_to(base)` closes the space below a road for the physics; `skirt` in the same file shows it as walls of
   cardboard, 1.4 behind the edges, so that nobody stops in front of nothing.
