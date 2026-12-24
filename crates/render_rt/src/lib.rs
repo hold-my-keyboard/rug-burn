@@ -54,7 +54,9 @@ use bevy::asset::io::embedded::EmbeddedAssetRegistry;
 use bevy::prelude::*;
 use bevy::render::RenderPlugin;
 use bevy::render::diagnostic::RenderDiagnosticsPlugin;
-use bevy::render::settings::{Backends, PowerPreference, RenderCreation, WgpuSettings};
+use bevy::render::settings::{
+    Backends, PowerPreference, RenderCreation, WgpuFeatures, WgpuSettings,
+};
 use room_solari::pathtracer::PathtracingPlugin;
 use room_solari::prelude::SolariPlugins;
 use std::path::Path;
@@ -64,9 +66,20 @@ use std::path::Path;
 pub fn render_plugin(gpu: Option<String>, wait_for_shaders: bool) -> RenderPlugin {
     RenderPlugin {
         render_creation: RenderCreation::Automatic(Box::new(WgpuSettings {
-            backends: Some(Backends::VULKAN),
+            backends: Some(if cfg!(target_os = "macos") {
+                Backends::METAL
+            } else {
+                Backends::VULKAN
+            }),
             power_preference: PowerPreference::HighPerformance,
             adapter_name: gpu,
+            // Metal allows 32 timer buffers at once. Bevy makes one per frame in flight, and one too many
+            // ends the game as a lost device.
+            disabled_features: cfg!(target_os = "macos").then_some(
+                WgpuFeatures::TIMESTAMP_QUERY
+                    | WgpuFeatures::TIMESTAMP_QUERY_INSIDE_ENCODERS
+                    | WgpuFeatures::TIMESTAMP_QUERY_INSIDE_PASSES,
+            ),
             ..default()
         })),
         synchronous_pipeline_compilation: wait_for_shaders,
