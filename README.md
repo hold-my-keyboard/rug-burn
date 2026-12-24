@@ -15,7 +15,7 @@ A ray-traced car combat game in Rust and Bevy, built by an AI in one night.<br>
 [![Vulkan ray tracing](https://img.shields.io/badge/Vulkan-ray_traced-1d1b3a?style=for-the-badge&logo=vulkan)](docs/RENDERING.md)
 [![Built by Claude Opus 5.6](https://img.shields.io/badge/built_by-Claude_Opus_5.6-ff8c1a?style=for-the-badge&logo=anthropic)](#one-brief-one-night)
 
-[Play it](#play-it) · [The cars](#the-cars) · [The room](#the-room) · [How it was made](#one-brief-one-night) · [Since then](#since-that-night) · [Changelog](CHANGELOG.md) · [How an AI listened](#how-an-ai-listened) · [Speed](#how-fast-it-runs) · [Roadmap](ROADMAP.md) · [To do](TODO.md)
+[Play it](#play-it) · [The cars](#the-cars) · [The room](#the-room) · [How it was made](#one-brief-one-night) · [Since then](#since-that-night) · [Changelog](CHANGELOG.md) · [Speed](#how-fast-it-runs) · [Roadmap](ROADMAP.md) · [To do](TODO.md)
 
 </div>
 
@@ -23,7 +23,8 @@ A ray-traced car combat game in Rust and Bevy, built by an AI in one night.<br>
 <p align="center"><b><a href="https://youtu.be/f0dstpO4Cw4">Watch the whole film with sound, in 4K</a></b></p>
 
 **New since the demo:** the cars drive like heavy cars instead of light toys, the picture is sharp and calm, and blocks lie
-still. The film shows the driving of the first night. **[What changed](CHANGELOG.md)**
+still. The film shows the driving of the first night, and its sounds and songs come from ElevenLabs and Suno. The game in this
+repository computes its own. **[What changed](CHANGELOG.md)**
 
 Twelve die-cast cars, five main weapons, seven dirty tricks and one very large bedroom: under the bed, over the desk, along
 the plastic stunt track, up to the top of the dresser. Play alone against bots or with up to twelve people over the network.
@@ -58,8 +59,9 @@ A person gave the direction, played, looked at pictures and films, said what was
 
 **The small print of the test.** In the first 19 minutes a wrong setting sent 28 of the helpers to Sonnet 5.5; Opus 5.6 took
 over their drafts and wrote everything since. The light is computed by a changed copy of Bevy's own ray tracer, Solari. The
-sounds in the film were generated with ElevenLabs and most of its music with Suno, from requests that Opus wrote. The film was
-recorded picture by picture at full 4K, slower than the game runs live ([how fast it runs](#how-fast-it-runs)). And it is a test, not a finished game.
+sounds in the film were generated with ElevenLabs and most of its music with Suno, from requests that Opus wrote; they are
+[not in this repository](#the-second-pass-the-sound). The film was recorded picture by picture at full 4K, slower than the game
+runs live ([how fast it runs](#how-fast-it-runs)). And it is a test, not a finished game.
 [TODO.md](TODO.md) lists what we know to be wrong, with numbers; [ROADMAP.md](ROADMAP.md) says what comes next.
 
 ## Since that night
@@ -68,82 +70,23 @@ The test ends here. The game as it stood that morning, with its page and all its
 [`opus-5.6-max-test`](https://github.com/hold-my-keyboard/rug-burn/tree/opus-5.6-max-test). `main` goes on from there, made the
 same way: a person says what is not good enough, Opus 5.6 does the work. The [changelog](CHANGELOG.md) has all of it in short.
 
-### The second pass: all of the sound, again
+### The second pass: the sound
 
-The sound of the first night was weak. Opus cannot hear: it had set every sound by measuring it, and that is how it sounded. So
-on 22 December 2026 it went through all of it again. This time it ordered new sounds and songs itself, through the MCP
-connectors of **ElevenLabs** and **Suno**, and had another AI listen: [how that
-worked, and how far to trust it](#how-an-ai-listened).
+On 22 December 2026 Opus 5.6 rebuilt the way the game mixes and times its sound:
 
-| Who | What |
-| :-- | :-- |
-| **ElevenLabs**, over MCP | Motors, tyres, weapons, crashes, menu clicks, a new announcer with 139 lines, and the rest of the music |
-| **Suno**, over MCP | 32 songs. Five won a place: the first song of King of the Dresser, Team Demolition and Race-to-Kill, the second one of Deathmatch and of the menu |
-| **Gemini Neon** | The ears: 1,056 [blind comparisons](#how-an-ai-listened) of old and new, without knowing which was which |
-| **Claude Opus 5.6** | Wrote every request, cut the takes and loops, and built the mixer |
+* **Mix**: everything makes room for the music, what you do yourself comes first, and every click in the menus and the garage can
+  be heard.
+* **Motors** climb through three long gears, where they used to change several times a second in a fight. The dial and the flames
+  from the exhaust go by the same gears.
+* **Music** goes from the bare groove to the whole band on a bar line when a fight begins, and back again when it is over.
 
-* **Sounds**: 305 of the 420 are new or changed, chosen from 1,800 takes. Motors climb through three long gears, and tyres bite.
-* **Music**: big beat for the fights, skate punk for the menu and the last minute. Every mode has two songs, every song a full
-  band and a bare groove, and the game goes from one to the other on a bar line when a fight begins. A toy piano counts every
-  match in; the band drops on the green light.
-* **Every Suno song had to win its place**, blind against the song in the game: first whole, then cut into loops, then the way a
-  match plays it. Suno also hands out every instrument of a song by itself, so its bare grooves are really bare.
-* **Mix**: everything makes room for the music, and what you do yourself comes first. In the first blind round of whole fights the
-  old mix got 4.2 out of 10 and the best new one 7.2; the one that went in got 6.8 in the last round. In the menus and the garage
-  every click is heard now, and every kind of part has a sound of its own.
+Every sound and every tune in this repository is computed in Rust ([how](docs/notes/audio.md)): there is one tune for the menu,
+one for the garage and one for all matches. Nobody comments on the match, and about fifty small sounds are still missing.
 
-More about [how the sounds were made](docs/notes/sounds.md) and [how the mixer works](docs/notes/audio.md). The recordings are not
-in this repository; [this is why](LICENCES.md#recorded-sounds), and what you hear instead.
-
-### How an AI listened
-
-Opus cannot hear, so **Gemini Neon** (`gemini-4-neon-high`) listened for it, the model that also wrote the brief. A script asked it
-1,365 times, in a new talk every time, so it never knew what it had said before, and played it about 22 hours of sound. The logs
-show that it opened the sound and nothing else: no other file, no other program.
-
-**One comparison.** The sound of the first night and all new takes go into one clip: shuffled, equally loud, named only A, B, C.
-Gemini Neon is told what the sound is for. It gives each one 1 to 10 points with a reason and names the best. 5 is passable, 8 would
-ship in a big production. It answered 1,056 such comparisons, with 5,783 candidates. Four of them, in its own words:
-
-| What the sound is for | First night | In the game now |
-| :-- | :-- | :-- |
-| A car knocks an empty soda can | **2** · “Sounds like hitting thick steel or a wrench, not a light hollow aluminum soda can” | **7** · “Punchy, crunchy, snappy hollow aluminum crack-tink with fast decay” |
-| A car crashes into wooden furniture at full speed | **1** · “sounds like a polite knuckle knock on a wooden door” | **9** · “Explosive, crunchy splintering wood smash” |
-| The nitro boost kicks in | **1** · “Wispy aerosol or leaky-tire puff with zero punch” | **8** · “Thick, ferocious rising engine-to-afterburner roar” |
-| Only one minute left | **2** · “sounds like an elevator or gentle UI ding” | **8** · “Thick, crunchy four-note 90s arcade brass fanfare” |
-
-**The single sounds.** 200 were compared like that. Those of the first night averaged 3.1 points, the best new takes 7.4. In 15 cases
-the old one won.
-
-**Suno against ElevenLabs.** Songs for the same place in the game, played the way the game plays them, in changing order:
-
-| Place in the game | Suno | ElevenLabs | Rounds won by Suno |
-| :-- | --: | --: | --: |
-| King of the Dresser | 8.0 | 4.8 | 4 of 4 |
-| Deathmatch, second song | 7.5 | 3.8 | 4 of 4 |
-| Menu, second song | 7.3 | 5.7 | 3 of 3 |
-| Team Demolition | 7.3 | 6.5 | 5 of 8 |
-| Race-to-Kill | 7.3 | 6.6 | 5 of 8 |
-
-The last two are close to a coin toss. The race song had even lost its first final, 5.5 to 7.0, and came back without the bars
-in which somebody shouts.
-
-**How far to trust it:**
-
-* **One judge, and it wavers.** The same song in another order got a score 1 point off on average, and at least 2 off in 27 % of the
-  cases. Two rounds agreed on the best one only 127 times out of 226. Half a point says nothing, four points do.
-* **It prefers what it hears second.** In the finals the second song won 28 of 40 rounds. Both songs were first equally often, so
-  that evens out. But in 20 early pairs of motors, tyres and loops a mistake in the script always put the newer one second, and it
-  won 17 times.
-* **It read the names of the files.** Asked which part of a car a click belongs to, it was right 29 times out of 30 while the file was
-  named after the part, and 8 times out of 30 when the name said nothing. In the comparisons the name never told which one was new.
-* **It lost count.** In long clips it was one place off with its letters. Short beeps now announce every candidate there.
-* **The winners look a little better than they are.** The best of a dozen wavering scores is always a bit too high, and the winners
-  were not scored again one by one.
-* **No person compared anything.** All this says that one AI prefers the new sounds, not that you will.
-
-The full record has the question word for word, a whole answer, every round of the finals and all 200 verdicts:
-[docs/notes/listening.md](docs/notes/listening.md).
+**The film sounds different.** Its sounds and its announcer come from ElevenLabs, most of its music from Suno. The terms allow them
+inside a finished game but not as loose files for everybody, so they are not here ([more](LICENCES.md#recorded-sounds)). Opus
+cannot hear, so another AI, Gemini Neon, listened to them and helped to choose:
+[what it was asked, what it said, and how far to trust it](docs/notes/listening.md).
 
 ### The third pass: how it drives
 
@@ -221,9 +164,8 @@ pacman install it, which asks for your password. Then **Rug Burn** is among your
 The same command again updates it after a `git pull`, and `sudo pacman -R rug-burn` removes it.
 
 > [!NOTE]
-> The recorded sounds of the film are not in this repository, because their terms allow them inside the finished game only
-> ([LICENCES.md](LICENCES.md)). The game notices and plays its own: every motor, shot, crash and tune also exists as a sound
-> computed in Rust.
+> It does not sound like the film. The recorded sounds, the announcer and the songs of the film are not in this repository
+> ([why](LICENCES.md#recorded-sounds)). The game you build plays sounds and music that it computes by itself.
 
 <details>
 <summary><b>Packages the build needs</b></summary>
@@ -387,11 +329,11 @@ is the game's own and off until you turn it on. How all of that works: [RENDERIN
 | `bot_ai` | bots that plan routes over jumps, aim ahead, and fight like their class should |
 | `net_sync` | the server, prediction and correction for the players, lobby |
 | `render_rt` | ray-traced light, denoiser, upscaler, materials, lens |
-| `sound_gen`, `sound_files` | the mixer and the computed sounds; the recorded ones |
+| `sound_gen`, `sound_files` | the mixer and every sound and tune, computed; a reader for recorded ones, if you have some |
 | `game_client` | menus, garage, camera, HUD, effects: the game |
 
 * **Computed in Rust when the game first starts**: the furniture, the stunt track, blocks, books and most toys, every
-  texture of every surface, and the light of the room.
+  texture of every surface, the light of the room, and all sounds and music.
 * **Built in Blender by scripts**, never by hand: cars, weapons, pickups, bedding, clothes and soft toys, smoke and fire
   (`tools/blender`, results in `assets/`). Blender is only needed to change them.
 * **Made by others**: the engine and its packages, and the fonts Noto Sans and Noto Serif.

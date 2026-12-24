@@ -1,6 +1,11 @@
-# listening: how an AI judged the sound
+# listening: how an AI judged the recorded sounds
 
-Opus 5.6 made the sound of this game and cannot hear. On 22 December 2026 another AI listened for it. This page is the record:
+> [!NOTE]
+> This page is about the recorded sounds and songs, those of the film. **None of them is in this repository**
+> ([why](../../LICENCES.md#recorded-sounds)). A game that you build from it computes its own sounds, and nobody has judged those.
+> Where this page says "the game", it means the game with the recordings.
+
+Opus 5.6 made these sounds and cannot hear. On 22 December 2026 another AI listened for it. This page is the record:
 what it was asked, what it answered, and how far that can be trusted. How the sounds are made is in [sounds.md](sounds.md).
 
 ## The listener

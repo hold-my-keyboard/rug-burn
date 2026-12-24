@@ -77,12 +77,13 @@ A release carries `assets/audio.pack` instead of the folder: `tools/game pack-au
 * The commentator says one thing at a time. A line has a weight and gets stale; a heavier one interrupts. After a line the
   voice is silent for a while, seven seconds before small talk, two before something that matters: who never stops talking
   is not listened to.
-* Every mode has two songs, and every song two loops that run in step: the whole band and the bare groove. The music goes
-  from one to the other on a bar line, when a fight begins or has been over for a phrase. The band never stops where its loop
-  ends: everything there leads up to its first bar, and a drum roll into nothing was the fault that listeners named most. In
-  a long fight the groove takes the last eight bars of the loop instead, and the band comes back with the first one. A toy
-  piano counts every match in over exactly two bars and the band drops on the green light; a drum roll leads into the last
-  minute.
+* Every song has two loops that run in step: the whole band and the bare groove. The music goes from one to the other on a bar
+  line, when a fight begins or has been over for a phrase. The computed band knows one tune for all matches, and a third version
+  of it for the last minute.
+* Recorded music has two songs for every mode. The band never stops where its loop ends: everything there leads up to its first
+  bar, and a drum roll into nothing was the fault that listeners named most. In a long fight the groove takes the last eight
+  bars of the loop instead, and the band comes back with the first one. A toy piano counts every match in over exactly two bars
+  and the band drops on the green light; a drum roll leads into the last minute. Both exist as recordings only.
 * What goes on and on settles: a shield, a fire or a rattling wreck is loud for a second and then falls back by 5 to 9 dB.
 
 ## Testing
@@ -102,5 +103,5 @@ A release carries `assets/audio.pack` instead of the folder: `tools/game pack-au
   With `trace` there is also a line per frame with gear, revs, load and slip of the player's car;
   `lab -- drive FILE` plays all motors and tyres on them.
 * Pictures: `ffmpeg -i x.wav -lavfi showspectrumpic=s=1600x700 x.png`.
-* The balance was chosen by a listener, not by meters: whole fights through different desks, blind and in random order, judged
-  by Gemini ([the record](listening.md)). A match has about -13 LUFS.
+* The balance was chosen by a listener, not by meters: whole fights with the recordings, through different desks, blind and in
+  random order, judged by Gemini ([the record](listening.md)). A match has about -13 LUFS.

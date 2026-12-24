@@ -62,17 +62,15 @@ processor, and the game is drawn by one of two cards beside it that have no scre
 
 ### The sound
 
-* **Changed**: all of it was made again with ElevenLabs and Suno: 305 of the 420 sounds are new or changed, with a new announcer,
-  motors that climb through three long gears, and two songs for every mode.
 * **Changed**: the mixer. Everything makes room for the music, what you do yourself comes first, and every click in the menus and
   the garage can be heard.
-* **Not in this repository**: the recordings themselves ([why](LICENCES.md#recorded-sounds)). A game that you build from here plays
-  sounds and music that it computes by itself.
+* **Changed**: motors climb through three long gears, where they used to change several times a second in a fight. The dial and the
+  flames from the exhaust go by the same gears.
+* **Changed**: when a fight begins, the music goes from the bare groove to the whole band on a bar line, and back when it is over.
 
 ### The project
 
 * **New**: `tools/game install` builds the game as a package for Arch Linux and installs it.
-* **New**: [the full record](docs/notes/listening.md) of how another AI listened to the sounds and chose between them.
 * **New**: [CONTRIBUTING.md](CONTRIBUTING.md), one set of terms for everybody who sends something in.
 * **Changed**: the scripts that build the models in Blender are under the GNU GPL, version 3 or later. The game stays under the
   PolyForm Noncommercial License 1.0.0.

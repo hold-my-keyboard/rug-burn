@@ -54,9 +54,12 @@ These have a test: `#[ignore]` with a pointer to this page, or a ceiling (`TOLER
 
 - [ ] The recordings are not in this repository, because their licence does not allow it ([LICENCES.md](LICENCES.md)).
       Replace them with ones that may be published, or make the computed stand-ins better.
-- [ ] Somebody with ears should play it. Gemini has listened to every sound and to whole fights and chosen between versions
-      ([how](docs/notes/listening.md)), but nobody has heard it on real speakers. The balance of the groups is in
-      `crates/sound_gen/src/mix/tone.rs`, one number per sound in `bank/mod.rs`, motors in `live/climbing.rs`.
+- [ ] Somebody with ears should play it. The computed sounds were only ever measured. Gemini has listened to the recorded ones and
+      to whole fights with them ([how](docs/notes/listening.md)). The balance of the groups is in
+      `crates/sound_gen/src/mix/tone.rs`, one number per sound in `bank/mod.rs`, computed motors in `live/engines.rs`, recorded
+      ones in `live/climbing.rs`.
+- [ ] Computed music has one tune for all matches (`bank/band/chase.rs`), and 50 rows of the table in `bank/mod.rs` have no
+      computed sound (`none`): the end of a boost, a claw that grabs, a turbo that sneezes.
 
 ## Network
 

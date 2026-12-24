@@ -14,8 +14,8 @@ the full texts.
 | Bevy and about 600 other open source packages | inside the two programs | Each under its own licence, see below |
 | Fonts Noto Sans and Noto Serif | `assets/fonts/` | SIL Open Font License 1.1, see below |
 | Models, textures, pictures, names, logos | `assets/models/`, `assets/textures/`, `crates/asset_gen/` | Made for this game, by scripts in Blender and by the game itself. PolyForm Noncommercial 1.0.0 |
-| Recorded sounds, announcer and music | **not in this repository**; one file `audio.pack` in a release | Made with ElevenLabs and Suno for this game, with conditions, see below |
-| All other sounds | `crates/sound_gen/` | Computed by the game. PolyForm Noncommercial 1.0.0 |
+| Sounds and music of the game | `crates/sound_gen/` | Computed by the game. PolyForm Noncommercial 1.0.0 |
+| Recorded sounds, announcer and songs of the film | **not in this repository**, nor in a game that is built from it | Made with ElevenLabs and Suno, with conditions, see below |
 
 ## Scope of rights and AI-generated material
 
@@ -65,18 +65,19 @@ They may be shipped with any program but not sold on their own, and their licenc
 
 ## Recorded sounds
 
-The motors, weapons, blasts, the announcer and the music you hear in our films were generated with ElevenLabs under a
-paid **ElevenLabs Pro** plan. They live in `assets/audio/`, and that folder is not in this repository:
+The motors, weapons, blasts and the announcer you hear in our film were generated with ElevenLabs under a paid **ElevenLabs Pro**
+plan, its music with ElevenLabs and with [Suno](https://suno.com) under a paid **Suno Pro** plan. None of that is in this repository:
 
-* They may be shipped **inside the game**, never offered as standalone files of their own. That is why git ignores the folder, and
-  why a release has one file `audio.pack` instead. Whoever builds the game from this repository hears the sounds the game
-  computes by itself: every motor, shot, blast and crash has one, and there is music. About fifty small sounds, such as the
-  sneeze of a turbo, and the voice of the commentator are missing.
+* The recordings may be shipped **inside a finished game**, never offered as standalone files of their own. That is why git ignores
+  the folder `assets/audio/`, where they would lie. The same goes for the songs: a paid Suno plan comes with rights to use them
+  commercially and inside a game, but its terms restrict handing out the raw files in a public repository.
+* Whoever builds the game from this repository hears the sounds the game computes by itself: every motor, shot, blast and crash
+  has one, and there is music. About fifty small sounds, such as the sneeze of a turbo, and the voice of the commentator are
+  missing.
 * The recipes are here (`tools/audio`): every word that was asked for, which takes were chosen and how they are cut and
-  layered, so anybody can make their own set. The game plays whatever `assets/audio/manifest.ron` names.
-* The music has narrower terms than the rest. `tools/game release --no-music` leaves it out.
-* Five songs in the game come from [Suno](https://suno.com), made and downloaded under a paid **Suno Pro** plan; `maker` in the manifest
-  says which. Songs generated under a paid Suno plan come with commercial/game-embedding rights. Because the terms restrict
-  redistributing raw audio assets as standalone downloadable files in a public repository, these songs stay in `audio.pack` like the others.
+  layered, so anybody can make their own set. The game plays whatever `assets/audio/manifest.ron` names, and that list says for
+  every file who made it.
+* A release that is made with such a set has it in one file, `audio.pack`. Music has narrower terms than the rest:
+  `tools/game release --no-music` leaves it out.
 * This is how we read the terms in December 2026. They belong to a contract with the service, so read them yourself
   before you publish sounds made that way.

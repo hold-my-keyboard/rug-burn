@@ -34,11 +34,13 @@ first time wants a second round.
 
 ## 0.4: Sounds as good as it looks
 
-Half of it is done since December 2026: new recordings, motors, music that follows the match, songs from Suno, a new balance
-([what changed](README.md#since-that-night)). Still to come:
+The mixer, the gears of the motors and music that follows the match are done since December 2026
+([what changed](README.md#the-second-pass-the-sound)). Still to come:
 
-- Recordings that may lie in a public repository, or better computed ones.
-- One round through everything by a human ear, on headphones and on speakers. So far only a machine has listened.
+- All sounds and all music once more, as something that may lie in this repository: recordings with other terms than those of
+  the film, or better computed ones.
+- One round through everything by a human ear, on headphones and on speakers. So far a machine has listened, and only to the
+  recordings of the film.
 
 *Done when* a fresh copy of this repository sounds like the film.
 

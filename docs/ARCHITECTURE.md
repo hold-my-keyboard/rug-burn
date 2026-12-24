@@ -21,7 +21,7 @@ vendor/room_solari = Bevy Solari 0.20.1 with our changes, used only by render_rt
 | `core_sim` | Rules: vehicles, weapons, damage, pickups, modes, on Avian physics at 60 Hz | draw, play sound, read input devices, open sockets |
 | `asset_gen` | Meshes, collision shapes, UVs, textures; loads the Blender models | depend on the renderer |
 | `sound_gen` | Every synthetic sound, continuous instruments, the real-time mixer | know the game or Bevy |
-| `sound_files` | The recorded sounds: reads their manifest, decodes them, packs them into one file for a release | choose or mix sounds |
+| `sound_files` | Recorded sounds, if there are any: reads their manifest, decodes them, packs them into one file for a release | choose or mix sounds |
 | `render_rt` | Everything between a list of meshes and the picture | know about gameplay |
 | `arena_bedroom` | The bedroom: layout, props, hazards, lights, navigation graph | contain mesh generators (they belong in `asset_gen`) |
 | `bot_ai` | Turns the world into `DriveInput` for bots | touch vehicles in any other way |
@@ -89,7 +89,7 @@ function from the same numbers. The server asks for `Detail::SolidsOnly`.
 
 `asset_gen::assets_dir()` is the one place that knows where `assets/` lies: `$BEVY_ASSET_ROOT`, else beside the
 program, else the workspace. A release (`tools/game release`, built with `GAME_RELEASE` set) does not know the workspace.
-It has the recorded sounds in one file, `assets/audio.pack`, and a folder `cache` beside the program with everything
+It has recorded sounds, if there were any, in one file, `assets/audio.pack`, and a folder `cache` beside the program with everything
 that takes long to make. `asset_gen::cache` looks into the player's own cache first, then there, and never writes there.
 The Arch package (`tools/arch`) is the same release without that cache: programs in `/usr/lib/rug-burn`, `assets` beside them as
 a link to `/usr/share/rug-burn/assets`.
