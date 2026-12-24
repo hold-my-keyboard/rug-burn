@@ -1,0 +1,74 @@
+# Changelog
+
+What came after the demo, newest first.
+
+The demo is the game as an AI built it in one night. It has been online since 22 December 2026 and is kept under the tag
+[`opus-5.6-max-test`](https://github.com/hold-my-keyboard/rug-burn/tree/opus-5.6-max-test). Everything below came later, made the
+same way: a person plays and says what is not good enough, Claude Opus 5.6 does the work.
+
+[The longer story](README.md#since-that-night) ·
+[Every changed line since the demo](https://github.com/hold-my-keyboard/rug-burn/compare/opus-5.6-max-test...main) ·
+[What is still wrong](TODO.md) · [What comes next](ROADMAP.md)
+
+## 23 December 2026
+
+### The picture
+
+* **Fixed**: grain on the rug and on the floor right behind your own car.
+* **Fixed**: highlights that crawled over the furniture, and thin smoke that seemed to hang over dark plastic. All of it was noise.
+* **Fixed**: with more than one graphics card in the computer the game took the one in the first slot. Now it takes the fastest
+  that is not busy, and Settings, Screen lets you choose another.
+* **Changed**: every pixel of the screen is drawn. On large screens it used to be as little as a quarter of them, stretched to fill
+  the rest. To have the time for that, the game starts with some of the rays instead of all in 4K and above.
+* **Changed**: no film grain, and no blur from the lens while you drive. Both have a switch.
+* **Changed**: a picture of 7680x2160 takes an RTX 3090 Ti 31 ms, where it was 37 with the same rays.
+* **New**: a choice of resolutions in Settings, Picture. Upscaling is there as well, and off until you turn it on.
+
+### Loose things and clothes
+
+* **Fixed**: blocks and balls that somebody had knocked over trembled for ever, also behind the title screen. Now they come to rest
+  within fifteen seconds.
+* **Fixed**: the bathrobe in the closet swung through the shelf beside it, and folded clothes stuck out through the wood of the
+  dresser's drawers.
+
+### The driving
+
+* **Changed**: all twelve cars drive like heavy, full-size cars that somebody shrank, not like light toys. Top speed and boost are
+  about 40 % lower, and every car still gets going quickly.
+* **Changed**: the wheels stay on the ground. Springs swallow bumps, landings and crashes, and a hit pushes a car instead of
+  throwing it.
+* **Changed**: the steering builds up smoothly and the tyres hold. A car slides when you pull the handbrake.
+* **Changed**: tracks are wider and open like a funnel. The camera stands higher and shows the road in front of the car.
+* **Changed**: missiles are slower and hit points are weighed again, to go with the new pace. Every class of cars wins 44 to 60 % of
+  its duels, where it was 39 to 65 %.
+* **New**: lane help pulls you lightly toward the middle of a track. Aim help leans the guns toward the car nearest to the
+  crosshair, with the mouse too.
+* **New**: Settings, Driving, with sliders for speed, grip, steering, weight, bounce, both helps and the camera.
+* **Fixed**: cars flew off tight curves at full speed although somebody was steering. In a race of four minutes a bot now falls off
+  the course 0.3 times, where it was 3.8.
+* **Fixed**: the jam at the hairpin before the drawer road, the open side of the track where the fan blows, and ramps at the chair
+  that were too narrow.
+
+## 22 December 2026
+
+### The sound
+
+* **Changed**: all of it was made again with ElevenLabs and Suno: 305 of the 420 sounds are new or changed, with a new announcer,
+  motors that climb through three long gears, and two songs for every mode.
+* **Changed**: the mixer. Everything makes room for the music, what you do yourself comes first, and every click in the menus and
+  the garage can be heard.
+* **Not in this repository**: the recordings themselves ([why](LICENCES.md#recorded-sounds)). A game that you build from here plays
+  sounds and music that it computes by itself.
+
+### The project
+
+* **New**: `tools/game install` builds the game as a package for Arch Linux and installs it.
+* **New**: [the full record](docs/notes/listening.md) of how another AI listened to the sounds and chose between them.
+* **New**: [CONTRIBUTING.md](CONTRIBUTING.md), one set of terms for everybody who sends something in.
+* **Changed**: the scripts that build the models in Blender are under the GNU GPL, version 3 or later. The game stays under the
+  PolyForm Noncommercial License 1.0.0.
+
+### The demo
+
+* One night, from a design brief to twelve cars, a whole bedroom, four modes, bots, a network game and ray-traced light:
+  [how it was made](README.md#one-brief-one-night).

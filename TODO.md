@@ -18,9 +18,9 @@ These have a test: `#[ignore]` with a pointer to this page, or a ceiling (`TOLER
 
 ## Driving and rules
 
-- [ ] **Nobody has judged the new driving by hand yet.** Measurements, bots and a simulated person with a keyboard say it is
-      calm and easy to steer ([numbers](docs/notes/dynamics.md)). Whether it is fun, only somebody who plays can tell. The
-      sliders in Settings, Driving are there to find better numbers; those belong into `vehicle/handling.rs` and `shells.rs`.
+- [ ] **Is the new driving fun?** Measurements, bots and a simulated person with a keyboard say it is calm and easy to steer
+      ([numbers](docs/notes/dynamics.md)). The rest only people who play can tell. The sliders in Settings, Driving are there
+      to find better numbers; those belong into `vehicle/handling.rs` and `shells.rs`.
 - [ ] Tanks cannot take a loop. The room has none.
 - [ ] Bots of the loader class never use fork and claw. The tools work (`VehicleState::tool`), the bots do not know them.
 - [ ] A race with only bots left closes 14 s after the winner, so only one or two get home.

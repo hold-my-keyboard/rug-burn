@@ -11,16 +11,19 @@ A ray-traced car combat game in Rust and Bevy, built by an AI in one night.<br>
 
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm_Noncommercial-ff8c1a?style=for-the-badge)](LICENSE)
 [![Bevy 0.20](https://img.shields.io/badge/Bevy-0.20-1d1b3a?style=for-the-badge)](https://bevy.org)
-[![Rust](https://img.shields.io/badge/Rust-215k_lines-1d1b3a?style=for-the-badge&logo=rust)](docs/ARCHITECTURE.md)
+[![Rust](https://img.shields.io/badge/Rust-222k_lines-1d1b3a?style=for-the-badge&logo=rust)](docs/ARCHITECTURE.md)
 [![Vulkan ray tracing](https://img.shields.io/badge/Vulkan-ray_traced-1d1b3a?style=for-the-badge&logo=vulkan)](docs/RENDERING.md)
 [![Built by Claude Opus 5.6](https://img.shields.io/badge/built_by-Claude_Opus_5.6-ff8c1a?style=for-the-badge&logo=anthropic)](#one-brief-one-night)
 
-[Play it](#play-it) · [The cars](#the-cars) · [The room](#the-room) · [How it was made](#one-brief-one-night) · [Since then](#since-that-night) · [How an AI listened](#how-an-ai-listened) · [Speed](#how-fast-it-runs) · [Roadmap](ROADMAP.md) · [To do](TODO.md)
+[Play it](#play-it) · [The cars](#the-cars) · [The room](#the-room) · [How it was made](#one-brief-one-night) · [Since then](#since-that-night) · [Changelog](CHANGELOG.md) · [How an AI listened](#how-an-ai-listened) · [Speed](#how-fast-it-runs) · [Roadmap](ROADMAP.md) · [To do](TODO.md)
 
 </div>
 
 [![Watch the film](docs/pictures/loop.webp)](https://youtu.be/f0dstpO4Cw4)
 <p align="center"><b><a href="https://youtu.be/f0dstpO4Cw4">Watch the whole film with sound, in 4K</a></b></p>
+
+**New since the demo:** the cars drive like heavy cars instead of light toys, the picture is sharp and calm, and blocks lie
+still. The film shows the driving of the first night. **[What changed](CHANGELOG.md)**
 
 Twelve die-cast cars, five main weapons, seven dirty tricks and one very large bedroom: under the bed, over the desk, along
 the plastic stunt track, up to the top of the dresser. Play alone against bots or with up to twelve people over the network.
@@ -63,7 +66,7 @@ recorded picture by picture at full 4K, slower than the game runs live ([how fas
 
 The test ends here. The game as it stood that morning, with its page and all its faults, is kept under the tag
 [`opus-5.6-max-test`](https://github.com/hold-my-keyboard/rug-burn/tree/opus-5.6-max-test). `main` goes on from there, made the
-same way: a person says what is not good enough, Opus 5.6 does the work.
+same way: a person says what is not good enough, Opus 5.6 does the work. The [changelog](CHANGELOG.md) has all of it in short.
 
 ### The second pass: all of the sound, again
 
@@ -177,9 +180,9 @@ The film shows the driving of the first night. More in the [notes about the driv
 The picture was grainy, highlights crawled over the furniture, and on a large screen the game drew a quarter of the pixels and
 stretched them. On the same day Opus 5.6 went through that as well:
 
-* **Every pixel is drawn.** Resolution, upscaling and a frame rate to hold are settings now, and upscaling is off until you
-  turn it on.
-* **No film grain**, and far less blur. Both have a slider.
+* **Every pixel is drawn.** Resolution, upscaling and a frame rate to hold are up to you, in Settings, Picture. Upscaling is off
+  until you turn it on.
+* **No film grain**, and no blur from the lens while you drive. Both have a switch.
 * **Calmer light**: with a camera that stands still the picture flickers a third as much as before (0.5 instead of 1.6 steps
   of 255). The rug and the floor behind your own car are no longer grainy, and the thin smoke that seemed to hang over dark
   plastic is gone. All of it was noise.

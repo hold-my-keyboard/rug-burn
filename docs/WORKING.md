@@ -55,6 +55,7 @@ Game options, remote control and films: [PLAYTESTING.md](PLAYTESTING.md).
 | `assets/`, `tools/blender`, `tools/audio` | finished models and sounds, and the scripts they come from |
 | `docs/notes/` | a page per part: how it works and why. Keep them true when you change something |
 | `TODO.md`, `ROADMAP.md` | what is known to be wrong or missing, and what comes next |
+| `CHANGELOG.md` | what has changed since the demo. Whatever a player notices gets a line there |
 | `captures/`, `target/` | pictures and builds, not in the repository |
 
 ## What has cost hours before
