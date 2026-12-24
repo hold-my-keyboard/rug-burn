@@ -35,17 +35,22 @@ fn first_page(
     mut go: MessageWriter<Go>,
 ) {
     let wanted = args.page.as_deref();
+    let inside = wanted.and_then(settings::Page::named);
+    let settings = wanted == Some("settings") || inside.is_some();
     // The settings do not open behind the closed curtain, whoever asks for them.
-    if *done || (wanted == Some("settings") && !curtain.lets_see()) {
+    if *done || (settings && !curtain.lets_see()) {
         return;
     }
     *done = true;
+    if let Some(page) = inside {
+        commands.insert_resource(settings::OpenPage(page));
+    }
     match wanted {
+        _ if settings => commands.trigger(settings::Open),
         Some("setup") => page.set(MenuPage::Setup),
         Some("lobby") => {
             go.write(Go::Lobby);
         }
-        Some("settings") => commands.trigger(settings::Open),
         #[cfg(feature = "dev")]
         Some("room") => {
             commands.queue(samples::show_room);

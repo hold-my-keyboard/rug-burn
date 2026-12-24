@@ -1,5 +1,6 @@
 //! Random numbers and smooth noise. Every function with a gradient returns it exactly, so bumps cost
-//! one evaluation instead of three.
+//! one evaluation instead of three. Still, it is a lot of work for a pixel: slow changes across whole walls
+//! and floors come from `noise_at` in `bindings.wesl`.
 
 fn scramble(v: vec3<u32>) -> vec3<u32> {
     var x = v * 1664525u + 1013904223u;
@@ -35,9 +36,16 @@ fn smooth_slope5(f: vec3<f32>) -> vec3<f32> {
     return 30.0 * f * f * (f * (f - 2.0) + 1.0);
 }
 
-/// A random direction for a corner of the noise grid.
-fn lean(cell: vec3<i32>) -> vec3<f32> {
-    return random3(cell) * 2.0 - 1.0;
+/// Spread the three directions of the noise grid over all bits. A corner of the grid is named by its
+/// three products put together, and eight corners share six of them.
+const SPREAD = vec3<u32>(0x9E3779B1u, 0x85EBCA77u, 0xC2B2AE3Du);
+
+/// A random direction for a corner of the noise grid. Noise asks for eight of these at a time and was
+/// half the price of the surfaces with [`scramble`]. This is as random, only in 255 steps.
+fn lean(corner: u32) -> vec3<f32> {
+    var x = (corner ^ (corner >> 15u)) * 0x2C1B3C6Du;
+    x = (x ^ (x >> 12u)) * 0x297A2D39u;
+    return unpack4x8snorm(x).yzw;
 }
 
 /// Smooth noise, about -1..1 (x), and its gradient (yzw), cell size 1. Random slopes at the grid
@@ -47,14 +55,16 @@ fn noise3(p: vec3<f32>) -> vec4<f32> {
     let f = fract(p);
     let u = smooth_step5(f);
     let du = smooth_slope5(f);
-    let ga = lean(i);
-    let gb = lean(i + vec3(1, 0, 0));
-    let gc = lean(i + vec3(0, 1, 0));
-    let gd = lean(i + vec3(1, 1, 0));
-    let ge = lean(i + vec3(0, 0, 1));
-    let gf = lean(i + vec3(1, 0, 1));
-    let gg = lean(i + vec3(0, 1, 1));
-    let gh = lean(i + vec3(1, 1, 1));
+    let low = bitcast<vec3<u32>>(i) * SPREAD;
+    let high = low + SPREAD;
+    let ga = lean(low.x ^ low.y ^ low.z);
+    let gb = lean(high.x ^ low.y ^ low.z);
+    let gc = lean(low.x ^ high.y ^ low.z);
+    let gd = lean(high.x ^ high.y ^ low.z);
+    let ge = lean(low.x ^ low.y ^ high.z);
+    let gf = lean(high.x ^ low.y ^ high.z);
+    let gg = lean(low.x ^ high.y ^ high.z);
+    let gh = lean(high.x ^ high.y ^ high.z);
     let a = dot(ga, f);
     let b = dot(gb, f - vec3(1.0, 0.0, 0.0));
     let c = dot(gc, f - vec3(0.0, 1.0, 0.0));
@@ -93,10 +103,12 @@ fn noise2(p: vec2<f32>, salt: i32) -> vec3<f32> {
     let f = fract(p);
     let u = smooth_step5(vec3(f, 0.0)).xy;
     let du = smooth_slope5(vec3(f, 0.0)).xy;
-    let ga = lean(vec3(i, salt)).xy;
-    let gb = lean(vec3(i + vec2(1, 0), salt)).xy;
-    let gc = lean(vec3(i + vec2(0, 1), salt)).xy;
-    let gd = lean(vec3(i + vec2(1, 1), salt)).xy;
+    let low = bitcast<vec3<u32>>(vec3(i, salt)) * SPREAD;
+    let high = low + SPREAD;
+    let ga = lean(low.x ^ low.y ^ low.z).xy;
+    let gb = lean(high.x ^ low.y ^ low.z).xy;
+    let gc = lean(low.x ^ high.y ^ low.z).xy;
+    let gd = lean(high.x ^ high.y ^ low.z).xy;
     let a = dot(ga, f);
     let b = dot(gb, f - vec2(1.0, 0.0));
     let c = dot(gc, f - vec2(0.0, 1.0));

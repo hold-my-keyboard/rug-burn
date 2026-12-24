@@ -1,6 +1,6 @@
 //! What a child's room does to things: polished and worn edges, scratches, dust, fingerprints, soot.
 
-import package::materials::bindings::sharpen;
+import package::materials::bindings::{noise_at, sharpen};
 import package::materials::gbuffer::Pixel;
 import package::materials::noise::{fbm3, noise2, noise3, random2, turned, visible};
 import package::materials::spot::{Spot, to_world};
@@ -110,10 +110,18 @@ fn dusted(p_in: Pixel, s: Spot, amount: f32) -> Pixel {
         return p;
     }
     let up = smoothstep(0.55, 0.95, s.normal.y);
-    let patches = 0.62 + 0.38 * noise3(s.field / 4.3 + s.dice * 20.0).x;
-    var cover = amount * patches * (up + 0.5 * corner(s) + 0.04) * (1.0 - 0.7 * edge(s)) * 0.55;
+    let lies = up + 0.5 * corner(s);
+    // On a wall there is too little of it to see where it is thicker.
+    var patches = 0.62;
+    if lies > 0.0 {
+        patches += 0.38 * noise_at(s.slot, s.field / 4.3 + s.dice * 20.0);
+    }
+    var cover = amount * patches * (lies + 0.04) * (1.0 - 0.7 * edge(s)) * 0.55;
     // Single grains, lighter than the film between them.
-    let grain = noise3(s.world / 0.028).x * visible(0.028, s.pixel_long);
+    var grain = visible(0.028, s.pixel_long);
+    if grain > 0.0 {
+        grain *= noise3(s.world / 0.028).x;
+    }
     cover = saturate(cover * (1.0 + 0.45 * grain) + up * amount * 0.5 * smoothstep(0.62, 0.8, grain));
     if up > 0.0 && s.pixel_long < 0.06 {
         for (var layer = 0; layer < 2; layer++) {

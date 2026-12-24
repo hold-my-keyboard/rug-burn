@@ -1,10 +1,11 @@
 //! The one material every visible surface uses.
 //!
-//! [`ToyMaterial`] is a block of numbers ([`ToyUniform`]) and up to five textures. It is bindless, so
+//! [`ToyMaterial`] is a block of numbers ([`ToyUniform`]) and up to six textures. It is bindless, so
 //! draws of different surfaces still batch. The shader is `toy.wesl`: it runs in the deferred
 //! prepass and writes Bevy's G-buffer plus our material class and thickness. Each [`Family`] is
 //! compiled into its own pipeline, so a wall does not pay for car paint.
 
+use super::noise::NOISE;
 use bevy::asset::{AssetPath, embedded_path};
 use bevy::material::OpaqueRendererMethod;
 use bevy::mesh::MeshVertexBufferLayoutRef;
@@ -137,7 +138,7 @@ pub struct ToyKey {
 #[derive(Asset, AsBindGroup, TypePath, Clone, Debug)]
 #[bind_group_data(ToyKey)]
 #[data(0, ToyUniform, binding_array(10))]
-#[bindless(index_table(range(0..8)))]
+#[bindless(index_table(range(0..10)))]
 pub struct ToyMaterial {
     pub family: Family,
     pub uniform: ToyUniform,
@@ -158,6 +159,10 @@ pub struct ToyMaterial {
     #[texture(6)]
     #[sampler(7)]
     pub stickers: Option<Handle<Image>>,
+    /// Smooth noise, the same picture for every surface, see `noise.rs`.
+    #[texture(8, dimension = "3d")]
+    #[sampler(9)]
+    pub noise: Handle<Image>,
 }
 
 impl ToyMaterial {
@@ -171,6 +176,7 @@ impl ToyMaterial {
             orm: None,
             height: None,
             stickers: None,
+            noise: NOISE,
         }
     }
 

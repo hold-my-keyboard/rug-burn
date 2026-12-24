@@ -4,10 +4,12 @@
 //!   `recipe/paint.rs` the paint shop.
 //! * `state.rs` is what single instances add: damage, soot, lamps that switch.
 //! * `sun.rs` tells paint where the sun stands.
-//! * `textures.rs` fetches texture sets in the background.
+//! * `textures.rs` fetches texture sets in the background, `noise.rs` makes the noise that most of them get
+//!   on top.
 //! * The `.wesl` files are the shader; `toy.wesl` is where it starts.
 //! * `wall.rs` lines up a sample of everything to look at.
 
+mod noise;
 pub mod recipe;
 pub mod state;
 mod sun;
@@ -35,5 +37,5 @@ pub(crate) fn plugin(app: &mut App) {
     embedded_asset!(app, "toy.wesl");
     embedded_asset!(app, "forward.wesl");
     app.add_plugins(MaterialPlugin::<toy::ToyMaterial>::default())
-        .add_plugins((state::plugin, sun::plugin, textures::plugin));
+        .add_plugins((noise::plugin, state::plugin, sun::plugin, textures::plugin));
 }

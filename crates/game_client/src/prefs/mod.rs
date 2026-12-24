@@ -28,7 +28,7 @@ use core_sim::prelude::*;
 use render_rt::prelude::*;
 use serde::{Deserialize, Serialize};
 
-pub use apply::{WindowPlan, first_settings};
+pub use apply::{WindowPlan, card, first_settings};
 pub use file::{Remember, Saved};
 
 /// Longest name a player can take.
@@ -99,6 +99,8 @@ pub struct GraphicsPrefs {
     /// and not from what runs: that can be lower for a while, see `crash::relief`.
     #[serde(skip)]
     pub fitted: Option<RenderSettings>,
+    /// Name of the graphics card to use. `None` takes the fastest one.
+    pub card: Option<String>,
     pub screen: ScreenMode,
     /// Size of the window in physical pixels when it is not fullscreen.
     pub window: UVec2,
@@ -112,6 +114,7 @@ impl Default for GraphicsPrefs {
         Self {
             render: None,
             fitted: None,
+            card: None,
             screen: ScreenMode::default(),
             window: UVec2::new(1920, 1080),
             vsync: true,

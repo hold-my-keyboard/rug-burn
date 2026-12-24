@@ -6,10 +6,11 @@
 //!
 //! 1. `prepare` (internal size): the way of every pixel back to last frame, whether the same thing was
 //!    seen there, what the transparent pass added, thin features.
-//! 2. `accumulate` (output size): Lanczos upsampling of the jittered samples, reprojection of the
+//! 2. `accumulate` (picture size): Lanczos upsampling of the jittered samples, reprojection of the
 //!    history with a Catmull-Rom filter, clamping of the history to the neighbourhood in YCoCg,
 //!    locks for thin features, blending. Pixels without a history get smoothed outlines instead.
-//! 3. `sharpen` (output size): contrast adaptive sharpening into the view target.
+//! 3. `sharpen` (screen size): contrast adaptive sharpening into the view target. If the player has set a
+//!    lower resolution than the screen's, this is where the picture is stretched.
 //!
 //! At scale 1.0 this is a high quality TAA. See `docs/notes/rt-recon.md`.
 
@@ -113,8 +114,8 @@ fn drive_upscalers(
     let min = cameras
         .iter()
         .filter_map(|(_, mode, _, camera)| {
-            let size = camera.physical_viewport_size()?;
-            Some(settings.least_scale(mode.0, size.y))
+            let picture = settings.picture_size(camera.physical_viewport_size()?);
+            Some(settings.least_scale(mode.0, picture.y))
         })
         .fold(min, f32::max)
         .min(max);
@@ -139,12 +140,14 @@ fn drive_upscalers(
             }
             None if mode.0 == RtMode::Reference => {}
             Some(mut upscaler) => {
+                upscaler.lines = settings.resolution;
                 upscaler.scale = scale;
                 upscaler.max_scale = max;
                 upscaler.reset |= reset;
             }
             None => {
                 commands.entity(entity).insert(Upscaler {
+                    lines: settings.resolution,
                     scale,
                     max_scale: max,
                     ..default()

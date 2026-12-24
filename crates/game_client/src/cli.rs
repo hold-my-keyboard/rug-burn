@@ -12,23 +12,30 @@ pub struct Args {
     #[argh(option, default = "Scene::Menu")]
     pub scene: Scene,
 
-    /// menu page to open at the start: home, setup, lobby or settings; in developer builds also room
-    /// and results, filled with made-up players
+    /// menu page to open at the start: home, setup, lobby, settings or one of its pages, for example
+    /// picture; in developer builds also room and results, filled with made-up players
     #[argh(option)]
     pub page: Option<String>,
 
-    /// quality tier: raster, baseline, recommended or extreme (default: saved, or fitted to the GPU)
+    /// quality tier: raster, baseline, recommended or extreme (default: saved, or what suits the GPU)
     #[argh(option, from_str_fn(parse_tier))]
     pub tier: Option<QualityTier>,
     /// lighting: off, hybrid, full or reference (default: from the tier)
     #[argh(option, from_str_fn(parse_rt))]
     pub rt: Option<RtMode>,
-    /// internal resolution scale per axis, for example 0.5 (default: from the tier)
+    /// resolution of the picture in lines, for example 1440 (default: saved, or that of the screen)
+    #[argh(option)]
+    pub lines: Option<u32>,
+    /// share of the pixels that are really drawn, per axis, for example 0.5; the upscaler works out
+    /// the rest (default: saved, or 1)
     #[argh(option)]
     pub scale: Option<f32>,
-    /// part of the name of the graphics card to use, for example 4090
+    /// part of the name of the graphics card to use, for example 4090 (default: saved, or the fastest)
     #[argh(option)]
     pub gpu: Option<String>,
+    /// for developers: folder like crates/render_rt/src whose shaders replace the built-in ones
+    #[argh(option)]
+    pub shaders: Option<String>,
 
     /// game mode: deathmatch, teams, king or race
     #[argh(option, from_str_fn(parse_mode))]

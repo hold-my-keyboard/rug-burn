@@ -19,6 +19,7 @@ import bevy_pbr::{
 import room_solari::realtime::surface::{CLASS_COATED, reconstruct_world_position, unpack_surface};
 import package::raster::{
     lamp_shadow::{lamp_shadow, spot_forward},
+    past::octahedral_normal,
     room::{brightness, room, room_ambient, room_reflection, smooth_sampler, through_window},
     screen::{flat_normal_at, march},
     shading::{
@@ -29,13 +30,16 @@ import package::raster::{
 
 /// The lit picture of the last frame, internal resolution in the top left part.
 @group(2) @binding(5) var previous_picture: texture_2d<f32>;
-/// Light and shade from things near the pixel: light in rgb, share of the room it still sees in a.
-@group(2) @binding(6) var near_light: texture_2d<f32>;
+/// Everything from here on is at half resolution, one value for a block of four pixels, see `half.wesl`.
+/// Distance, and the normal as an octahedron.
+@group(2) @binding(6) var guide: texture_2d<f32>;
+/// Light and shade from things near by: light in rgb, share of the room that is still seen in a.
+@group(2) @binding(7) var near_light: texture_2d<f32>;
 @if(TRACED_SHADOWS) {
 /// Traced reflections, a is how much they are to be trusted.
-@group(2) @binding(7) var traced_reflections: texture_2d<f32>;
+@group(2) @binding(8) var traced_reflections: texture_2d<f32>;
 /// Visible share of the sun, and of all lamps together.
-@group(2) @binding(8) var traced_shadows: texture_2d<f32>;
+@group(2) @binding(9) var traced_shadows: texture_2d<f32>;
 }
 
 /// Surfaces rougher than this reflect only the room, not what is on the screen.
@@ -68,6 +72,47 @@ fn vertex(@builtin(vertex_index) index: u32) -> Vertex {
     return Vertex(vec4(uv * vec2(2.0, -2.0) + vec2(-1.0, 1.0), 1.0 / 255.0, 1.0));
 }
 
+/// What a pixel takes from the blocks around it, in the order of the textures.
+struct Raised {
+    near: vec4<f32>,
+    mirrored: vec4<f32>,
+    visible: vec2<f32>,
+}
+
+/// Brings light from half resolution to a pixel, out of those blocks around it that lie on its own surface.
+///
+/// In the first frames the filter may still be compiling. Blocks that had no ray of their own then say so with
+/// an a of -1, which must not get into the picture.
+fn raise(pixel: vec2<i32>, depth: f32, normal: vec3<f32>) -> Raised {
+    let far = view.clip_from_view[3][2] / depth;
+    // The stand-in for a mode without such light has a single pixel.
+    let last = min(vec2<i32>((room.internal + 1.0) * 0.5), vec2<i32>(textureDimensions(guide))) - 1;
+    let place = (vec2<f32>(pixel) + 0.5) * 0.5 - 0.5;
+    let base = floor(place);
+    let part = place - base;
+    var sum = Raised(vec4(0.0), vec4(0.0), vec2(1.0));
+    @if(TRACED_SHADOWS) sum.visible = vec2(0.0);
+    var total = 0.0;
+    for (var i = 0; i < 4; i++) {
+        let corner = vec2(i & 1, i >> 1u);
+        let there = clamp(vec2<i32>(base) + corner, vec2(0), last);
+        let g = textureLoad(guide, there, 0);
+        let blend = mix(1.0 - part, part, vec2<f32>(corner));
+        let facing = saturate(dot(octahedral_normal(g.yz), normal));
+        let deeper = abs(g.x - far) / (far * 0.015 + 0.03);
+        let same = pow(facing, 8.0) * exp(-deeper * deeper) + 1e-4;
+        let weight = (blend.x * blend.y + 0.01) * select(same, 1e-6, g.x <= 0.0);
+        sum.near += max(textureLoad(near_light, there, 0), vec4(0.0)) * weight;
+        @if(TRACED_SHADOWS) sum.mirrored += max(textureLoad(traced_reflections, there, 0), vec4(0.0)) * weight;
+        @if(TRACED_SHADOWS) sum.visible += textureLoad(traced_shadows, there, 0).rg * weight;
+        total += weight;
+    }
+    sum.near /= total;
+    @if(TRACED_SHADOWS) sum.mirrored /= total;
+    @if(TRACED_SHADOWS) sum.visible /= total;
+    return sum;
+}
+
 @fragment
 fn fragment(in: Vertex) -> @location(0) vec4<f32> {
     let pixel = vec2<i32>(in.position.xy);
@@ -85,13 +130,14 @@ fn fragment(in: Vertex) -> @location(0) vec4<f32> {
         view.view_from_world[0].z, view.view_from_world[1].z, view.view_from_world[2].z, view.view_from_world[3].z,
     ), vec4(position, 1.0));
     let noise = noise_at(pixel);
+    let raised = raise(pixel, depth, surface.normal);
 
     var direct = Light(vec3(0.0), vec3(0.0));
-    add_sun(&s, &direct, view_z, noise, pixel);
-    add_lamps(&s, &direct, in.position.xy, view_z, noise, pixel);
+    add_sun(&s, &direct, view_z, noise, raised.visible.x);
+    add_lamps(&s, &direct, in.position.xy, view_z, noise, raised.visible.y);
 
     // Light from the room, less in corners, plus what bounces off things next to the pixel.
-    let near = textureLoad(near_light, pixel, 0);
+    let near = raised.near;
     var around = vec3(room.ambient);
     if room.ready > 0.0 {
         around = room_ambient(position, s.normal, s.flat_normal);
@@ -107,19 +153,19 @@ fn fragment(in: Vertex) -> @location(0) vec4<f32> {
     if surface.kind == CLASS_COATED {
         // The coat mirrors sharply, the flakes below it only blur the room.
         let sharp = reflect(-to_camera, s.normal);
-        specular += reflected_light(&s, sharp, s.coat_roughness, pixel, noise) * s.coat_reflected
+        specular += reflected_light(&s, sharp, s.coat_roughness, raised.mirrored, noise) * s.coat_reflected
             * specular_occlusion(s.n_dot_v, near.a, s.coat_roughness * s.coat_roughness);
         specular += room_reflection(position, s.flat_normal, base_mirrored, surface.perceptual_roughness)
             * s.reflected * (1.0 - s.coat_reflected) * base_occlusion;
     } else {
-        specular += reflected_light(&s, base_mirrored, surface.perceptual_roughness, pixel, noise)
+        specular += reflected_light(&s, base_mirrored, surface.perceptual_roughness, raised.mirrored, noise)
             * s.reflected * base_occlusion;
     }
 
     @if(TRACED_SHADOWS) {
         // The rays bring both pictures of a pane, already weighted: what it mirrors and what is behind it.
         if surface.kind == CLASS_GLASS {
-            let seen = textureLoad(traced_reflections, pixel, 0);
+            let seen = raised.mirrored;
             let blurred = room_reflection(position, s.flat_normal, base_mirrored, surface.perceptual_roughness);
             specular = direct.specular + seen.rgb + blurred * s.reflected * base_occlusion * (1.0 - seen.a);
         }
@@ -147,7 +193,8 @@ fn rough_mirror(s: ptr<function, Shaded>, perceptual_roughness: f32) -> vec3<f32
     return normalize(mix(mirrored, (*s).normal, alpha * alpha));
 }
 
-fn add_sun(s: ptr<function, Shaded>, sum: ptr<function, Light>, view_z: f32, noise: vec2<f32>, pixel: vec2<i32>) {
+/// `traced`: the share of the sun that rays found visible.
+fn add_sun(s: ptr<function, Shaded>, sum: ptr<function, Light>, view_z: f32, noise: vec2<f32>, traced: f32) {
     for (var i = 0u; i < lights.n_directional_lights; i++) {
         let light = &lights.directional_lights[i];
         let to_sun = (*light).direction_to_light.xyz;
@@ -158,10 +205,8 @@ fn add_sun(s: ptr<function, Shaded>, sum: ptr<function, Light>, view_z: f32, noi
             // Light from behind: ask for the shadow on the lit side.
             flat_normal = -flat_normal;
         }
-        var visible = 1.0;
-        @if(TRACED_SHADOWS) {
-            visible = textureLoad(traced_shadows, pixel, 0).r;
-        } @else {
+        var visible = traced;
+        @if(!TRACED_SHADOWS) {
             if !through_window((*s).position, to_sun) { continue; }
             if ((*light).flags & DIRECTIONAL_LIGHT_FLAGS_SHADOWS_ENABLED_BIT) != 0u {
                 visible = sun_shadow(i, (*s).position, flat_normal, view_z, noise);
@@ -172,11 +217,9 @@ fn add_sun(s: ptr<function, Shaded>, sum: ptr<function, Light>, view_z: f32, noi
     }
 }
 
-fn add_lamps(s: ptr<function, Shaded>, sum: ptr<function, Light>, place: vec2<f32>, view_z: f32, noise: vec2<f32>, pixel: vec2<i32>) {
-    var visible_share = 1.0;
-    @if(TRACED_SHADOWS)
-    visible_share = textureLoad(traced_shadows, pixel, 0).g;
-    if visible_share <= 0.0 { return; }
+/// `traced`: the share of all lamps together that rays found visible.
+fn add_lamps(s: ptr<function, Shaded>, sum: ptr<function, Light>, place: vec2<f32>, view_z: f32, noise: vec2<f32>, traced: f32) {
+    if traced <= 0.0 { return; }
     let ranges = unpack_clusterable_object_index_ranges(view_fragment_cluster_index(place, view_z, false));
     for (var i = ranges.first_point_light_index_offset; i < ranges.first_rect_light_index_offset; i++) {
         let id = get_clusterable_object_id(i);
@@ -198,7 +241,7 @@ fn add_lamps(s: ptr<function, Shaded>, sum: ptr<function, Light>, place: vec2<f3
         let facing = dot((*s).normal, direction);
         if facing <= 0.0 && (*s).see_through <= 0.0 && facing < -0.25 { continue; }
 
-        var visible = visible_share;
+        var visible = traced;
         @if(!TRACED_SHADOWS) {
             if ((*light).flags & POINT_LIGHT_FLAGS_SHADOWS_ENABLED_BIT) != 0u {
                 let flat_normal = select((*s).flat_normal, -(*s).flat_normal, facing <= 0.0);
@@ -223,10 +266,9 @@ fn contact_shadow(s: ptr<function, Shaded>, to_light: vec3<f32>, view_z: f32, no
 }
 
 /// What a surface reflects: traced rays if there are any, then the screen, then the baked room.
-fn reflected_light(s: ptr<function, Shaded>, ray: vec3<f32>, perceptual_roughness: f32, pixel: vec2<i32>, noise: vec2<f32>) -> vec3<f32> {
+fn reflected_light(s: ptr<function, Shaded>, ray: vec3<f32>, perceptual_roughness: f32, traced: vec4<f32>, noise: vec2<f32>) -> vec3<f32> {
     let from_room = room_reflection((*s).position, (*s).flat_normal, ray, perceptual_roughness);
     @if(TRACED_SHADOWS) {
-        let traced = textureLoad(traced_reflections, pixel, 0);
         return mix(from_room, traced.rgb, traced.a);
     } @else {
         if room.reflections_on_screen == 0u || room.history == 0.0 || perceptual_roughness > ROUGHEST_ON_SCREEN {

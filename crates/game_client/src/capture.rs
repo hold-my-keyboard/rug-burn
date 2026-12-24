@@ -13,6 +13,7 @@ use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_dis
 use bevy::render::{Render, RenderApp, RenderSystems};
 use bevy::time::TimeUpdateStrategy;
 use render_rt::prelude::*;
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 /// Frames after the last one in which a picture may still arrive from the GPU. A window that nobody
@@ -29,6 +30,11 @@ struct Progress {
     shots: Vec<(u32, String)>,
     pending: usize,
     frame_ms: Vec<f32>,
+    /// The frame in which the graphics card had the most to do, and what it did.
+    hardest: (u32, RenderTelemetry),
+    /// Milliseconds of the graphics card in all frames together, and of every pass.
+    gpu_ms: f32,
+    passes: BTreeMap<String, f32>,
 }
 
 pub struct CapturePlugin;
@@ -41,6 +47,9 @@ impl Plugin for CapturePlugin {
             shots: args.shot_list(),
             pending: 0,
             frame_ms: Vec::new(),
+            hardest: default(),
+            gpu_ms: 0.0,
+            passes: default(),
         })
         .add_systems(Last, advance);
         if args.fixed_step {
@@ -136,6 +145,15 @@ fn advance(
     }
     if frame > args.warmup {
         progress.frame_ms.push(time.delta_secs() * 1000.0);
+        if args.bench.is_some() {
+            progress.gpu_ms += telemetry.gpu_ms;
+            for (name, ms) in &telemetry.passes {
+                *progress.passes.entry(name.clone()).or_default() += ms;
+            }
+            if telemetry.gpu_ms > progress.hardest.1.gpu_ms {
+                progress.hardest = (frame, telemetry.clone());
+            }
+        }
     }
     let Some(frames) = args.frames else { return };
     if progress.pending > 0 && frame >= frames.saturating_add(LATEST) {
@@ -146,19 +164,28 @@ fn advance(
     // Leave a few frames for the last screenshot to arrive from the GPU.
     if frame >= frames && progress.pending == 0 {
         if let Some(path) = &args.bench {
-            write_report(path, &args, &progress.frame_ms, &telemetry);
+            write_report(path, &args, &progress, &telemetry);
         }
         exit.write(AppExit::Success);
     }
 }
 
-fn write_report(path: &str, args: &Args, frame_ms: &[f32], telemetry: &RenderTelemetry) {
-    let mut sorted = frame_ms.to_vec();
+fn write_report(path: &str, args: &Args, progress: &Progress, telemetry: &RenderTelemetry) {
+    let frame_ms = &progress.frame_ms;
+    let (hardest, then) = &progress.hardest;
+    let mut sorted = frame_ms.clone();
     sorted.sort_by(f32::total_cmp);
     let at = |share: f32| {
         sorted.get(((sorted.len() as f32 * share) as usize).min(sorted.len().saturating_sub(1)))
     };
-    let mean = frame_ms.iter().sum::<f32>() / frame_ms.len().max(1) as f32;
+    let count = frame_ms.len().max(1) as f32;
+    let mean = frame_ms.iter().sum::<f32>() / count;
+    let mut passes: Vec<(&String, f32)> = progress
+        .passes
+        .iter()
+        .map(|(name, ms)| (name, ms / count))
+        .collect();
+    passes.sort_by(|a, b| b.1.total_cmp(&a.1));
     let report = serde_json::json!({
         "gpu": telemetry.adapter,
         "output": args.output_size().to_array(),
@@ -177,6 +204,8 @@ fn write_report(path: &str, args: &Args, frame_ms: &[f32], telemetry: &RenderTel
         "cpu_ms": telemetry.cpu_ms,
         "gpu_ms": telemetry.gpu_ms,
         "passes": telemetry.passes,
+        "whole_run": { "gpu_ms": progress.gpu_ms / count, "passes": passes },
+        "hardest": { "frame": hardest, "gpu_ms": then.gpu_ms, "passes": then.passes },
         "draw_calls": telemetry.draw_calls,
         "instances": { "drawn": telemetry.instances, "tested": telemetry.tested_instances },
         "triangles": telemetry.triangles,

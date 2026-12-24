@@ -1,15 +1,23 @@
 //! How the scene is drawn: every field of [`RenderSettings`] that is a matter of taste or speed.
 
 use super::Rebuild;
-use crate::menus::rows::{choice, group, nearest, number, row, switch};
+use crate::menus::rows::{choice, group, nearest, number, switch};
 use crate::prefs::GraphicsPrefs;
 use crate::ui::*;
 use bevy::prelude::*;
-use bevy::ui_widgets::{Activate, ValueChange, observe};
+use bevy::ui_widgets::ValueChange;
 use bevy::window::PrimaryWindow;
 use render_rt::prelude::*;
 
 const FRAME_RATES: [u32; 9] = [0, 30, 60, 90, 120, 144, 165, 240, 360];
+/// Share of the pixels per side that are really drawn, in percent.
+const UPSCALING: [(&str, u32); 5] = [
+    ("Off", 100),
+    ("Light, 85%", 85),
+    ("Quality, 75%", 75),
+    ("Balanced, 65%", 65),
+    ("Performance, 50%", 50),
+];
 const TEXTURES: [u32; 4] = [256, 512, 1024, 2048];
 const SHADOW_MAPS: [u32; 4] = [1024, 2048, 4096, 8192];
 
@@ -74,16 +82,28 @@ pub(super) fn build(
     let mode = now.effective_rt(&capabilities);
     commands.entity(*list).with_children(|rows| {
         tier_rows(rows, &prefs, &now, &capabilities, screen);
-        rows.spawn(group("Resolution"));
-        resolution_rows(rows, &now);
+        rows.spawn(group("Performance"));
+        resolution_rows(rows, &now, screen);
         rows.spawn(group("Light"));
         light_rows(rows, &now, mode, &capabilities);
         rows.spawn(group("Lens and air"));
         rows.spawn(switch_row!(
             "Miniature lens",
-            "The macro lens of a toy photographer: sharp on your car, soft in front and behind.",
+            "The macro lens of a toy photographer, for menus and garage: soft in front and behind.",
             now,
             lens_blur
+        ));
+        rows.spawn(switch_row!(
+            "Lens while driving",
+            "The same while you drive. Off: everything near and far is sharp.",
+            now,
+            lens_blur_driving
+        ));
+        rows.spawn(switch_row!(
+            "Film grain",
+            "The fine noise of a film over the whole picture.",
+            now,
+            film_grain
         ));
         rows.spawn(switch_row!(
             "Sunbeams",
@@ -115,22 +135,21 @@ fn tier_rows(
     capabilities: &RenderCapabilities,
     screen: UVec2,
 ) {
-    let mut options: Vec<String> = QualityTier::ALL
-        .iter()
-        .map(|t| t.label().to_owned())
-        .collect();
-    let mut index = QualityTier::ALL
-        .iter()
-        .position(|t| *t == now.tier)
-        .unwrap_or(0);
-    if *now != RenderSettings::for_screen(now.tier, screen) {
-        options.push("My own mix".to_owned());
-        index = options.len() - 1;
+    let mut options = vec!["Automatic".to_owned()];
+    options.extend(QualityTier::ALL.map(|t| t.label().to_owned()));
+    let mut index = 0;
+    if prefs.render.is_some() {
+        let tier = QualityTier::ALL.iter().position(|t| *t == now.tier);
+        index = tier.map_or(0, |i| i + 1);
+        if *now != RenderSettings::for_computer(now.tier, capabilities, screen) {
+            options.push("My own mix".to_owned());
+            index = options.len() - 1;
+        }
     }
     rows.spawn(choice(
         "Quality",
         format!(
-            "Sets everything below at once. Your graphics card: {}.",
+            "Sets everything below at once. Automatic: what suits your graphics card, {}.",
             if capabilities.adapter.is_empty() {
                 "unknown"
             } else {
@@ -139,53 +158,78 @@ fn tier_rows(
         ),
         options,
         index,
-        move |ev: On<StepperChanged>, mut prefs: ResMut<GraphicsPrefs>, mut commands: Commands| {
-            if let Some(tier) = QualityTier::ALL.get(ev.index) {
-                prefs.render = Some(RenderSettings::for_screen(*tier, screen));
-                commands.trigger(Rebuild);
+        move |ev: On<StepperChanged>,
+              mut prefs: ResMut<GraphicsPrefs>,
+              mut settings: ResMut<RenderSettings>,
+              capabilities: Res<RenderCapabilities>,
+              mut commands: Commands| {
+            let fitted = |tier| RenderSettings::for_computer(tier, &capabilities, screen);
+            match ev.index.checked_sub(1).map(|i| QualityTier::ALL.get(i)) {
+                None => {
+                    // Nothing to remember: the game picks again at every start.
+                    prefs.render = None;
+                    *settings = fitted(QualityTier::detect(&capabilities));
+                    prefs.fitted = Some(settings.clone());
+                }
+                Some(Some(tier)) => prefs.render = Some(fitted(*tier)),
+                Some(None) => return,
             }
+            commands.trigger(Rebuild);
         },
     ));
-    if prefs.render.is_some() {
-        rows.spawn(row(
-            "Fit to this computer",
-            "Forgets your changes and picks what suits your graphics card and screen.",
-            (
-                button(ButtonSpec::new("Fit").small()),
-                observe(
-                    move |_: On<Activate>,
-                          mut prefs: ResMut<GraphicsPrefs>,
-                          mut settings: ResMut<RenderSettings>,
-                          capabilities: Res<RenderCapabilities>,
-                          mut commands: Commands| {
-                        prefs.render = None;
-                        let tier = QualityTier::detect(&capabilities, screen);
-                        *settings = RenderSettings::for_screen(tier, screen);
-                        prefs.fitted = Some(settings.clone());
-                        commands.trigger(Rebuild);
-                    },
-                ),
-            ),
-        ));
-    }
 }
 
-fn resolution_rows(rows: &mut ChildSpawnerCommands, now: &RenderSettings) {
-    rows.spawn(number(
-        "Render scale",
-        "How many pixels are really drawn, per side. The upscaler fills in the rest.",
-        SliderSpec::new(0.25, 1.0, now.render_scale)
-            .percent()
-            .step(0.05)
-            .width(320.0),
-        |ev: On<ValueChange<f32>>, mut prefs: ResMut<GraphicsPrefs>, now: Res<RenderSettings>| {
-            edit(&mut prefs, &now, |s| s.render_scale = ev.value);
+/// The entry for a number of lines in the list of resolutions; 0 lines are those of the screen.
+fn resolution_index(sizes: &[UVec2], lines: u32) -> usize {
+    if lines == 0 {
+        return 0;
+    }
+    let all: Vec<u32> = sizes.iter().map(|s| s.y).collect();
+    nearest(&all, lines)
+}
+
+fn resolution_rows(rows: &mut ChildSpawnerCommands, now: &RenderSettings, screen: UVec2) {
+    let sizes = RenderSettings::resolutions(screen);
+    rows.spawn(choice(
+        "Resolution",
+        "Pixels of the picture. Fewer are faster, and stretched to fill the screen.",
+        sizes.iter().map(|s| format!("{} x {}", s.x, s.y)).collect(),
+        resolution_index(&sizes, now.resolution),
+        move |ev: On<StepperChanged>,
+              mut prefs: ResMut<GraphicsPrefs>,
+              now: Res<RenderSettings>,
+              mut commands: Commands| {
+            let Some(size) = sizes.get(ev.index) else {
+                return;
+            };
+            // The first is the screen's own, whatever screen that is next time.
+            let lines = if ev.index == 0 { 0 } else { size.y };
+            edit(&mut prefs, &now, |s| s.resolution = lines);
+            commands.trigger(Rebuild);
+        },
+    ));
+    let percent = (now.render_scale * 100.0).round() as u32;
+    rows.spawn(choice(
+        "Upscaling",
+        "Draws only a share of these pixels per side and works out the rest: faster, but softer.",
+        UPSCALING.map(|(label, _)| label.to_owned()).to_vec(),
+        nearest(&UPSCALING.map(|(_, share)| share), percent),
+        |ev: On<StepperChanged>,
+         mut prefs: ResMut<GraphicsPrefs>,
+         now: Res<RenderSettings>,
+         mut commands: Commands| {
+            if let Some((_, share)) = UPSCALING.get(ev.index) {
+                edit(&mut prefs, &now, |s| {
+                    s.render_scale = *share as f32 / 100.0;
+                });
+                commands.trigger(Rebuild);
+            }
         },
     ));
     let target = now.dynamic_fps.map_or(0, |f| f.round() as u32);
     rows.spawn(choice(
         "Hold frame rate",
-        "Lowers the render scale by itself for as long as the picture gets slower than this.",
+        "Upscales by itself, but only for as long as the picture gets slower than this.",
         FRAME_RATES
             .iter()
             .map(|f| {
@@ -210,8 +254,8 @@ fn resolution_rows(rows: &mut ChildSpawnerCommands, now: &RenderSettings) {
     ));
     if now.dynamic_fps.is_some() {
         rows.spawn(number(
-            "Lowest scale",
-            "It never goes below this to hold the frame rate.",
+            "Lowest share",
+            "It never draws fewer pixels per side than this to hold the frame rate.",
             SliderSpec::new(0.25, 1.0, now.min_render_scale)
                 .percent()
                 .step(0.05)
@@ -235,8 +279,8 @@ fn light_rows(
     rows.spawn(choice(
         "Ray tracing",
         if capabilities.ray_queries {
-            "All rays: light, shadows and reflections as in a real room. Some rays: faster. \
-             Shadow maps: fastest."
+            "All rays: light, shadows and reflections as in a real room. Some rays: about twice as \
+             fast. Shadow maps: fastest."
                 .to_owned()
         } else {
             format!(
@@ -274,7 +318,7 @@ fn light_rows(
     if mode == RtMode::Hybrid {
         rows.spawn(number(
             "Ray resolution",
-            "50% traces one ray for every four pixels.",
+            "50% sends out rays from one of every four pixels.",
             SliderSpec::new(0.5, 1.0, now.rt_resolution)
                 .percent()
                 .step(0.05)

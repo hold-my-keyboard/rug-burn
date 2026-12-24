@@ -119,13 +119,33 @@ fn spot_of(in: Varying, front: bool, toy: Toy) -> Spot {
     return s;
 }
 
+/// Roughness of a surface whose normal turns within the pixel, by so much squared. The highlight on a
+/// bolt or a sharp edge is thinner than a pixel and would jump from one to the next with every movement
+/// of the camera. Kaplanyan and Tokuyoshi 2019, "Stable geometric specular antialiasing with
+/// projected-space NDF filtering".
+fn calmed(roughness: f32, turned: f32) -> f32 {
+    let r2 = roughness * roughness;
+    return sqrt(sqrt(r2 * r2 + min(0.35 * turned, 0.15)));
+}
+
 fn on_screen(clip_from_world: mat4x4<f32>, p: vec3<f32>) -> vec2<f32> {
     let clip = clip_from_world * vec4(p, 1.0);
     return clip.xy / clip.w;
 }
 
-@fragment
+/// Pile writes its own depth. The card has to be told that it only ever goes deeper, or it would work out
+/// all of the rug that lies under toys, cars and tracks.
+@if(PILE) @early_depth_test(less_equal) @fragment
 fn fragment(in: Varying, @builtin(front_facing) front: bool) -> Targets {
+    return drawn(in, front);
+}
+
+@else @fragment
+fn fragment(in: Varying, @builtin(front_facing) front: bool) -> Targets {
+    return drawn(in, front);
+}
+
+fn drawn(in: Varying, front: bool) -> Targets {
     var out: Targets;
     let toy = toy_at(slot_of(in.instance));
     let s = spot_of(in, front, toy);
@@ -150,6 +170,11 @@ fn fragment(in: Varying, @builtin(front_facing) front: bool) -> Targets {
     let clip = position_world_to_clip(world);
     out.depth = clip.z / clip.w;
 }
+    let turn_x = dpdx(p.normal);
+    let turn_y = dpdy(p.normal);
+    let turned = dot(turn_x, turn_x) + dot(turn_y, turn_y);
+    p.roughness = calmed(p.roughness, turned);
+    p.gloss = calmed(p.gloss, turned);
     // Bumps must not turn a surface away from the camera: reflections would go into it.
     let lean = dot(p.normal, s.to_eye);
     if lean < 0.02 {

@@ -5,6 +5,7 @@
 
 pub mod camera;
 pub mod capabilities;
+pub mod cards;
 mod culling;
 pub mod denoise;
 pub mod hybrid;
@@ -27,6 +28,7 @@ compile_error!("DLSS is not wired up yet, see its section in docs/RENDERING.md")
 pub mod prelude {
     pub use crate::camera::{GameCamera, LensFocus, LightingMode};
     pub use crate::capabilities::RenderCapabilities;
+    pub use crate::cards::GraphicsCards;
     pub use crate::denoise::KeepReadable;
     pub use crate::lens::{KeepSharp, ScreenFx};
     pub use crate::lod::{LodLevel, LodStats, lod_meshes};
@@ -44,16 +46,18 @@ pub mod prelude {
     };
     pub use crate::telemetry::RenderTelemetry;
     pub use crate::volumetrics::DustVolume;
-    pub use crate::{RoomRenderPlugin, render_plugin};
+    pub use crate::{RoomRenderPlugin, render_plugin, use_shaders};
     pub use room_solari::prelude::{RaytracingMaterial3d, RaytracingMesh3d, SkyPortal};
 }
 
+use bevy::asset::io::embedded::EmbeddedAssetRegistry;
 use bevy::prelude::*;
 use bevy::render::RenderPlugin;
 use bevy::render::diagnostic::RenderDiagnosticsPlugin;
 use bevy::render::settings::{Backends, PowerPreference, RenderCreation, WgpuSettings};
 use room_solari::pathtracer::PathtracingPlugin;
 use room_solari::prelude::SolariPlugins;
+use std::path::Path;
 
 /// Bevy's renderer, set up for Vulkan. `gpu` is part of the name of the graphics card to use.
 /// `wait_for_shaders` compiles shaders before they are needed instead of popping in later.
@@ -67,6 +71,31 @@ pub fn render_plugin(gpu: Option<String>, wait_for_shaders: bool) -> RenderPlugi
         })),
         synchronous_pipeline_compilation: wait_for_shaders,
         ..default()
+    }
+}
+
+/// Puts the shader files in `root` in place of the ones that were compiled in, to try a change without
+/// building anything. The folder looks like `crates/render_rt/src`; what is missing in it stays as it
+/// is. Call it after adding [`RoomRenderPlugin`].
+pub fn use_shaders(app: &App, root: &Path) {
+    let registry = app.world().resource::<EmbeddedAssetRegistry>();
+    let server = app.world().resource::<AssetServer>();
+    let mut folders = vec![root.to_path_buf()];
+    while let Some(folder) = folders.pop() {
+        for file in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+            let path = file.path();
+            if path.is_dir() {
+                folders.push(path);
+            } else if path.extension().is_some_and(|e| e == "wesl")
+                && let Ok(text) = std::fs::read(&path)
+                && let Ok(place) = path.strip_prefix(root)
+            {
+                let name = Path::new("render_rt").join(place);
+                registry.insert_asset(path, &name, text);
+                // The compiled-in version may be on its way already.
+                server.reload(format!("embedded://{}", name.display()));
+            }
+        }
     }
 }
 

@@ -18,8 +18,9 @@ const STEPS: u32 = 28u;
 const LOOKS: u32 = 4u;
 /// Things cast no shadow on the air this close to themselves: hides the texels of the sun map.
 const SHADOW_BIAS: f32 = 0.4;
-/// How strongly the pattern of the dust shows, big and fine shapes.
-const SWIRL: vec2<f32> = vec2<f32>(0.40, 0.35);
+/// How strongly the pattern of the dust shows, big and fine shapes. More of it looks like fog that
+/// drifts through the room.
+const SWIRL: vec2<f32> = vec2<f32>(0.18, 0.10);
 
 /// Dust at a point, 1 on average in the middle of the room.
 fn density(p: vec3<f32>) -> f32 {

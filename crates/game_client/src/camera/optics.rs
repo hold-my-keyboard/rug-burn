@@ -99,12 +99,18 @@ impl Optics {
         self.boost
     }
 
-    pub fn focus(&self) -> LensFocus {
+    /// `soft` is what the player has set: with it the room behind the car gets blurred, as in the photograph
+    /// of a miniature, without it everything is sharp.
+    pub fn focus(&self, soft: bool) -> LensFocus {
         let mix = |driving: f32, aiming: f32| driving + (aiming - driving) * self.aiming;
         LensFocus {
             distance: (self.near + self.far) / 2.0,
             range: (self.far - self.near) / 2.0,
-            strength: mix(BLUR_DRIVING, BLUR_AIMING),
+            strength: if soft {
+                mix(BLUR_DRIVING, BLUR_AIMING)
+            } else {
+                0.0
+            },
             tilt: mix(TILT_DRIVING, TILT_AIMING),
         }
     }
@@ -144,7 +150,7 @@ mod tests {
         let mut lens = Optics::default();
         lens.update(Some(&subject(24.0, false)), &DRIVING, true, 0.0);
         let sharp = |lens: &Optics, at: f32| {
-            let focus = lens.focus();
+            let focus = lens.focus(true);
             (at - focus.distance).abs() <= focus.range + 1e-3
         };
         for part in [10.0, 13.0, 16.0, 40.0] {
@@ -159,7 +165,15 @@ mod tests {
             lens.update(Some(&subject(24.0, false)), &aiming, false, 1.0 / 60.0);
         }
         assert!(sharp(&lens, 118.0) && sharp(&lens, 13.0));
-        assert!(lens.focus().strength < 0.2);
+        assert!(lens.focus(true).strength < 0.2);
+    }
+
+    #[test]
+    fn nothing_is_blurred_unless_the_player_wants_it() {
+        let mut lens = Optics::default();
+        lens.update(Some(&subject(24.0, false)), &DRIVING, true, 0.0);
+        assert!(lens.focus(true).strength > 0.5);
+        assert_eq!(lens.focus(false).strength, 0.0);
     }
 
     #[test]

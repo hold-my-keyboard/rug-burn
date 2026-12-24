@@ -474,6 +474,7 @@ fn freer_side(world: Surroundings, rig: &CameraRig) -> f32 {
 pub(super) fn place(
     view: Res<View>,
     prefs: Res<ControlPrefs>,
+    picture: Res<RenderSettings>,
     rig: Res<CameraRig>,
     machinery: Res<Machinery>,
     mut camera: Query<
@@ -513,7 +514,7 @@ pub(super) fn place(
     {
         lens.fov = fov;
     }
-    *focus = machinery.optics.focus();
+    *focus = machinery.optics.focus(picture.lens_blur_driving);
 }
 
 #[cfg(test)]

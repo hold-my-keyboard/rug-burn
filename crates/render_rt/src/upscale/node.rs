@@ -125,8 +125,8 @@ pub(super) fn upscale(
         span.end(encoder);
     };
     pass("prepare", prepare, &prepare_group, frame.internal);
-    pass("accumulate", accumulate, &accumulate_group, frame.output);
-    pass("sharpen", sharpen, &sharpen_group, frame.output);
+    pass("accumulate", accumulate, &accumulate_group, frame.picture);
+    pass("sharpen", sharpen, &sharpen_group, frame.screen);
     total.end(encoder);
 
     history.finish_frame(frame.internal, frame.jitter);

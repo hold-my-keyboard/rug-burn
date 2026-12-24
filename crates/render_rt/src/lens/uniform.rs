@@ -103,6 +103,7 @@ pub(crate) struct ExtractedLens {
     pub bloom: bool,
     pub motion_blur: bool,
     motes: bool,
+    grain: bool,
 }
 
 impl ExtractedLens {
@@ -167,7 +168,7 @@ impl ExtractedLens {
                 look::VIGNETTE,
             ),
             look: Vec4::new(
-                look::GRAIN,
+                if self.grain { look::GRAIN } else { 0.0 },
                 look::SATURATION,
                 look::CONTRAST,
                 look::SPLIT_TONE,
@@ -226,6 +227,7 @@ pub(crate) fn extract_lens(
             bloom: settings.bloom,
             motion_blur: settings.motion_blur,
             motes: settings.volumetrics,
+            grain: settings.film_grain,
         });
     }
 }

@@ -59,7 +59,7 @@ pub(super) fn prepare_views(
     for (entity, camera, view, upscaler, mut jitter, mut mip_bias, mut usages, history, previous) in
         &mut views
     {
-        let Some(output) = camera.physical_viewport_size else {
+        let Some(screen) = camera.physical_viewport_size else {
             continue;
         };
         if view.viewport.xy() != UVec2::ZERO {
@@ -70,7 +70,8 @@ pub(super) fn prepare_views(
 
         let scale = upscaler.scale.clamp(0.25, 1.0);
         let max_scale = upscaler.max_scale.clamp(scale, 1.0);
-        let internal = jitter::internal_size(output, scale);
+        let picture = upscaler.picture_size(screen);
+        let internal = jitter::internal_size(picture, scale);
         jitter.offset = jitter::offset(frame.0, scale);
         mip_bias.0 = jitter::mip_bias(scale);
         if upscaler.reset
@@ -87,8 +88,9 @@ pub(super) fn prepare_views(
             MainPassResolutionOverride(internal),
             UpscaleView {
                 internal,
-                output,
-                capacity: jitter::internal_size(output, max_scale),
+                picture,
+                screen,
+                capacity: jitter::internal_size(picture, max_scale),
                 jitter: jitter.offset,
                 depth_near: near,
                 sharpness: upscaler.sharpness.clamp(0.0, 1.0),
@@ -147,13 +149,13 @@ pub(super) fn prepare_textures(
 ) {
     for (entity, frame, view, history) in &views {
         let usable =
-            history.is_some_and(|h| h.output == frame.output && h.capacity == frame.capacity);
+            history.is_some_and(|h| h.picture == frame.picture && h.capacity == frame.capacity);
         if !usable {
             commands.entity(entity).insert(UpscaleHistory::new(
-                frame.output,
+                frame.picture,
                 frame.capacity,
-                pair(&device, "upscale_history", frame.output, COLOR_FORMAT),
-                pair(&device, "upscale_lock", frame.output, AUX_FORMAT),
+                pair(&device, "upscale_history", frame.picture, COLOR_FORMAT),
+                pair(&device, "upscale_lock", frame.picture, AUX_FORMAT),
                 pair(&device, "upscale_surface", frame.capacity, GEOMETRY_FORMAT),
             ));
         }

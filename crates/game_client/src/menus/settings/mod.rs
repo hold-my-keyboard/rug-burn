@@ -28,7 +28,7 @@ pub struct Open;
 const WIDTH: f32 = 1120.0;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Page {
+pub(super) enum Page {
     #[default]
     Driving,
     Picture,
@@ -47,6 +47,12 @@ impl Page {
         Self::Controls,
         Self::Player,
     ];
+
+    /// The page with that label, in capitals or not.
+    pub(super) fn named(name: &str) -> Option<Self> {
+        let mut all = Self::ALL.into_iter();
+        all.find(|page| page.label().eq_ignore_ascii_case(name))
+    }
 
     fn label(self) -> &'static str {
         match self {
@@ -79,7 +85,7 @@ impl Page {
 
 /// The page that was open last.
 #[derive(Resource, Clone, Copy, Debug, Default)]
-struct OpenPage(Page);
+pub(super) struct OpenPage(pub(super) Page);
 
 #[derive(Component)]
 struct Panel;

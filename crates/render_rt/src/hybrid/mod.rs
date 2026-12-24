@@ -20,7 +20,8 @@ use bevy::prelude::*;
 use bevy::render::diagnostic::RecordDiagnostics;
 use bevy::render::render_asset::RenderAssets;
 use bevy::render::render_resource::binding_types::{
-    texture_2d, texture_2d_array, texture_depth_2d, texture_storage_2d, uniform_buffer,
+    storage_buffer, storage_buffer_read_only, texture_2d, texture_2d_array, texture_depth_2d,
+    texture_storage_2d, uniform_buffer,
 };
 use bevy::render::render_resource::*;
 use bevy::render::renderer::{RenderContext, ViewQuery};
@@ -45,6 +46,7 @@ fn start(
 ) {
     let Some(scene) = scene else { return };
     let compute = ShaderStages::COMPUTE;
+    let read = || texture_2d(TextureSampleType::Float { filterable: false });
     let write = || texture_storage_2d(LIGHT_FORMAT, StorageTextureAccess::WriteOnly);
     let layout = BindGroupLayoutDescriptor::new(
         "hybrid_trace_layout",
@@ -59,6 +61,10 @@ fn start(
                 write(),
                 write(),
                 write(),
+                read(),
+                read(),
+                storage_buffer::<u32>(false),
+                storage_buffer_read_only::<u32>(false),
             ),
         ),
     );
@@ -118,6 +124,7 @@ fn trace(
         Some(room_uniform),
         Some(depth),
         Some(gbuffer),
+        Some(motion),
         Some(noise),
         Some([mirror, shadow]),
     ) = (
@@ -127,6 +134,7 @@ fn trace(
         room_view.uniform.binding(),
         prepass.depth_only_view(),
         prepass.deferred_view(),
+        prepass.motion_vectors_view(),
         images.get(&noise.texture),
         light.traced_targets(),
     )
@@ -134,6 +142,7 @@ fn trace(
         return;
     };
     let [guide, near] = light.trace_targets();
+    let [fresh, fresh_before] = light.fresh();
     let group = ctx.render_device().create_bind_group(
         "hybrid_trace",
         &cache.get_bind_group_layout(&pipeline.layout),
@@ -146,6 +155,10 @@ fn trace(
             near,
             mirror,
             shadow,
+            motion,
+            light.guide_before(),
+            fresh.as_entire_buffer_binding(),
+            fresh_before.as_entire_buffer_binding(),
         )),
     );
     let textures = room_textures(baked.as_deref(), &images, &fallback, &room);
@@ -160,6 +173,7 @@ fn trace(
             &room.smooth,
         )),
     );
+    ctx.command_encoder().clear_buffer(fresh, 0, None);
     let count = groups(room_view.internal, 16);
     let diagnostics = ctx.diagnostic_recorder();
     let diagnostics = diagnostics.as_deref();

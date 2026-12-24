@@ -6,7 +6,7 @@ Files: `render_rt/src/surfaces.rs`, `render_rt/src/materials`, `asset_gen/src/lo
 
 * `Surfaces::get(surface)` gives a `SurfaceHandle` with two materials: `toy`, our own bindless `ToyMaterial`
   for the camera, and `twin`, a plain `StandardMaterial` for ray hits. `visual()` puts both on the entity.
-* `ToyMaterial` is one block of numbers plus five textures. `recipe/kinds.rs` holds one row per `SurfaceKind`,
+* `ToyMaterial` is one block of numbers plus six textures. `recipe/kinds.rs` holds one row per `SurfaceKind`,
   `recipe.rs` says what the numbers mean, `recipe/paint.rs` turns paint jobs into them. Colour, roughness, metal,
   class and emission come from `asset_gen::look`, which the twin uses too. A test compares the fields of the
   block with the struct in `bindings.wesl`.
@@ -43,7 +43,15 @@ Files: `render_rt/src/surfaces.rs`, `render_rt/src/materials`, `asset_gen/src/lo
   dark years of a tree are redder as well.
 * Direction of lines: the grain of wood and brush strokes run along V, brushed metal along U.
 * The rug mesh is the ground that things stand on. The vertex shader lifts it to the tips, the pixel shader walks
-  down and writes depth and motion. Rays and physics keep using the ground.
+  down and writes depth and motion. Rays and physics keep using the ground. The walk takes 8 to 18 even steps and
+  then finds the yarn between the last two of them along straight lines, which is as exact as 30 steps. A shader that
+  writes depth is not told by the graphics card which pixels are hidden; `@early_depth_test(less_equal)` in `toy.wesl`
+  says that it only goes deeper, so the rug under toys and tracks costs nothing.
+* **Smooth noise comes in two ways.** It was half the price of the G-buffer at 7680x2160: 5 of 10 ms on an RTX 3090 Ti,
+  because in a full room a pixel is drawn several times. What changes slowly (where dust lies, years of a tree, worn
+  carpet) is looked up in a cube that is worked out once at start (`noise.rs`, `noise_at`). Grains and fibres are worked
+  out in the shader (`noise3`): their cells are as small as a pixel, every pixel would read another corner of the cube, and
+  that took 3 ms longer than to work them out.
 * Shaders know the box of a mesh (`Spot::inside`). `MeshData::mesh` hands it over in `Mesh::final_aabb`; a mesh
   made in another way has an empty box, and seams, lamps and puddles then look wrong.
 * Marbles and soda are opaque: refraction and absorption are worked out in the shader and handed over as colour,

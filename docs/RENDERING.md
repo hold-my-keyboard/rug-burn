@@ -7,41 +7,56 @@ upscaling, lens, volumetrics, materials and quality tiers are ours (`crates/rend
 
 `RtMode` says how light is computed, `QualityTier` picks a full set of `RenderSettings`.
 
-| Tier | Aimed at | Output | Goal | Mode |
-| :-- | :-- | :-- | :-- | :-- |
-| Raster | no ray tracing | any | runs everywhere | `Off`: baked room light, shadow maps, occlusion and reflections from the screen |
-| Baseline | RTX 2080 Ti | 1920x1080 | 60+ fps | `Hybrid`: baked room light, ray-traced shadows, reflections and near light at half resolution |
-| Recommended | RTX 3090 / 3090 Ti | 2560x1440 to 3840x2160 | 60 to 120 fps | `Full`: Solari for all light |
-| Extreme | RTX 4090 | 7680x2160 | 30+ fps native, 45 to 60 upscaled | `Full` with dynamic resolution |
+| Tier | Aimed at | Textures, models, particles | Mode, if the card can do it in time |
+| :-- | :-- | :-- | :-- |
+| Raster | no ray tracing | least | `Off`: baked room light, shadow maps, occlusion and reflections from the screen |
+| Baseline | RTX 2080 Ti | few | `Hybrid`: baked room light, ray-traced shadows, reflections and near light at half resolution |
+| Recommended | RTX 3090 / 3090 Ti | many | `Full`: Solari for all light |
+| Extreme | RTX 4090 | most | `Full` |
+
+**Every tier draws every pixel of the screen.** What is given up for speed is light, then lines of the picture, and
+upscaling only if the player switches it on. `RenderSettings::for_computer(tier, capabilities, screen)` is a tier as this
+computer can show it: all rays if a picture then takes at most 18 ms, otherwise some of them. It goes by the speed of the
+card (`cards::speed_of`) and what a million pixels cost in each mode (`RtMode::cost`). Only a card that would show fewer than
+30 pictures a second even so starts with a lower `resolution`. One that has something built in for rays never goes down to
+`Off`: shadow maps and what stands in for reflections take it longer than the rays of `Hybrid`. `QualityTier::detect`
+guesses the tier from the card. The RTX 4090 at 7680x2160 so gets `Extreme` with `Hybrid`, at 2560x1440 with `Full`.
 
 `RtMode::Reference` is Solari's path tracer. Use it to find out what a scene should look like, then
 compare the real-time modes against it.
 
 If the graphics card lacks ray queries, everything falls back to `Raster` and says so once in the log.
 
-`RenderSettings::for_screen(tier, size)` is the preset of a tier for a screen; `QualityTier::detect` guesses the
-tier on the first start. Settings can change at any time: every mode sets up what it needs and removes it again.
-`dynamic_fps` moves the internal resolution between `min_render_scale` and `render_scale` to hold a frame rate: 60
-pictures a second, 90 in `Recommended` up to 2560x1440. On larger screens it may go down to half of the lines. In small
-windows the modes with rays stop at 720 real lines (`RenderSettings::least_scale`), and `Full` sends two shadow rays from
-every pixel instead of one (`light_samples_on`): a car is only some dozen pixels wide there, and with fewer rays the
-denoiser paints coloured blocks. Who wants it faster still lowers `render_scale` itself.
+Settings can change at any time: every mode sets up what it needs and removes it again. Three of them are about pixels:
 
-GPU time to aim for, in milliseconds, in the full bedroom with 12 vehicles:
+* `resolution`: lines of the finished picture, 0 for those of the screen. A smaller picture is stretched over the screen
+  by the last pass of the upscaler; lens, menus and instruments keep the screen's resolution.
+* `render_scale`: share of the picture's pixels per side that are really drawn. Below 1 the upscaler works out the rest.
+* `dynamic_fps`: moves the render scale between `min_render_scale` and `render_scale` by itself to hold a frame rate. Off
+  unless the player wants it. In small pictures the modes with rays stop at 720 real lines (`least_scale`), and `Full`
+  sends two shadow rays from every pixel instead of one (`light_samples_on`): a car is only some dozen pixels wide there,
+  and with fewer rays the denoiser paints coloured blocks.
 
-| Pass | 3090 Ti, 4K output, 0.5 scale | 4090, 7680x2160 output, 0.5 scale |
-| :-- | --: | --: |
-| G-buffer and depth | 1.8 | 1.6 |
-| Acceleration structures | 0.4 | 0.3 |
-| Lighting | 6.9 | 6.0 |
-| Denoise and composite | 2.3 | 2.2 |
-| Volumetrics, transparent things, particles | 0.7 | 0.6 |
-| Upscale | 0.9 | 1.1 |
-| Lens, bloom, grading, UI | 1.2 | 1.4 |
-| **Sum** | **14.2** | **13.2** |
+**Which card draws**: the fastest one (`cards::GraphicsCards`), unless the player picks another in Settings, Screen, or `--gpu`
+names one. Left to itself the driver gives out the card in the first slot. With more than one in the computer, a card that
+other programs keep full or working comes last (`cards::busy`): a training run on the fast card would leave the game neither
+time nor room.
 
-About one millisecond more goes by between the passes. Baseline cannot be measured on a 2080 Ti here. Treat 7 ms on the
-3090 Ti at 1080p as its limit.
+Where the time goes, in milliseconds of an RTX 3090 Ti, on average over a match with 12 vehicles in the full bedroom. Every
+pixel is drawn:
+
+| Pass | `Hybrid`, 3840x2160 | `Hybrid`, 7680x2160 | `Full`, 2560x1440 |
+| :-- | --: | --: | --: |
+| G-buffer and depth | 4.4 | 8.3 | 2.2 |
+| Acceleration structures | 0.3 | 0.3 | 0.3 |
+| Rays and lighting | 5.4 | 9.4 | 9.1 |
+| Taking the noise out | 1.5 | 3.2 | 4.2 |
+| Volumetrics, transparent things, particles | 1.5 | 2.8 | 1.1 |
+| Upscaler, here only for smooth edges | 1.8 | 3.4 | 0.8 |
+| Lens, bloom, grading | 0.6 | 1.3 | 0.3 |
+| **From the first to the last command** | **16.5** | **30.2** | **18.8** |
+
+Baseline cannot be measured on a 2080 Ti here. Treat 7 ms on the 3090 Ti at 1080p as its limit; it takes 5.2.
 
 ## Raster and hybrid mode
 
@@ -59,7 +74,9 @@ Both light the same G-buffer with one pass of ours, `raster/room_lighting.wesl`,
   things on the screen, contact shadows, and reflections from the last picture. The renderer sets
   `shadow_maps_enabled` of every light by itself; do not touch it. The sun has its maps only while its beam from the
   window can be in the picture, and at most two of the lamps are point lights, which need six pictures each.
-* **Hybrid** shoots four rays from every fourth pixel (`rt_resolution`): sun, one lamp, near light, reflection.
+* **Hybrid** shoots four rays from every fourth pixel (`rt_resolution`): sun, one lamp, near light, reflection. From 8
+  million pixels on the blocks of four take turns with the last two, which cost the most. The floor that a car has just left
+  gets a few more for some frames, because there is no older picture of it to average with.
 
 Sun and sky come in through `SkyPortal`s only, as in the other modes.
 
@@ -70,11 +87,12 @@ A pass that changes the G-buffer (decals) has to run before `RoomLightingSystems
 
 ## One frame in `Full` mode
 
-"Internal" is the resolution everything before the upscaler runs at: `render_scale` x output, set through
+"Internal" is the resolution everything before the upscaler runs at: `render_scale` x the finished picture, set through
 Bevy's `MainPassResolutionOverride`. Passes draw into the top left corner of full-size textures.
 
 1. **G-buffer** (internal, jittered): Bevy's deferred prepass with depth, normals, motion vectors. Our
-   materials write it from `render_rt::materials`.
+   materials write it from `render_rt::materials`. In a full room every pixel is drawn several times, so anything
+   added to a surface shader costs that often.
 2. **Acceleration structures**: one BLAS per mesh, one TLAS per frame.
 3. **Lighting** (`room_solari`): direct light, bounces, reflections, world cache. Writes two separate
    textures instead of a finished picture (below).
@@ -199,39 +217,40 @@ The memory number counts the blocks reserved for our textures, buffers and accel
 says 50 to 54 MB more, the same at every resolution (1,138 against 1,088 at 1080p, 1,650 against 1,600 at 1440p in the
 renderer's lab): that is the driver's own part.
 
-Measured on December 22nd in a match in the furnished bedroom with 12 cars, 720 frames each, on an RTX 3090 Ti and 12
-threads of a Ryzen 9 9950X3D:
+Measured on December 23rd in a match in the furnished bedroom with 12 cars, 720 frames each (540 count), on an RTX 3090 Ti
+and 12 threads of a Ryzen 9 9950X3D, driver 620.85.02. Every pixel is drawn. No two matches are the same; the first and the
+last row are the middle one of three runs:
 
-| Tier | Output | Drawn at the end | Pictures a second | Half of all frames below | 99 % below | GPU | Memory |
-| :-- | --: | --: | --: | --: | --: | --: | --: |
-| Raster | 1920x1080 | 1920x1080 | 136 | 7.6 ms | 9.1 ms | 6.0 ms | 3.9 GB |
-| Baseline | 1920x1080 | 1920x1080 | 162 | 6.2 ms | 6.8 ms | 5.5 ms | 3.7 GB |
-| Recommended | 1920x1080 | 1500x844 | 112 | 8.8 ms | 10.5 ms | 9.1 ms | 4.1 GB |
-| Recommended | 2560x1440 | 1716x964 | 88 | 11.4 ms | 12.8 ms | 11.1 ms | 4.4 GB |
-| Recommended | 3840x2160 | 1920x1080 | 66 | 14.7 ms | 31.4 ms | 12.2 ms | 5.4 GB |
-| Extreme | 7680x2160 | 3840x1080 | 37 | 26.4 ms | 42.4 ms | 25.6 ms | 6.9 GB |
+| Tier | Mode | Screen | Pictures a second | Half of all frames below | 99 % below | GPU | Memory |
+| :-- | :-- | --: | --: | --: | --: | --: | --: |
+| Raster | `Off` | 1920x1080 | 124 | 7.7 ms | 13.2 ms | 7.6 ms | 3.8 GB |
+| Baseline | `Hybrid` | 1920x1080 | 186 | 5.5 ms | 5.7 ms | 5.2 ms | 3.3 GB |
+| Recommended | `Full` | 1920x1080 | 80 | 12.2 ms | 18.8 ms | 12.3 ms | 3.8 GB |
+| Recommended | `Full` | 2560x1440 | 53 | 18.7 ms | 21.1 ms | 18.8 ms | 4.3 GB |
+| Recommended | `Hybrid` | 3840x2160 | 60 | 16.3 ms | 23.0 ms | 16.5 ms | 4.5 GB |
+| Extreme | `Hybrid` | 7680x2160 | 32 | 30.3 ms | 60.0 ms | 31.0 ms | 5.8 GB |
 
-Measured on the same day with the same command (`--scene match --frames 720`) on an RTX 4090 (Ryzen 9 9950X3D, driver 620.85.02):
+`--tier` takes a tier as it is, `--rt hybrid` changes its mode; only a start without either fits the settings to the computer.
 
-| Tier | Output | Drawn at the end | Pictures a second | Half of all frames below | 99 % below | GPU | Memory |
-| :-- | --: | --: | --: | --: | --: | --: | --: |
-| Raster | 1920x1080 | 1920x1080 | 180 | 5.4 ms | 7.4 ms | 5.6 ms | 3.8 GB |
-| Baseline | 1920x1080 | 1920x1080 | 244 | 4.1 ms | 4.6 ms | 4.1 ms | 3.5 GB |
-| Recommended | 1920x1080 | 1920x1080 | 137 | 7.3 ms | 7.8 ms | 7.2 ms | 4.3 GB |
-| Recommended | 2560x1440 | 2360x1328 | 96 | 10.4 ms | 10.9 ms | 10.4 ms | 4.8 GB |
-| Recommended | 3840x2160 | 2760x1552 | 74 | 13.6 ms | 16.6 ms | 12.3 ms | 5.5 GB |
-| Extreme | 7680x2160 | 3840x1080 | 67 | 14.6 ms | 18.9 ms | 13.2 ms | 7.0 GB |
+A picture takes the 3090 Ti 1.6 ms plus 1.8 ms for every million pixels in `Hybrid`, and 4.0 ms plus 4.0 ms in `Full`. With
+upscaling at 7680x2160 (`Hybrid`, a match with six cars): 20.8 ms at a render scale of 0.75 and 12.4 ms at 0.5, where every
+pixel takes 31 to 32 ms.
 
-In `Full` a picture takes the 3090 Ti 4 to 9 ms, more for a larger screen, plus 4 ms for every million pixels really drawn
-(lighting 2.3, denoiser 1, G-buffer 0.6). At matched internal resolution (`Extreme`, 3840x1080 drawn for 7680x2160 output),
-the RTX 4090 runs about 1.8x faster in FPS (1.94x lower GPU time) and keeps 99 % of frames under 18.9 ms. In `Recommended`,
-dynamic resolution automatically spends the 4090's headroom on higher internal resolution (native 1080p, 2360x1328 at 1440p,
-and 2760x1552 at 4K).
+**The RTX 4090 has not been measured since every pixel is drawn.** On December 22nd it needed 13.2 ms for what took the 3090 Ti
+25.6 (`Full`, 3840x1080 drawn for 7680x2160): 1.94 times as fast, with 1.8 times the pictures a second. That makes about 16 ms
+for every pixel of 7680x2160 in `Hybrid`.
 
-* **4K went from 58 to 66 pictures a second** when its lowest scale went from 0.55 to 0.5, which is 1080 real lines.
-* **One picture in a hundred takes far longer than the others** in 4K (31 ms) and at 7680x2160 (42 ms). Nobody has looked
-  into it yet.
-* Raster is slower than hybrid on a card with ray tracing: 6.0 against 5.5 ms of the card's time.
+* **From 37 to 31 ms at 7680x2160** in `Hybrid` without giving up anything one can see: lamps sorted by tiles (3 ms), the
+  smooth part of the noise on surfaces looked up instead of worked out, fewer steps through the pile of the rug, no work on rug
+  that is hidden, and no pictures of the full size that are written only to be read once.
+* **Slow half seconds at 7680x2160** on the 3090 Ti, up to twice the time for a picture, are not the game's: they come with a
+  camera that stands still, too. Only passes that mostly move memory get slower, the card draws less power while its clock stays
+  where it is, and nobody else uses it. All this points to its memory throttling after a while under full load.
+* Raster is slower than hybrid on a card with ray tracing: 7.6 against 5.2 ms of the card's time at 1920x1080, 39 against 31 at
+  7680x2160.
+* The report of `tools/game bench` has the passes three times: at the end of the run, on average over all of it
+  (`whole_run`), and in the moment in which the card had the most to do (`hardest`). For anything that depends on how much the
+  picture moves, only a run in real time and `whole_run` tell the truth.
 
 ## DLSS
 

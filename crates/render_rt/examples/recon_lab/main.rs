@@ -14,7 +14,6 @@ mod scene;
 
 use argh::FromArgs;
 use bevy::app::ScheduleRunnerPlugin;
-use bevy::asset::io::embedded::EmbeddedAssetRegistry;
 use bevy::prelude::*;
 use bevy::window::ExitCondition;
 use bevy::winit::WinitPlugin;
@@ -61,7 +60,7 @@ pub struct Args {
     /// print GPU times when done
     #[argh(switch)]
     pub bench: bool,
-    /// folder with `denoise` and `upscale`, to try other shaders than those of the build
+    /// folder like `crates/render_rt/src`, to try other shaders than those of the build
     #[argh(option)]
     pub shaders: Option<String>,
 }
@@ -70,26 +69,6 @@ fn parse_size(text: &str) -> Result<UVec2, String> {
     let (w, h) = text.split_once('x').ok_or("write the size as 1920x1080")?;
     let number = |s: &str| s.parse::<u32>().map_err(|e| format!("{s}: {e}"));
     Ok(UVec2::new(number(w)?, number(h)?))
-}
-
-/// Puts the shader files in `root` in place of the ones that were compiled in.
-fn use_shaders(app: &App, root: &Path) {
-    let registry = app.world().resource::<EmbeddedAssetRegistry>();
-    let server = app.world().resource::<AssetServer>();
-    for folder in ["denoise", "upscale"] {
-        let source = root.join(folder);
-        for file in std::fs::read_dir(source).into_iter().flatten().flatten() {
-            let path = file.path();
-            if path.extension().is_some_and(|e| e == "wesl")
-                && let Ok(text) = std::fs::read(&path)
-            {
-                let name = Path::new("render_rt").join(folder).join(file.file_name());
-                registry.insert_asset(path, &name, text);
-                // The compiled-in version may be on its way already.
-                server.reload(format!("embedded://{}", name.display()));
-            }
-        }
-    }
 }
 
 fn main() {

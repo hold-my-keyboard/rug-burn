@@ -42,7 +42,8 @@ struct Room {
     places: array<vec4<f32>, MAX_PROBES>,
     windows: array<Window, MAX_WINDOWS>,
     window_count: u32,
-    /// Hybrid mode: how many pixels of every block of four send out rays.
+    /// Hybrid mode: how many pixels of every block of four send out rays. 0: one, and the blocks take
+    /// turns with those rays that cost the most.
     rays: u32,
 }
 

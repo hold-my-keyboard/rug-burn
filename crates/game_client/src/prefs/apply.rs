@@ -135,29 +135,37 @@ fn follow_render(
     }
 }
 
+/// The graphics card to ask the driver for: the one from the command line, the one the player picked if
+/// it is still there, or the fastest.
+pub fn card(args: &Args, prefs: &GraphicsPrefs, cards: &GraphicsCards) -> Option<String> {
+    let picked = || prefs.card.clone().filter(|card| cards.0.contains(card));
+    let fastest = || cards.best().map(str::to_owned);
+    args.gpu.clone().or_else(picked).or_else(fastest)
+}
+
 /// What the renderer starts with: what the player saved, or a tier, with the command line's changes
 /// on top.
 pub fn first_settings(args: &Args, prefs: &GraphicsPrefs) -> RenderSettings {
-    let screen = WindowPlan::new(prefs, args).size;
     let settings = match (args.tier, &prefs.render) {
-        (Some(tier), _) => RenderSettings::for_screen(tier, screen),
+        (Some(tier), _) => RenderSettings::preset(tier),
         (None, Some(saved)) => saved.clone(),
-        (None, None) => RenderSettings::for_screen(QualityTier::Recommended, screen),
+        (None, None) => RenderSettings::preset(QualityTier::Recommended),
     };
     with_overrides(settings, args)
 }
 
 fn with_overrides(mut settings: RenderSettings, args: &Args) -> RenderSettings {
     settings.rt = args.rt.unwrap_or(settings.rt);
+    settings.resolution = args.lines.unwrap_or(settings.resolution);
     if let Some(scale) = args.scale {
-        settings.render_scale = scale.clamp(0.25, 1.0);
+        settings.render_scale = scale;
         settings.dynamic_fps = None;
     }
-    settings
+    settings.sanitized()
 }
 
-/// Nothing was ever changed in the settings: takes the tier that suits the graphics card and the
-/// screen. Before anything else, because the textures are made in the size of the tier.
+/// Nothing was ever changed in the settings: takes what suits the graphics card and the screen. Before
+/// anything else, because the textures are made in the size of the tier.
 fn fit_to_computer(
     prefs: Res<GraphicsPrefs>,
     args: Res<Args>,
@@ -179,15 +187,17 @@ fn fit_to_computer(
             .map(|m| UVec2::new(m.physical_width, m.physical_height))
             .fold(window.physical_size(), UVec2::max)
     };
-    let tier = QualityTier::detect(&capabilities, size);
+    let tier = QualityTier::detect(&capabilities);
+    let fitted = RenderSettings::for_computer(tier, &capabilities, size);
     info!(
-        "{} at {} x {}: {} settings",
+        "{} at {} x {}: {} settings, {}",
         capabilities.adapter,
         size.x,
         size.y,
-        tier.label()
+        tier.label(),
+        fitted.rt.label()
     );
-    *settings = with_overrides(RenderSettings::for_screen(tier, size), &args);
+    *settings = with_overrides(fitted, &args);
 }
 
 /// Remembers what the picture is like before anything can lower it.
@@ -199,4 +209,47 @@ pub(super) fn plugin(app: &mut App) {
     app.add_systems(PreStartup, (fit_to_computer, note_the_start).chain());
     app.add_systems(PreUpdate, (follow_render, follow_window))
         .add_systems(Last, limit_frames);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(line: &[&str]) -> Args {
+        <Args as argh::FromArgs>::from_args(&["rug_burn"], line).unwrap()
+    }
+
+    #[test]
+    fn the_fastest_card_draws_unless_somebody_picks_another() {
+        let cards = GraphicsCards(vec!["Fast".into(), "Slow".into()]);
+        let mut prefs = GraphicsPrefs::default();
+        let none = GraphicsCards::default();
+        assert_eq!(card(&args(&[]), &prefs, &cards).as_deref(), Some("Fast"));
+        assert_eq!(card(&args(&[]), &prefs, &none), None);
+        prefs.card = Some("Slow".into());
+        assert_eq!(card(&args(&[]), &prefs, &cards).as_deref(), Some("Slow"));
+        // It was taken out of the computer.
+        prefs.card = Some("Gone".into());
+        assert_eq!(card(&args(&[]), &prefs, &cards).as_deref(), Some("Fast"));
+        let line = args(&["--gpu", "other"]);
+        assert_eq!(card(&line, &prefs, &cards).as_deref(), Some("other"));
+    }
+
+    #[test]
+    fn the_command_line_changes_what_was_saved() {
+        let prefs = GraphicsPrefs {
+            render: Some(RenderSettings {
+                resolution: 1080,
+                dynamic_fps: Some(60.0),
+                ..default()
+            }),
+            ..default()
+        };
+        let saved = first_settings(&args(&[]), &prefs);
+        assert_eq!(Some(&saved), prefs.render.as_ref());
+        let line = args(&["--lines", "1440", "--scale", "0.5", "--rt", "hybrid"]);
+        let changed = first_settings(&line, &prefs);
+        assert_eq!((changed.resolution, changed.render_scale), (1440, 0.5));
+        assert_eq!((changed.rt, changed.dynamic_fps), (RtMode::Hybrid, None));
+    }
 }

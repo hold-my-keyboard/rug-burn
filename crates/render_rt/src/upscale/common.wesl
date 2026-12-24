@@ -6,7 +6,10 @@ struct Params {
     previous_from_now: mat4x4<f32>,
     /// Size of the internal image in pixels.
     internal_size: vec2<f32>,
+    /// Size of the picture that is put together from many internal ones.
     output_size: vec2<f32>,
+    /// Size of the screen that it is stretched over.
+    screen_size: vec2<f32>,
     /// Internal size of the frame before, for reading last frame's depth.
     previous_internal_size: vec2<f32>,
     /// Size of the internal textures, which are filled from the top left corner.

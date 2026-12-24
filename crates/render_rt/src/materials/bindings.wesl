@@ -1,6 +1,6 @@
 //! What a surface hands to the shader. Mirrors `ToyUniform` in `toy.rs`; read the units there.
 
-import bevy_render::bindless::{bindless_samplers_filtering, bindless_textures_2d};
+import bevy_render::bindless::{bindless_samplers_filtering, bindless_textures_2d, bindless_textures_3d};
 import bevy_pbr::render::mesh_bindings::mesh;
 import bevy_pbr::render::mesh_view_bindings::view;
 import bevy_render::globals::Globals;
@@ -33,6 +33,10 @@ const WORLD_SPACE: u32 = 2u;
 const STICKERS: u32 = 4u;
 const TWO_SIDED: u32 = 8u;
 
+/// Cells along an edge of the noise picture, after which it repeats, and its texels. See `noise.rs`.
+const NOISE_CELLS: f32 = 16.0;
+const NOISE_TEXELS: f32 = 128.0;
+
 @if(BINDLESS) {
 struct ToyIndices {
     toy: u32,
@@ -43,6 +47,8 @@ struct ToyIndices {
     height: u32,
     stickers: u32,
     sticker_sampler: u32,
+    noise: u32,
+    noise_sampler: u32,
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<storage> toy_indices: array<ToyIndices>;
@@ -57,6 +63,8 @@ struct ToyIndices {
 @group(constants::MATERIAL_BIND_GROUP) @binding(5) var height_texture: texture_2d<f32>;
 @group(constants::MATERIAL_BIND_GROUP) @binding(6) var sticker_texture: texture_2d<f32>;
 @group(constants::MATERIAL_BIND_GROUP) @binding(7) var sticker_sampler: sampler;
+@group(constants::MATERIAL_BIND_GROUP) @binding(8) var noise_texture: texture_3d<f32>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(9) var noise_sampler: sampler;
 }
 
 /// Where the material of a mesh instance sits in the arrays above.
@@ -75,6 +83,18 @@ fn toy_at(slot: u32) -> Toy {
 /// can hold.
 fn sharpen() -> f32 {
     return exp2(view.mip_bias);
+}
+
+/// Smooth noise like `noise::noise3`, about -1..1, cell size 1, looked up in a picture. Only for cells much
+/// larger than a pixel: with small ones every pixel reads another corner of the picture, and that takes
+/// longer than to work the noise out.
+fn noise_at(slot: u32, p: vec3<f32>) -> f32 {
+    // A texel holds the noise at a corner of the grid, and its middle is half a texel further.
+    let at = p / NOISE_CELLS + 0.5 / NOISE_TEXELS;
+    @if(BINDLESS)
+    return textureSampleLevel(bindless_textures_3d[toy_indices[slot].noise], bindless_samplers_filtering[toy_indices[slot].noise_sampler], at, 0.0).r;
+    @else
+    return textureSampleLevel(noise_texture, noise_sampler, at, 0.0).r;
 }
 
 fn albedo_at(slot: u32, uv: vec2<f32>, dx: vec2<f32>, dy: vec2<f32>) -> vec4<f32> {

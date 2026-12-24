@@ -15,6 +15,7 @@ use bevy::window::ExitCondition;
 use bevy::winit::WinitPlugin;
 use core_sim::CoreSimPlugin;
 use render_rt::prelude::*;
+use std::path::Path;
 use std::time::Duration;
 
 pub fn build(args: Args) -> App {
@@ -27,8 +28,10 @@ pub fn build(args: Args) -> App {
     } else {
         Saved::read()
     };
+    let cards = GraphicsCards::find();
+    let card = prefs::card(&args, &saved.graphics, &cards);
     let mut plugins = DefaultPlugins
-        .set(render_plugin(args.gpu.clone(), scripted))
+        .set(render_plugin(card, scripted))
         .set(AssetPlugin {
             file_path: asset_gen::assets_dir().to_string_lossy().into_owned(),
             ..default()
@@ -58,6 +61,7 @@ pub fn build(args: Args) -> App {
     app.add_plugins(bevy_brp_extras::BrpExtrasPlugin);
 
     app.insert_resource(prefs::first_settings(&args, &saved.graphics));
+    app.insert_resource(cards);
     app.insert_resource(args.clone());
     saved.insert(&mut app);
     if !scripted {
@@ -70,6 +74,9 @@ pub fn build(args: Args) -> App {
         bot_ai::BotPlugin,
         net_sync::NetPlugin,
     ));
+    if let Some(folder) = &args.shaders {
+        use_shaders(&app, Path::new(folder));
+    }
     if !matches!(args.scene, Scene::Viewer | Scene::Ui) {
         app.add_plugins(arena_bedroom::ArenaPlugin);
     }

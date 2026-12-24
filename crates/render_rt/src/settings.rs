@@ -1,16 +1,31 @@
 //! Quality tiers and every switch the renderer reads.
 
 use crate::capabilities::RenderCapabilities;
+use crate::cards::{UNKNOWN_SPEED, speed_of};
+use crate::upscale::jitter;
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
-/// Screens with more pixels than this count as large: between 2560x1440 and 3840x2160.
-const LARGE_SCREEN: f32 = 5.5e6;
-/// The frame rate the dynamic resolution holds there, and how far it may go down for it. An RTX 3090 Ti
-/// takes about 7 ms for a 4K picture and 4 ms more for every million pixels it really draws: 1080
-/// lines are 15.5 ms, 1188 were 17.
-const LARGE_SCREEN_FPS: f32 = 60.0;
-const LARGE_SCREEN_LEAST_SCALE: f32 = 0.5;
+/// From this speed on (see [`speed_of`]) a card starts with the textures, models and particles of the
+/// recommended tier, and of the extreme one.
+const RECOMMENDED_FROM: f32 = 0.55;
+const EXTREME_FROM: f32 = 1.5;
+/// The game starts with all rays if a picture then takes no longer than this, in milliseconds.
+const ALL_RAYS_WITHIN: f32 = 18.0;
+/// And with every pixel of the screen if that takes no longer than this: 30 pictures a second. Only a card
+/// that cannot do even that starts with a lower resolution.
+const EVERY_PIXEL_WITHIN: f32 = 33.4;
+/// Pictures have one of these numbers of lines if they have fewer than the screen.
+const LINES: [u32; 12] = [
+    4320, 2880, 2160, 1800, 1620, 1440, 1200, 1080, 900, 720, 540, 480,
+];
+/// The lowest resolution there is, in lines, and the lowest that the game picks by itself.
+const LEAST_LINES: u32 = 360;
+const LEAST_LINES_PICKED: u32 = 720;
+/// How fast cards without anything built in for rays draw the picture without them, and the graphics
+/// part of a processor. Rough guesses on the scale of [`speed_of`].
+const OLD_CARD_SPEED: f32 = 0.25;
+const PROCESSOR_SPEED: f32 = 0.07;
 /// Pictures with at most this many pixels count as small: 1600x900 and below.
 const SMALL_PICTURE: u32 = 1_500_000;
 /// Shadow rays per pixel there, at least. A car is only some dozen pixels wide, so the denoiser finds
@@ -39,13 +54,14 @@ const FEWEST_LINES: f32 = 720.0;
 pub enum QualityTier {
     /// No ray tracing at all: shadow maps and screen-space effects.
     Raster,
-    /// RTX 2080 Ti at 1920x1080, 60+ fps: deferred raster with ray-traced reflections and shadows
-    /// at half resolution.
+    /// For an RTX 2080 Ti at 1920x1080: baked room light with ray-traced shadows, reflections and near
+    /// light at half resolution.
     Baseline,
-    /// RTX 3090 / 3090 Ti at 2560x1440 to 3840x2160, 60-120 fps: full Solari lighting.
+    /// For an RTX 3090 at up to 2560x1440: every kind of light is ray traced.
     #[default]
     Recommended,
-    /// RTX 4090 at 7680x2160, 30+ fps native, 45-60 with upscaling.
+    /// For an RTX 4090: the same with the most particles and the finest models. For 7680x2160 the card has
+    /// time for some of the rays only.
     Extreme,
 }
 
@@ -66,103 +82,53 @@ impl QualityTier {
         }
     }
 
-    /// The tier to start with on a machine never seen before: from the graphics card's name, whether
-    /// it can trace rays at all, and the size of the picture it has to draw.
-    pub fn detect(capabilities: &RenderCapabilities, output: UVec2) -> Self {
-        // The graphics part of a processor may know rays, but it has little to trace them with.
-        if !capabilities.ray_queries || capabilities.integrated {
-            return Self::Raster;
-        }
-        let megapixels = (output.x as f32 * output.y as f32) / 1.0e6;
-        match GpuClass::of(&capabilities.adapter) {
-            GpuClass::Old => Self::Raster,
-            GpuClass::Entry => Self::Baseline,
-            GpuClass::Mid if megapixels > 5.0 => Self::Baseline,
-            GpuClass::Mid | GpuClass::High => Self::Recommended,
-            // Even the fastest card is only worth the extreme tier on a very wide or very large picture.
-            GpuClass::Top if megapixels >= 11.0 => Self::Extreme,
-            GpuClass::Top => Self::Recommended,
-            // A card of a kind we do not know that does ray queries: assume the middle.
-            GpuClass::Unknown => Self::Baseline,
+    /// The tier to start with on a machine never seen before, from the graphics card's name and whether it
+    /// can trace rays at all.
+    pub fn detect(capabilities: &RenderCapabilities) -> Self {
+        match ray_speed(capabilities) {
+            None => Self::Raster,
+            Some(speed) if speed >= EXTREME_FROM => Self::Extreme,
+            Some(speed) if speed >= RECOMMENDED_FROM => Self::Recommended,
+            Some(_) => Self::Baseline,
         }
     }
 }
 
-/// How fast a graphics card is, as far as its name tells.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum GpuClass {
-    /// A GTX. Its driver offers rays, but works them out in ordinary shaders.
-    Old,
-    /// Around an RTX 2060 to 2080 Ti, 3060 or 4060.
-    Entry,
-    /// Around an RTX 3070 to 3080 or 4070.
-    Mid,
-    /// Around an RTX 3090, 4080 or 5080.
-    High,
-    /// An RTX 4090 or 5090 class card.
-    Top,
-    Unknown,
+/// How fast this computer traces rays, see [`speed_of`]. `None` if it should not.
+fn ray_speed(capabilities: &RenderCapabilities) -> Option<f32> {
+    // The graphics part of a processor may know rays, but it has little to trace them with.
+    if !capabilities.ray_queries || capabilities.integrated {
+        return None;
+    }
+    let speed = speed_of(&capabilities.adapter).unwrap_or(UNKNOWN_SPEED);
+    (speed > 0.0).then_some(speed)
 }
 
-impl GpuClass {
-    /// Reads names like `NVIDIA GeForce RTX 3090 Ti` or `AMD Radeon RX 7900 XTX`.
-    fn of(name: &str) -> Self {
-        let name = name.to_ascii_uppercase();
-        let class = Self::of_desktop_card(&name);
-        // Under the same name a laptop gets a smaller chip with less power.
-        if !name.contains("LAPTOP") && !name.contains("MAX-Q") {
-            return class;
-        }
-        match class {
-            Self::Top => Self::High,
-            Self::High => Self::Mid,
-            Self::Mid => Self::Entry,
-            other => other,
-        }
+/// How fast it draws a picture without rays.
+fn raster_speed(capabilities: &RenderCapabilities) -> f32 {
+    if capabilities.integrated {
+        return PROCESSOR_SPEED;
     }
-
-    /// `name` in capital letters.
-    fn of_desktop_card(name: &str) -> Self {
-        let number = |after: &str| -> Option<u32> {
-            let start = name.find(after)? + after.len();
-            let digits: String = name[start..]
-                .trim_start()
-                .chars()
-                .take_while(char::is_ascii_digit)
-                .collect();
-            digits.parse().ok()
-        };
-        if let Some(model) = number("RTX") {
-            // Four digit models: generation, then position in the range.
-            let (generation, rank) = (model / 100, model % 100);
-            return match (generation, rank) {
-                (40 | 50, 90) => Self::Top,
-                (30, 90) | (40 | 50, 80) => Self::High,
-                (30, 70..=89) | (40 | 50, 70) => Self::Mid,
-                (20..=50, _) => Self::Entry,
-                _ => Self::Unknown,
-            };
-        }
-        if let Some(model) = number("RX") {
-            return match model {
-                7900.. => Self::High,
-                6800..=6999 | 7700..=7899 => Self::Mid,
-                6000..=6799 | 7000..=7699 => Self::Entry,
-                _ => Self::Unknown,
-            };
-        }
-        if name.contains("GTX") {
-            return Self::Old;
-        }
-        if name.contains("ARC") {
-            return Self::Entry;
-        }
-        Self::Unknown
-    }
+    speed_of(&capabilities.adapter)
+        .unwrap_or(UNKNOWN_SPEED)
+        .max(OLD_CARD_SPEED)
 }
 
-/// How light is computed.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Reflect, Serialize, Deserialize)]
+/// How light is computed. In order: each mode traces more rays than the one before.
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    PartialEq,
+    Eq,
+    Hash,
+    PartialOrd,
+    Ord,
+    Reflect,
+    Serialize,
+    Deserialize,
+)]
 pub enum RtMode {
     /// Shadow maps, screen-space ambient occlusion and reflections.
     Off,
@@ -185,6 +151,35 @@ impl RtMode {
         }
     }
 
+    /// Milliseconds an RTX 3090 Ti takes for a picture, and for every million pixels of it that are really
+    /// drawn. Measured in a match with six cars, see `docs/RENDERING.md`.
+    fn cost(self) -> [f32; 2] {
+        match self {
+            Self::Off => [1.7, 2.15],
+            Self::Hybrid => [1.7, 1.8],
+            Self::Full => [3.1, 4.0],
+            // Never meant to be fast.
+            Self::Reference => [f32::INFINITY, 0.0],
+        }
+    }
+
+    /// Milliseconds a card of this speed takes for a picture of this size.
+    fn takes(self, speed: f32, picture: UVec2) -> f32 {
+        let [always, megapixel] = self.cost();
+        (always + megapixel * picture.as_vec2().element_product() / 1.0e6) / speed
+    }
+
+    /// The most rays with which a card that has something built in for them still draws the picture in time.
+    /// Never none at all: shadow maps and what stands in for reflections take such a card longer than the
+    /// rays of the hybrid mode.
+    fn fitting(speed: f32, picture: UVec2) -> Self {
+        if Self::Full.takes(speed, picture) <= ALL_RAYS_WITHIN {
+            Self::Full
+        } else {
+            Self::Hybrid
+        }
+    }
+
     /// Whether the mode shoots rays and so needs a graphics card with ray queries.
     pub fn needs_ray_queries(self) -> bool {
         self != Self::Off
@@ -204,7 +199,11 @@ impl RtMode {
 pub struct RenderSettings {
     pub tier: QualityTier,
     pub rt: RtMode,
-    /// Internal resolution as a share of the output, per axis. The upscaler fills in the rest.
+    /// Lines of the picture, 0 = as many as the screen has. A smaller picture is stretched over the screen;
+    /// menus and instruments stay as sharp as they are.
+    pub resolution: u32,
+    /// Share of the picture's pixels that are really drawn, per axis. The upscaler works out the rest from
+    /// the frames before. 1 = no upscaling.
     pub render_scale: f32,
     /// Lowers `render_scale` on its own, down to `min_render_scale`, to hold this frame rate.
     pub dynamic_fps: Option<f32>,
@@ -217,8 +216,12 @@ pub struct RenderSettings {
     /// Shadow rays per pixel towards lamps, windows and glowing things in full ray tracing. Small
     /// pictures get more, see [`Self::light_samples_on`].
     pub light_samples: u32,
-    /// Tilt-shift depth of field.
+    /// Tilt-shift depth of field: the look of a photographed miniature.
     pub lens_blur: bool,
+    /// The same while the player drives. Whoever wants to see where they are going has it off.
+    pub lens_blur_driving: bool,
+    /// The grain of a film.
+    pub film_grain: bool,
     /// Sunbeams and dust in the air.
     pub volumetrics: bool,
     pub motion_blur: bool,
@@ -249,10 +252,12 @@ pub struct RenderSettings {
 }
 
 impl RenderSettings {
+    /// Every tier draws every pixel of the screen. To draw fewer is up to the player.
     pub fn preset(tier: QualityTier) -> Self {
         let base = Self {
             tier,
             rt: RtMode::Full,
+            resolution: 0,
             render_scale: 1.0,
             dynamic_fps: None,
             min_render_scale: 0.5,
@@ -260,6 +265,8 @@ impl RenderSettings {
             bounces: 2,
             light_samples: 1,
             lens_blur: true,
+            lens_blur_driving: false,
+            film_grain: false,
             volumetrics: true,
             motion_blur: false,
             bloom: true,
@@ -278,7 +285,6 @@ impl RenderSettings {
         match tier {
             QualityTier::Raster => Self {
                 rt: RtMode::Off,
-                dynamic_fps: Some(60.0),
                 // Every cascade and lamp less is a picture of the room less, for both processors.
                 shadow_cascades: 3,
                 shadowed_lights: 4,
@@ -289,23 +295,16 @@ impl RenderSettings {
             },
             QualityTier::Baseline => Self {
                 rt: RtMode::Hybrid,
-                dynamic_fps: Some(60.0),
-                min_render_scale: 0.67,
                 texture_size: 512,
                 particles: 0.7,
                 ..base
             },
             QualityTier::Recommended => Self {
-                dynamic_fps: Some(90.0),
-                min_render_scale: 0.67,
                 particles: 1.5,
                 lod_bias: 1.5,
                 ..base
             },
             QualityTier::Extreme => Self {
-                render_scale: 0.8,
-                dynamic_fps: Some(60.0),
-                min_render_scale: 0.5,
                 particles: 2.0,
                 lod_bias: 2.0,
                 ..base
@@ -313,15 +312,57 @@ impl RenderSettings {
         }
     }
 
-    /// The preset for a picture of this size: on very large screens more pixels are worth more
-    /// than more pictures a second.
-    pub fn for_screen(tier: QualityTier, output: UVec2) -> Self {
-        let mut settings = Self::preset(tier);
-        if output.x as f32 * output.y as f32 > LARGE_SCREEN {
-            settings.dynamic_fps = settings.dynamic_fps.map(|fps| fps.min(LARGE_SCREEN_FPS));
-            settings.min_render_scale = settings.min_render_scale.min(LARGE_SCREEN_LEAST_SCALE);
+    /// The tier as this computer can show it: every pixel of the screen is really drawn, with as many of
+    /// the tier's rays as the card can trace in time. A card that is too slow for that gets a lower
+    /// resolution.
+    pub fn for_computer(
+        tier: QualityTier,
+        capabilities: &RenderCapabilities,
+        screen: UVec2,
+    ) -> Self {
+        let preset = Self::preset(tier);
+        let (rt, speed) = match ray_speed(capabilities) {
+            Some(speed) if preset.rt.needs_ray_queries() => {
+                (preset.rt.min(RtMode::fitting(speed, screen)), speed)
+            }
+            _ => (RtMode::Off, raster_speed(capabilities)),
+        };
+        let in_time = |size: UVec2| rt.takes(speed, size) <= EVERY_PIXEL_WITHIN;
+        let resolution = if in_time(screen) {
+            0
+        } else {
+            let lower = Self::resolutions(screen)
+                .into_iter()
+                .skip(1)
+                .filter(|size| size.y >= LEAST_LINES_PICKED);
+            let mut lines = 0;
+            for size in lower {
+                lines = size.y;
+                if in_time(size) {
+                    break;
+                }
+            }
+            lines
+        };
+        Self {
+            rt,
+            resolution,
+            ..preset
         }
-        settings
+    }
+
+    /// The resolutions to choose from on a screen of this size: its own, then lower ones of the same
+    /// shape.
+    pub fn resolutions(screen: UVec2) -> Vec<UVec2> {
+        let lower = LINES.into_iter().filter(|lines| *lines < screen.y);
+        std::iter::once(screen)
+            .chain(lower.map(|lines| jitter::picture_size(screen, lines)))
+            .collect()
+    }
+
+    /// Size of the picture on a screen of this size, before it is stretched over it.
+    pub fn picture_size(&self, screen: UVec2) -> UVec2 {
+        jitter::picture_size(screen, self.resolution)
     }
 
     /// The lowest render scale the dynamic resolution may go to on a picture with this many lines.
@@ -336,8 +377,8 @@ impl RenderSettings {
     }
 
     /// Shadow rays per pixel for a picture of this size, `None` while nobody knows it.
-    pub fn light_samples_on(&self, output: Option<UVec2>) -> u32 {
-        match output {
+    pub fn light_samples_on(&self, picture: Option<UVec2>) -> u32 {
+        match picture {
             Some(size) if size.x.saturating_mul(size.y) <= SMALL_PICTURE => {
                 self.light_samples.max(SMALL_PICTURE_LIGHT_SAMPLES)
             }
@@ -349,6 +390,9 @@ impl RenderSettings {
     /// a hand-edited or old settings file can never break the picture.
     pub fn sanitized(mut self) -> Self {
         let finite = |value: f32, fallback: f32| if value.is_finite() { value } else { fallback };
+        if self.resolution != 0 {
+            self.resolution = self.resolution.max(LEAST_LINES);
+        }
         self.render_scale = finite(self.render_scale, 1.0).clamp(0.25, 1.0);
         self.min_render_scale = finite(self.min_render_scale, 0.5).clamp(0.25, self.render_scale);
         self.dynamic_fps = self
@@ -398,67 +442,104 @@ mod tests {
     const FULL_HD: UVec2 = UVec2::new(1920, 1080);
 
     #[test]
-    fn the_first_start_picks_a_tier_by_card_and_picture_size() {
-        let tier = |name: &str, size: UVec2| QualityTier::detect(&caps(name, true), size);
+    fn the_first_start_picks_a_tier_by_the_card() {
+        let tier = |name: &str| QualityTier::detect(&caps(name, true));
+        for (name, wanted) in [
+            ("NVIDIA GeForce RTX 2080 Ti", QualityTier::Baseline),
+            ("NVIDIA GeForce RTX 3060", QualityTier::Baseline),
+            ("NVIDIA GeForce RTX 3090 Ti", QualityTier::Recommended),
+            ("NVIDIA GeForce RTX 4070", QualityTier::Recommended),
+            ("NVIDIA GeForce RTX 4090", QualityTier::Extreme),
+            ("NVIDIA GeForce RTX 5090", QualityTier::Extreme),
+            ("AMD Radeon RX 7900 XTX", QualityTier::Recommended),
+            ("AMD Radeon RX 6700 XT", QualityTier::Baseline),
+            ("Some Future Card", QualityTier::Baseline),
+            // Rays that ordinary shaders have to work out are far too slow.
+            ("NVIDIA GeForce GTX 1080 Ti", QualityTier::Raster),
+            ("NVIDIA GeForce RTX 3070 Laptop GPU", QualityTier::Baseline),
+            (
+                "NVIDIA GeForce RTX 4090 Laptop GPU",
+                QualityTier::Recommended,
+            ),
+        ] {
+            assert_eq!(tier(name), wanted, "{name}");
+        }
+    }
+
+    /// What the game starts with on a screen of this size.
+    fn first(capabilities: &RenderCapabilities, x: u32, y: u32) -> RenderSettings {
+        let tier = QualityTier::detect(capabilities);
+        RenderSettings::for_computer(tier, capabilities, UVec2::new(x, y))
+    }
+
+    #[test]
+    fn the_first_start_draws_every_pixel_with_as_many_rays_as_fit() {
+        let fitted = |name: &str, x, y| first(&caps(name, true), x, y);
+        for (name, x, y, rt) in [
+            ("NVIDIA GeForce RTX 3090 Ti", 1920, 1080, RtMode::Full),
+            ("NVIDIA GeForce RTX 3090 Ti", 3840, 2160, RtMode::Hybrid),
+            ("NVIDIA GeForce RTX 3090 Ti", 7680, 2160, RtMode::Hybrid),
+            ("NVIDIA GeForce RTX 4090", 2560, 1440, RtMode::Full),
+            ("NVIDIA GeForce RTX 4090", 7680, 2160, RtMode::Hybrid),
+            ("NVIDIA GeForce RTX 2080 Ti", 1920, 1080, RtMode::Hybrid),
+            ("NVIDIA GeForce RTX 3060", 2560, 1440, RtMode::Hybrid),
+            ("NVIDIA GeForce GTX 1080 Ti", 1920, 1080, RtMode::Off),
+        ] {
+            let settings = fitted(name, x, y);
+            assert_eq!(settings.rt, rt, "{name} at {x} x {y}");
+            // Upscaling is for those who ask for it.
+            assert_eq!((settings.resolution, settings.render_scale), (0, 1.0));
+            assert_eq!(settings.dynamic_fps, None);
+        }
+        // Fewer rays do not make the models coarser.
+        let wide = fitted("NVIDIA GeForce RTX 4090", 7680, 2160);
+        let extreme = RenderSettings::preset(QualityTier::Extreme);
+        assert_eq!(wide.tier, QualityTier::Extreme);
         assert_eq!(
-            tier("NVIDIA GeForce RTX 2080 Ti", FULL_HD),
-            QualityTier::Baseline
+            (wide.lod_bias, wide.texture_size),
+            (extreme.lod_bias, extreme.texture_size)
         );
-        assert_eq!(
-            tier("NVIDIA GeForce RTX 3060", FULL_HD),
-            QualityTier::Baseline
+        // A tier never gets more rays than it is meant to have.
+        let card = caps("NVIDIA GeForce RTX 4090", true);
+        let baseline = RenderSettings::for_computer(QualityTier::Baseline, &card, FULL_HD);
+        assert_eq!(baseline, RenderSettings::preset(QualityTier::Baseline));
+    }
+
+    #[test]
+    fn a_card_that_is_too_slow_starts_with_a_lower_resolution() {
+        let slow = first(&caps("NVIDIA GeForce RTX 3060", true), 7680, 2160);
+        assert_eq!(slow.rt, RtMode::Hybrid);
+        assert!(
+            (720..2160).contains(&slow.resolution),
+            "{}",
+            slow.resolution
         );
-        assert_eq!(
-            tier("NVIDIA GeForce RTX 3090 Ti", UVec2::new(3840, 2160)),
-            QualityTier::Recommended
-        );
-        assert_eq!(
-            tier("NVIDIA GeForce RTX 3090", UVec2::new(2560, 1440)),
-            QualityTier::Recommended
-        );
-        assert_eq!(
-            tier("NVIDIA GeForce RTX 4070", FULL_HD),
-            QualityTier::Recommended
-        );
-        assert_eq!(
-            tier("NVIDIA GeForce RTX 4070", UVec2::new(3840, 2160)),
-            QualityTier::Baseline
-        );
-        assert_eq!(
-            tier("NVIDIA GeForce RTX 4090", UVec2::new(3840, 2160)),
-            QualityTier::Recommended
-        );
-        assert_eq!(
-            tier("NVIDIA GeForce RTX 4090", UVec2::new(7680, 2160)),
-            QualityTier::Extreme
-        );
-        assert_eq!(
-            tier("NVIDIA GeForce RTX 5090", UVec2::new(7680, 2160)),
-            QualityTier::Extreme
-        );
-        assert_eq!(
-            tier("AMD Radeon RX 7900 XTX", UVec2::new(2560, 1440)),
-            QualityTier::Recommended
-        );
-        assert_eq!(
-            tier("AMD Radeon RX 6700 XT", FULL_HD),
-            QualityTier::Baseline
-        );
-        assert_eq!(tier("Some Future Card", FULL_HD), QualityTier::Baseline);
-        // Rays that ordinary shaders have to work out are far too slow.
-        assert_eq!(
-            tier("NVIDIA GeForce GTX 1080 Ti", FULL_HD),
-            QualityTier::Raster
-        );
-        // About as fast as the desktop's 3060.
-        assert_eq!(
-            tier("NVIDIA GeForce RTX 3070 Laptop GPU", FULL_HD),
-            QualityTier::Baseline
-        );
-        assert_eq!(
-            tier("NVIDIA GeForce RTX 4090 Laptop GPU", FULL_HD),
-            QualityTier::Recommended
-        );
+        // Real pixels, only fewer of them.
+        assert_eq!((slow.render_scale, slow.dynamic_fps), (1.0, None));
+        let processor = RenderCapabilities {
+            integrated: true,
+            ..caps("AMD Radeon Graphics (RADV RAPHAEL_MENDOCINO)", true)
+        };
+        assert_eq!(first(&processor, 3840, 2160).resolution, 720);
+        assert_eq!(first(&processor, 1280, 720).resolution, 0);
+    }
+
+    #[test]
+    fn lower_resolutions_keep_the_shape_of_the_screen() {
+        let screen = UVec2::new(7680, 2160);
+        let sizes = RenderSettings::resolutions(screen);
+        assert_eq!(sizes[0], screen);
+        assert!(sizes.contains(&UVec2::new(5120, 1440)));
+        assert!(sizes.contains(&UVec2::new(3840, 1080)));
+        assert!(sizes.windows(2).all(|pair| pair[1].y < pair[0].y));
+        // Choosing one of them gives exactly that picture.
+        for size in sizes {
+            let settings = RenderSettings {
+                resolution: size.y,
+                ..default()
+            };
+            assert_eq!(settings.picture_size(screen), size);
+        }
     }
 
     #[test]
@@ -467,16 +548,21 @@ mod tests {
             integrated: true,
             ..caps("AMD Radeon Graphics (RADV RAPHAEL_MENDOCINO)", true)
         };
-        assert_eq!(QualityTier::detect(&small, FULL_HD), QualityTier::Raster);
+        assert_eq!(QualityTier::detect(&small), QualityTier::Raster);
+        let chosen = RenderSettings::for_computer(QualityTier::Extreme, &small, FULL_HD);
+        assert_eq!(chosen.rt, RtMode::Off, "whatever tier the player asks for");
     }
 
     #[test]
     fn ray_tracing_keeps_enough_pixels_in_small_windows() {
-        let full = RenderSettings::preset(QualityTier::Recommended);
+        let full = RenderSettings {
+            min_render_scale: 0.67,
+            ..RenderSettings::preset(QualityTier::Recommended)
+        };
         let least = |lines| full.least_scale(RtMode::Full, lines);
         assert_eq!(least(720), 1.0);
         assert!((least(900) - 0.8).abs() < 1e-6);
-        // From full HD on the preset's own limit holds.
+        // From full HD on the player's own limit holds.
         assert_eq!(least(1080), full.min_render_scale);
         assert_eq!(least(2160), full.min_render_scale);
         // Shadow maps have no noise.
@@ -492,23 +578,6 @@ mod tests {
     }
 
     #[test]
-    fn a_large_screen_gets_sixty_pictures_a_second_with_fewer_real_pixels() {
-        let on = |tier, x, y| RenderSettings::for_screen(tier, UVec2::new(x, y));
-        // What the brief asks of a 3090 Ti at 4K needs less than two thirds of the lines.
-        let large = on(QualityTier::Recommended, 3840, 2160);
-        assert_eq!(large.dynamic_fps, Some(60.0));
-        assert_eq!((large.min_render_scale * 2160.0) as u32, 1080);
-        // Smaller screens keep the preset, and the widest one its own lower limit.
-        for size in [(1920, 1080), (2560, 1440)] {
-            assert_eq!(
-                on(QualityTier::Recommended, size.0, size.1),
-                RenderSettings::preset(QualityTier::Recommended)
-            );
-        }
-        assert_eq!(on(QualityTier::Extreme, 7680, 2160).min_render_scale, 0.5);
-    }
-
-    #[test]
     fn small_pictures_get_more_rays_per_pixel() {
         let full = RenderSettings::preset(QualityTier::Recommended);
         let samples = |x, y| full.light_samples_on(Some(UVec2::new(x, y)));
@@ -520,10 +589,8 @@ mod tests {
     #[test]
     fn no_ray_queries_always_means_raster() {
         for name in ["NVIDIA GeForce RTX 4090", "Intel UHD Graphics", "llvmpipe"] {
-            assert_eq!(
-                QualityTier::detect(&caps(name, false), UVec2::new(7680, 2160)),
-                QualityTier::Raster
-            );
+            let fitted = first(&caps(name, false), 1920, 1080);
+            assert_eq!((fitted.tier, fitted.rt), (QualityTier::Raster, RtMode::Off));
         }
         let settings = RenderSettings::preset(QualityTier::Extreme);
         assert_eq!(settings.effective_rt(&caps("x", false)), RtMode::Off);
@@ -533,10 +600,12 @@ mod tests {
     }
 
     #[test]
-    fn presets_are_sane_and_get_cheaper_down_the_tiers() {
+    fn presets_are_sane_and_draw_every_pixel() {
         for tier in QualityTier::ALL {
             let preset = RenderSettings::preset(tier);
             assert_eq!(preset.tier, tier);
+            assert_eq!(preset.picture_size(FULL_HD), FULL_HD);
+            assert_eq!((preset.render_scale, preset.dynamic_fps), (1.0, None));
             assert_eq!(
                 preset.clone().sanitized(),
                 preset,
@@ -554,15 +623,14 @@ mod tests {
             RenderSettings::preset(QualityTier::Recommended).rt,
             RtMode::Full
         );
-        assert!(
-            RenderSettings::preset(QualityTier::Extreme).render_scale
-                < RenderSettings::preset(QualityTier::Recommended).render_scale
-        );
+        let detail = QualityTier::ALL.map(|tier| RenderSettings::preset(tier).lod_bias);
+        assert!(detail.is_sorted(), "{detail:?}");
     }
 
     #[test]
     fn nonsense_settings_are_brought_back_into_range() {
         let wild = RenderSettings {
+            resolution: 1,
             render_scale: f32::NAN,
             min_render_scale: 7.0,
             dynamic_fps: Some(f32::INFINITY),
@@ -578,6 +646,7 @@ mod tests {
             ..default()
         }
         .sanitized();
+        assert_eq!(wild.resolution, LEAST_LINES);
         assert_eq!(wild.render_scale, 1.0);
         assert!(wild.min_render_scale <= wild.render_scale);
         assert_eq!(wild.dynamic_fps, None);
@@ -597,7 +666,7 @@ mod tests {
         let old = r#"{"tier":"Baseline","rt":"Hybrid","render_scale":0.8}"#;
         let settings: RenderSettings = serde_json::from_str(old).unwrap();
         assert_eq!(settings.rt, RtMode::Hybrid);
-        assert_eq!(settings.render_scale, 0.8);
+        assert_eq!((settings.resolution, settings.render_scale), (0, 0.8));
         assert_eq!(
             settings.shadow_cascades,
             RenderSettings::default().shadow_cascades

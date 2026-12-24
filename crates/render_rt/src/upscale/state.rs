@@ -29,7 +29,10 @@ pub const DEFAULT_SHARPNESS: f32 = 0.2;
 #[reflect(Component, Default, Clone)]
 #[require(TemporalJitter, MipBias, DepthPrepass, MotionVectorPrepass, Hdr)]
 pub struct Upscaler {
-    /// Internal resolution as a share of the output, per axis, for the next frame.
+    /// Lines of the finished picture, which is then stretched over the screen. 0 = as many as the screen
+    /// has.
+    pub lines: u32,
+    /// Internal resolution as a share of the finished picture, per axis, for the next frame.
     pub scale: f32,
     /// The largest scale it will be given. Buffers are sized for it.
     pub max_scale: f32,
@@ -44,6 +47,7 @@ pub struct Upscaler {
 impl Default for Upscaler {
     fn default() -> Self {
         Self {
+            lines: 0,
             scale: 1.0,
             max_scale: 1.0,
             sharpness: DEFAULT_SHARPNESS,
@@ -54,9 +58,14 @@ impl Default for Upscaler {
 }
 
 impl Upscaler {
-    /// Size of the internal picture for an output size.
-    pub fn internal_size(&self, output: UVec2) -> UVec2 {
-        jitter::internal_size(output, self.scale)
+    /// Size of the finished picture on a screen of this size, before it is stretched.
+    pub fn picture_size(&self, screen: UVec2) -> UVec2 {
+        jitter::picture_size(screen, self.lines)
+    }
+
+    /// Size of the internal picture on a screen of this size.
+    pub fn internal_size(&self, screen: UVec2) -> UVec2 {
+        jitter::internal_size(self.picture_size(screen), self.scale)
     }
 }
 
@@ -77,7 +86,9 @@ impl SyncComponent<RenderApp> for Upscaler {
 #[derive(Component, Clone, Debug)]
 pub struct UpscaleView {
     pub internal: UVec2,
-    pub output: UVec2,
+    /// Size of the finished picture, and of the screen that it is stretched over.
+    pub picture: UVec2,
+    pub screen: UVec2,
     /// Internal size the buffers are made for.
     pub capacity: UVec2,
     pub jitter: Vec2,
@@ -106,6 +117,7 @@ pub(super) struct UpscaleParams {
     pub previous_from_now: Mat4,
     pub internal_size: Vec2,
     pub output_size: Vec2,
+    pub screen_size: Vec2,
     pub previous_internal_size: Vec2,
     pub capacity: Vec2,
     pub jitter: Vec2,
@@ -121,11 +133,12 @@ pub(super) struct UpscaleParams {
 impl UpscaleParams {
     pub(super) fn new(frame: &UpscaleView, history: &UpscaleHistory) -> Self {
         let internal = frame.internal.as_vec2();
-        let output = frame.output.as_vec2();
+        let picture = frame.picture.as_vec2();
         Self {
             previous_from_now: frame.previous_from_now,
             internal_size: internal,
-            output_size: output,
+            output_size: picture,
+            screen_size: frame.screen.as_vec2(),
             previous_internal_size: history.drawn.internal().as_vec2(),
             capacity: frame.capacity.as_vec2(),
             jitter: frame.jitter,
@@ -135,7 +148,7 @@ impl UpscaleParams {
             history_valid: f32::from(history.is_valid()),
             max_accumulation: frame.max_accumulation,
             max_accumulation_moving: frame.max_accumulation * MOVING_ACCUMULATION,
-            kernel_scale: (output.x / internal.x.max(1.0)).clamp(1.0, NARROWEST_KERNEL),
+            kernel_scale: (picture.x / internal.x.max(1.0)).clamp(1.0, NARROWEST_KERNEL),
         }
     }
 }
@@ -192,7 +205,7 @@ impl Drawn {
 /// while the other is written.
 #[derive(Component)]
 pub struct UpscaleHistory {
-    pub(super) output: UVec2,
+    pub(super) picture: UVec2,
     pub(super) capacity: UVec2,
     /// Accumulated colour, squeezed into 0..1 (rgb), and the number of samples in it (a).
     pub(super) color: [Target; 2],
@@ -208,14 +221,14 @@ pub struct UpscaleHistory {
 
 impl UpscaleHistory {
     pub(super) fn new(
-        output: UVec2,
+        picture: UVec2,
         capacity: UVec2,
         color: [Target; 2],
         aux: [Target; 2],
         surface: [Target; 2],
     ) -> Self {
         Self {
-            output,
+            picture,
             capacity,
             color,
             aux,
@@ -283,7 +296,7 @@ mod tests {
     fn the_shaders_read_the_constants_in_the_same_order() {
         let ours = fields(include_str!("state.rs"), "struct UpscaleParams {");
         let theirs = fields(include_str!("common.wesl"), "struct Params {");
-        assert_eq!(ours.len(), 13);
+        assert_eq!(ours.len(), 14);
         assert_eq!(ours, theirs);
     }
 

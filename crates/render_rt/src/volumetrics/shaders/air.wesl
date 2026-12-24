@@ -77,9 +77,9 @@ const SHAFTS: vec3<f32> = vec3<f32>(0.62, 0.62, 0.0011);
 /// The light does not come through the window evenly: leaves outside, dirt on the glass and bent
 /// slats make shafts of their own. `light` is a point in the light space of the window.
 fn shafts(pattern: texture_3d<f32>, repeat: sampler, light: vec3<f32>, drift: f32) -> f32 {
-    let at = light * SHAFTS + vec3<f32>(0.0, 0.0, drift);
+    let at = light * SHAFTS + vec3<f32>(0.0, 0.0, 0.5 * drift);
     let wide = textureSampleLevel(pattern, repeat, at, 0.0).r;
     let narrow = textureSampleLevel(pattern, repeat, at * 1.9 + 0.47, 0.0).r;
-    // 1 on average, dark between the shafts.
-    return 0.12 + 2.6 * wide * wide * mix(0.55, 1.45, narrow);
+    // 1 on average, darker between the shafts.
+    return 0.45 + 1.75 * wide * wide * mix(0.7, 1.3, narrow);
 }

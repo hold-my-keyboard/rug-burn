@@ -1,5 +1,7 @@
-//! Upscaler pass 3, at output resolution: contrast adaptive sharpening of the accumulated picture
-//! into the view target. The sharpening lobe is limited by the neighbours, so it cannot ring.
+//! Upscaler pass 3, at the resolution of the screen: contrast adaptive sharpening of the accumulated
+//! picture into the view target. The sharpening lobe is limited by the neighbours, so it cannot ring.
+//!
+//! A picture of a lower resolution than the screen's is stretched instead.
 
 import package::upscale::common::{Params, expand};
 
@@ -14,12 +16,46 @@ const LOBE_LIMIT: f32 = 0.1875;
 const SETTLED_FROM: f32 = 1.0;
 const SETTLED_TO: f32 = 8.0;
 
+/// Weights of the four pixels around a place that lies `f` behind the second one, after Catmull and Rom.
+fn cubic(f: f32) -> vec4<f32> {
+    let f2 = f * f;
+    let f3 = f2 * f;
+    return vec4<f32>(-0.5 * f3 + f2 - 0.5 * f, 1.5 * f3 - 2.5 * f2 + 1.0, -1.5 * f3 + 2.0 * f2 + 0.5 * f, 0.5 * f3 - 0.5 * f2);
+}
+
+/// The picture between its pixels. It stays within the four nearest ones, so no outline gets a halo.
+fn between(position: vec2<f32>, last: vec2<i32>) -> vec3<f32> {
+    let base = floor(position - 0.5);
+    let f = position - 0.5 - base;
+    var across = cubic(f.x);
+    var down = cubic(f.y);
+    var sum = vec3<f32>(0.0);
+    var low = vec3<f32>(1.0);
+    var high = vec3<f32>(0.0);
+    for (var y = 0; y < 4; y++) {
+        for (var x = 0; x < 4; x++) {
+            let place = clamp(vec2<i32>(base) + vec2<i32>(x, y) - 1, vec2<i32>(0), last);
+            let c = textureLoad(source, place, 0).rgb;
+            sum += c * across[x] * down[y];
+            if (x == 1 || x == 2) && (y == 1 || y == 2) {
+                low = min(low, c);
+                high = max(high, c);
+            }
+        }
+    }
+    return clamp(sum, low, high);
+}
+
 @compute @workgroup_size(8, 8, 1)
 fn sharpen(@builtin(global_invocation_id) id: vec3<u32>) {
-    let size = vec2<i32>(params.output_size);
     let p = vec2<i32>(id.xy);
-    if any(p >= size) { return; }
-    let last = size - vec2<i32>(1);
+    if any(p >= vec2<i32>(params.screen_size)) { return; }
+    let last = vec2<i32>(params.output_size) - vec2<i32>(1);
+    if any(params.screen_size != params.output_size) {
+        let position = (vec2<f32>(p) + 0.5) * params.output_size / params.screen_size;
+        textureStore(destination, p, vec4<f32>(expand(between(position, last)), 1.0));
+        return;
+    }
     let middle = textureLoad(source, p, 0);
     let e = middle.rgb;
     let settled = smoothstep(SETTLED_FROM, SETTLED_TO, middle.a);

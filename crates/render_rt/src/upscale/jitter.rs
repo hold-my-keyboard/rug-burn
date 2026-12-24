@@ -36,22 +36,38 @@ pub fn offset(frame: u32, scale: f32) -> Vec2 {
     Vec2::new(halton(index, 2) - 0.5, halton(index, 3) - 0.5)
 }
 
+/// How much sharper than the pixels of the finished picture textures are read, in mip levels. The
+/// accumulation can hold detail that is finer than a pixel, but not at once: with a whole level, rug and
+/// plastic crawled as soon as the camera moved.
+const FINER: f32 = 0.5;
+
 /// Texture sharpness bias for the material shaders. Detail finer than one internal pixel is brought
 /// back by the accumulation, so textures may be sampled from a sharper level than the pixel size
 /// asks for.
 pub fn mip_bias(scale: f32) -> f32 {
-    (scale.clamp(0.25, 1.0).log2() - 1.0).max(-3.0)
+    scale.clamp(0.25, 1.0).log2() - FINER
 }
 
-/// The size of the internal image for an output size and render scale. Even, so the sample grid of
-/// a pixel pair stays aligned, and never larger than the output.
-pub fn internal_size(output: UVec2, scale: f32) -> UVec2 {
-    let scale = scale.clamp(0.25, 1.0);
-    let scaled = |v: u32| {
+/// The size of the internal image for a picture size and render scale.
+pub fn internal_size(picture: UVec2, scale: f32) -> UVec2 {
+    scaled(picture, scale.clamp(0.25, 1.0))
+}
+
+/// The size of a picture with this many lines in the shape of the screen. 0 = as large as the screen, and
+/// never larger.
+pub fn picture_size(screen: UVec2, lines: u32) -> UVec2 {
+    if lines == 0 || lines >= screen.y {
+        return screen;
+    }
+    scaled(screen, lines as f32 / screen.y as f32)
+}
+
+/// Even, so the sample grid of a pixel pair stays aligned, and never larger than `size`.
+fn scaled(size: UVec2, scale: f32) -> UVec2 {
+    size.map(|v| {
         let even = ((v as f32 * scale / 2.0).round() as u32) * 2;
         even.clamp(MIN_INTERNAL.min(v), v)
-    };
-    UVec2::new(scaled(output.x), scaled(output.y))
+    })
 }
 
 #[cfg(test)]
@@ -115,7 +131,18 @@ mod tests {
     #[test]
     fn mip_bias_sharpens_more_for_smaller_images() {
         assert!(mip_bias(0.5) < mip_bias(1.0));
-        assert!(mip_bias(1.0) <= -1.0 + 1e-6);
+        assert!((-1.0..0.0).contains(&mip_bias(1.0)));
         assert!(mip_bias(0.01) >= -3.0);
+    }
+
+    #[test]
+    fn a_picture_has_the_shape_of_the_screen() {
+        let screen = UVec2::new(7680, 2160);
+        assert_eq!(picture_size(screen, 0), screen);
+        assert_eq!(picture_size(screen, 2160), screen);
+        assert_eq!(picture_size(screen, 4320), screen);
+        assert_eq!(picture_size(screen, 1440), UVec2::new(5120, 1440));
+        // Far fewer lines than the render scale may leave.
+        assert_eq!(picture_size(screen, 360), UVec2::new(1280, 360));
     }
 }

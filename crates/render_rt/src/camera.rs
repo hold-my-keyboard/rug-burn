@@ -94,12 +94,13 @@ impl Plan {
     fn new(
         settings: &RenderSettings,
         capabilities: &RenderCapabilities,
-        output: Option<UVec2>,
+        screen: Option<UVec2>,
     ) -> Self {
+        let picture = screen.map(|size| settings.picture_size(size));
         Self {
             mode: settings.effective_rt(capabilities),
             bounces: settings.bounces,
-            light_samples: settings.light_samples_on(output),
+            light_samples: settings.light_samples_on(picture),
         }
     }
 }

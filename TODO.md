@@ -35,9 +35,9 @@ These have a test: `#[ignore]` with a pointer to this page, or a ceiling (`TOLER
 
 ## Picture
 
-- [ ] Measure Baseline on an RTX 2080 Ti. RTX 3090 Ti and RTX 4090 are now measured
+- [ ] Measure Baseline on an RTX 2080 Ti. The RTX 3090 Ti is measured
       ([table](docs/RENDERING.md#measuring)).
-- [ ] Find out why one picture in a hundred takes 31 ms in 4K and 42 ms at 7680x2160, when half of them take 15 and 26 ms.
+- [ ] Measure the RTX 4090 again, now that every pixel is drawn.
 - [ ] DLSS is not wired up; [RENDERING.md](docs/RENDERING.md#dlss) says what it needs. It wants NVIDIA's SDK.
 - [ ] Motion blur exists (Settings, Picture) but is off by default and was never judged.
 - [ ] A thin aerial on a fast car is a dashed line: it is narrower than a pixel.

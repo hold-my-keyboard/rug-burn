@@ -57,11 +57,17 @@ vectors, then a gather that asks for every sample who lies in front (`motion.wes
 
 `volumetrics/node.rs`: `sun_rays` traces one depth map of the window as the sun sees it (512 x 512; from the
 shadow maps without ray tracing), `march` walks the view ray through the prism behind the window and looks at
-the lamps four times, dealt out by their exact contributions, with one shadow ray, at about 540 lines;
+the lamps four times, dealt out by their exact contributions, with one shadow ray, at about 720 lines;
 `filter` smooths over space and time; `add` spreads the result by distance. `motes.rs` draws 3,200 flakes
 straight into a layer of the lens, each with its own circle of confusion, lit by the same sun map.
 
 Never pass the `Lens` struct to a shader function by value: copying its array cost 8 ms at 4K.
+
+**While driving everything is sharp**, and there is no film grain: people took both for faults of the picture. Each has a
+switch (`lens_blur_driving`, `film_grain`). Menus, garage and the camera team keep the soft lens (`lens_blur`).
+
+`prefilter` takes the nearest depth around every pixel, not the pixel's own. Colours are steadied by the upscaler, depths are
+not, so the outline of something sharp in front counted as blurred background in every other frame and flickered.
 
 ## Try it
 

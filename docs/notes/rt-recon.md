@@ -63,7 +63,12 @@ Decisions worth knowing:
 `Upscaler` sits on the `GameCamera`; `controller.rs` sets its `scale` from `RenderTelemetry::gpu_ms`, and
 leaves it alone if the card reports no time. While the window waits for the screen it never aims at more
 frames than the screen shows (`watch_screen`). Set `Upscaler.reset = true` on a camera cut (the camera does).
-Passes: `prepare` (what can be trusted), `accumulate`, `sharpen`.
+Passes: `prepare` (what can be trusted), `accumulate`, `sharpen`. The first runs at the internal resolution, the second at
+that of the finished picture, the third at the screen's: where those two differ (`RenderSettings::resolution`), it stretches
+the picture with a cubic filter instead of sharpening it.
+
+Textures are read half a mip level sharper than the finished picture asks for (`jitter::mip_bias`). It was a whole level: that
+looks crisp while nothing moves, and crawls on rug and plastic as soon as the camera does.
 
 What keeps the edges of moving things clean, all of it in `prepare.wesl` and `accumulate.wesl`:
 

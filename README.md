@@ -56,7 +56,7 @@ A person gave the direction, played, looked at pictures and films, said what was
 **The small print of the test.** In the first 19 minutes a wrong setting sent 28 of the helpers to Sonnet 5.5; Opus 5.6 took
 over their drafts and wrote everything since. The light is computed by a changed copy of Bevy's own ray tracer, Solari. The
 sounds in the film were generated with ElevenLabs and most of its music with Suno, from requests that Opus wrote. The film was
-recorded picture by picture at full 4K; live, the game draws fewer pixels and scales them up ([how fast it runs](#how-fast-it-runs)). And it is a test, not a finished game.
+recorded picture by picture at full 4K, slower than the game runs live ([how fast it runs](#how-fast-it-runs)). And it is a test, not a finished game.
 [TODO.md](TODO.md) lists what we know to be wrong, with numbers; [ROADMAP.md](ROADMAP.md) says what comes next.
 
 ## Since that night
@@ -172,6 +172,23 @@ lets go of the gas. All twelve cars, the first night against now:
 The film shows the driving of the first night. More in the [notes about the driving](docs/notes/dynamics.md) and
 [about the camera and the aim](docs/notes/camera.md).
 
+### The fourth pass: a sharp and calm picture
+
+The picture was grainy, highlights crawled over the furniture, and on a large screen the game drew a quarter of the pixels and
+stretched them. On the same day Opus 5.6 went through that as well:
+
+* **Every pixel is drawn.** Resolution, upscaling and a frame rate to hold are settings now, and upscaling is off until you
+  turn it on.
+* **No film grain**, and far less blur. Both have a slider.
+* **Calmer light**: with a camera that stands still the picture flickers a third as much as before (0.5 instead of 1.6 steps
+  of 255). The rug and the floor behind your own car are no longer grainy, and the thin smoke that seemed to hang over dark
+  plastic is gone. All of it was noise.
+* **Faster**: a full picture of 7680x2160 takes the RTX 3090 Ti 31 ms, where it was 37 with the same rays before.
+* **The right graphics card**: with more than one in the computer the game takes the fastest that is not busy. It used to take
+  the one in the first slot.
+* **Blocks lie still** again after somebody knocked them over, where they used to tremble for ever, and clothes no longer reach
+  through wood.
+
 **Next:** what the person says after driving it ([Roadmap](ROADMAP.md)).
 
 ## Play it
@@ -274,8 +291,9 @@ ready. Ctrl+C, `kill` or `systemctl stop` end it properly, and the players are t
 | | |
 | :-- | :-- |
 | `--tier raster\|baseline\|recommended\|extreme` | quality for this start, for example when the saved one does not run |
-| `--gpu 3090` | part of the name of the graphics card |
+| `--gpu 3090` | part of the name of the graphics card, if it is not to be the fastest one |
 | `--size 2560x1440` | a window of that size |
+| `--lines 1080` | a picture with fewer lines than the screen has |
 | `--scene match --mode race --shell zipline` | straight into a match |
 | `--host 6464`, `--join 192.168.1.20`, `--name Ann` | straight into a network game |
 | `--mute` | no sound |
@@ -330,29 +348,31 @@ sticks.
 
 ## How fast it runs
 
-Measured on an **RTX 4090** and an **RTX 3090 Ti** with a Ryzen 9 9950X3D, in a match with 12 cars in the whole room (720
-frames each, 540 measured after warm-up; dynamic resolution enabled where the tier uses it):
+The game draws every pixel of your screen. Measured on an **RTX 3090 Ti** with a Ryzen 9 9950X3D, in a match with 12 cars in the
+whole room (720 frames each, 540 measured after warm-up):
 
-| Quality | Screen | RTX 4090 | RTX 4090 99% | RTX 3090 Ti | RTX 3090 Ti 99% |
-| :-- | :-- | --: | --: | --: | --: |
-| Raster | 1920x1080 | 180 | 7.4 ms | 136 | 9.1 ms |
-| Baseline | 1920x1080 | 244 | 4.6 ms | 162 | 6.8 ms |
-| Recommended | 1920x1080 | 137 | 7.8 ms | 112 | 10.5 ms |
-| Recommended | 2560x1440 | 96 | 10.9 ms | 88 | 12.8 ms |
-| Recommended | 3840x2160 | 74 | 16.6 ms | 66 | 31.4 ms |
-| Extreme | 7680x2160 | 67 | 18.9 ms | 37 | 42.4 ms |
+| Quality | Screen | Light | Frames a second | 99% of them within |
+| :-- | :-- | :-- | --: | --: |
+| Raster | 1920x1080 | no rays | 124 | 13.2 ms |
+| Baseline | 1920x1080 | some rays | 186 | 5.7 ms |
+| Recommended | 1920x1080 | all rays | 80 | 18.8 ms |
+| Recommended | 2560x1440 | all rays | 53 | 21.1 ms |
+| Recommended | 3840x2160 | some rays | 60 | 23.0 ms |
+| Extreme | 7680x2160 | some rays | 32 | 60.0 ms |
 
-The cards each setting is made for. Nobody has measured it on the RTX 2080 Ti yet:
+An **RTX 4090** was 1.8 times as fast the last time both were measured, which was before the game drew every pixel. The cards
+each setting is made for; nobody has measured it on the RTX 2080 Ti yet:
 
 | Quality | Made for | Light |
 | :-- | :-- | :-- |
 | Raster | any card with Vulkan | shadow maps, and light that is worked out once and kept |
 | Baseline | GeForce RTX 2080 Ti, 1920x1080 | ray-traced shadows and reflections on top of that |
-| Recommended | GeForce RTX 3090, 2560x1440 to 3840x2160 | everything ray-traced |
-| Extreme | GeForce RTX 4090, 7680x2160 | everything ray-traced, in the finest quality |
+| Recommended | GeForce RTX 3090, up to 3840x2160 | everything ray-traced up to 2560x1440, above that like Baseline |
+| Extreme | GeForce RTX 4090, up to 7680x2160 | the same with the finest models and the most particles |
 
-The game picks one on the first start; Settings, Picture changes it at any time. The renderer draws fewer pixels when it has
-to and puts them together again with an upscaler of its own. How all of that works: [RENDERING.md](docs/RENDERING.md).
+The game picks one on the first start, with as many rays as your card has time for at the full resolution of the screen.
+Settings, Picture changes all of it at any time: quality, rays, resolution, upscaling, and a frame rate to hold. The upscaler
+is the game's own and off until you turn it on. How all of that works: [RENDERING.md](docs/RENDERING.md).
 
 ## What is inside
 

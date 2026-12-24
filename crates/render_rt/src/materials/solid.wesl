@@ -1,7 +1,7 @@
 //! Everything solid: plastics, metals, wood, cloth, paper, stone. Textures if there are any, then fine
 //! structure, slow variation, worn edges, scratches, fingerprints and dust.
 
-import package::materials::bindings::{Toy, TEXTURED, albedo_at, albedo_size, normal_at, orm_at};
+import package::materials::bindings::{Toy, TEXTURED, albedo_at, albedo_size, noise_at, normal_at, orm_at};
 import package::materials::gbuffer::{Pixel, CLASS_CLOTH, CLASS_COAT, CLASS_GLASS, CLASS_GLOW_THROUGH, MIN_ROUGHNESS};
 import package::materials::noise::{noise2, noise3, pebbles, random2, visible};
 import package::materials::relief::{FIBRES, PORES, SILVER, structure};
@@ -79,8 +79,8 @@ fn frayed(s: Spot, toy: Toy, texel: f32) -> vec2<f32> {
 
 /// Light and dark years of the tree, about -1..1: streaks along the grain, longer than any texture.
 fn streaks(s: Spot) -> f32 {
-    let wide = noise2(vec2(s.uv.x / 2.7, s.uv.y / 95.0) + s.dice.xy * 50.0, 43).x;
-    let fine = noise2(vec2(s.uv.x / 0.8, s.uv.y / 38.0) + s.dice.yz * 50.0, 44).x;
+    let wide = noise_at(s.slot, vec3(vec2(s.uv.x / 2.7, s.uv.y / 95.0) + s.dice.xy * 50.0, 3.0));
+    let fine = noise_at(s.slot, vec3(vec2(s.uv.x / 0.8, s.uv.y / 38.0) + s.dice.yz * 50.0, 4.0));
     return wide * 0.65 + fine * 0.35;
 }
 
@@ -104,15 +104,15 @@ fn solid(s: Spot, instance: u32, toy: Toy) -> Pixel {
     }
 
     // Slow variation: no two boards, bricks or tyres look the same.
-    let drift = noise3(s.field / toy.variation.x + s.dice * 31.0);
-    let drift2 = noise3(s.field / (toy.variation.x * 0.31) + s.dice * 17.0 + 5.0);
-    let slow = drift.x * 0.65 + drift2.x * 0.35;
+    let drift = noise_at(s.slot, s.field / toy.variation.x + s.dice * 31.0);
+    let drift2 = noise_at(s.slot, s.field / (toy.variation.x * 0.31) + s.dice * 17.0 + 5.0);
+    let slow = drift * 0.65 + drift2 * 0.35;
     let own = (s.dice.x - 0.5) * 1.2;
     color *= 1.0 + toy.variation.y * (slow + own);
     if toy.ids.w == PORES || toy.ids.w == FIBRES {
         color = pow(max(color, vec3(0.0)), vec3(1.0 + STREAKS * streaks(s)));
     }
-    color *= vec3(1.0 + toy.variation.w * drift2.x, 1.0, 1.0 - toy.variation.w * drift2.x);
+    color *= vec3(1.0 + toy.variation.w * drift2, 1.0, 1.0 - toy.variation.w * drift2);
     roughness += toy.variation.z * slow;
 
     // Fine structure and moulding waviness. What the texture shows already is not drawn twice.

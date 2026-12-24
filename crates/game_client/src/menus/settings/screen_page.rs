@@ -1,4 +1,4 @@
-//! The window, vsync and the frame limiter.
+//! The window, vsync, the frame limiter and the graphics card.
 
 use super::Rebuild;
 use crate::menus::rows::{choice, nearest, switch};
@@ -7,6 +7,7 @@ use crate::ui::*;
 use bevy::prelude::*;
 use bevy::ui_widgets::ValueChange;
 use bevy::window::Monitor;
+use render_rt::prelude::GraphicsCards;
 
 const LIMITS: [u32; 10] = [0, 30, 60, 72, 90, 120, 144, 165, 240, 360];
 /// Window sizes on offer, as far as they fit on the largest monitor.
@@ -42,10 +43,19 @@ fn sizes(now: UVec2, monitors: &Query<&Monitor>) -> Vec<UVec2> {
     sizes
 }
 
+/// `RTX 4090` for `NVIDIA GeForce RTX 4090`.
+fn short(card: &str) -> &str {
+    let plain = card.split(" (").next().unwrap_or(card);
+    let series = ["RTX", "GTX", "RX", "Arc"];
+    let start = series.iter().filter_map(|name| plain.find(name)).min();
+    &plain[start.unwrap_or(0)..]
+}
+
 pub(super) fn build(
     list: In<Entity>,
     mut commands: Commands,
     prefs: Res<GraphicsPrefs>,
+    cards: Res<GraphicsCards>,
     monitors: Query<&Monitor>,
 ) {
     let windowed = prefs.screen == ScreenMode::Windowed;
@@ -53,7 +63,7 @@ pub(super) fn build(
     commands.entity(*list).with_children(|rows| {
         rows.spawn(choice(
             "Window",
-            "Fullscreen keeps the resolution of your desktop.",
+            "Fullscreen fills the screen. The resolution of the picture is on the page Picture.",
             ScreenMode::ALL
                 .iter()
                 .map(|m| m.label().to_owned())
@@ -105,5 +115,46 @@ pub(super) fn build(
                 prefs.frame_limit = LIMITS.get(ev.index).copied().unwrap_or(0);
             },
         ));
+        if cards.0.len() > 1 {
+            let names = cards.0.iter().map(|card| short(card).to_owned());
+            let picked = prefs.card.as_ref();
+            let index = picked.and_then(|card| cards.0.iter().position(|c| c == card));
+            rows.spawn(choice(
+                "Graphics card",
+                format!(
+                    "Automatic takes the fastest one that is not busy, now {}. Counts from the next start.",
+                    cards.best().map_or("unknown", short)
+                ),
+                std::iter::once("Automatic".to_owned())
+                    .chain(names)
+                    .collect(),
+                index.map_or(0, |i| i + 1),
+                |ev: On<StepperChanged>,
+                 mut prefs: ResMut<GraphicsPrefs>,
+                 cards: Res<GraphicsCards>| {
+                    let card = ev.index.checked_sub(1).and_then(|i| cards.0.get(i));
+                    prefs.card = card.cloned();
+                },
+            ));
+        }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cards_go_by_the_name_people_know() {
+        assert_eq!(short("NVIDIA GeForce RTX 4090"), "RTX 4090");
+        assert_eq!(short("AMD Radeon RX 7900 XTX (RADV NAVI31)"), "RX 7900 XTX");
+        assert_eq!(
+            short("AMD Radeon Graphics (RADV RAPHAEL_MENDOCINO)"),
+            "AMD Radeon Graphics"
+        );
+        assert_eq!(
+            short("Intel(R) Arc(tm) B580 Graphics (BMG G21)"),
+            "Arc(tm) B580 Graphics"
+        );
+    }
 }

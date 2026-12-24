@@ -16,6 +16,7 @@ use bevy::core_pipeline::deferred::DEFERRED_LIGHTING_PASS_ID_DEPTH_FORMAT;
 use bevy::core_pipeline::deferred::copy_lighting_id::DeferredLightingIdDepthTexture;
 use bevy::core_pipeline::schedule::{Core3d, Core3dSystems};
 use bevy::diagnostic::FrameCount;
+use bevy::image::ToExtents;
 use bevy::light::GlobalAmbientLight;
 use bevy::pbr::deferred::SkipDeferredLighting;
 use bevy::pbr::{
@@ -98,13 +99,30 @@ pub struct RoomOptions {
     windows: Vec<BakeWindow>,
 }
 
+/// From this many pixels on every second block of four does without the most expensive rays. A picture
+/// of 3840x2160 then still has more of them than one of 2560x1440.
+const MANY_PIXELS: u32 = 8_000_000;
+
+impl RoomOptions {
+    /// What the shader makes of `rays` in a picture of this size.
+    fn rays_in(&self, internal: UVec2) -> u32 {
+        if self.rays <= 1 && internal.element_product() >= MANY_PIXELS {
+            0
+        } else {
+            self.rays.max(1)
+        }
+    }
+}
+
 /// The lit picture of the last frame, for reflections and for light that bounces between things
-/// on the screen.
+/// on the screen. Rays find both without it.
 #[derive(Component)]
 pub struct PreviousPicture {
     texture: Texture,
     pub view: TextureView,
     size: UVec2,
+    /// Whether anybody looks at the picture. If not, the texture is a single pixel, and black.
+    kept: bool,
     /// Part of the texture the last frame filled.
     filled: Option<UVec2>,
 }
@@ -158,14 +176,28 @@ fn start(
     let [a, b, c, d, e] = room_entries();
     let layout = BindGroupLayoutDescriptor::new(
         "room_lighting_layout",
-        &BindGroupLayoutEntries::sequential(FRAGMENT, (a, b, c, d, e, picture(), picture())),
+        &BindGroupLayoutEntries::sequential(
+            FRAGMENT,
+            (a, b, c, d, e, picture(), picture(), picture()),
+        ),
     );
     let [a, b, c, d, e] = room_entries();
     let traced_layout = BindGroupLayoutDescriptor::new(
         "room_lighting_traced_layout",
         &BindGroupLayoutEntries::sequential(
             FRAGMENT,
-            (a, b, c, d, e, picture(), picture(), picture(), picture()),
+            (
+                a,
+                b,
+                c,
+                d,
+                e,
+                picture(),
+                picture(),
+                picture(),
+                picture(),
+                picture(),
+            ),
         ),
     );
     let shader = load_embedded_asset!(assets.as_ref(), "room_lighting.wesl");
@@ -354,20 +386,16 @@ pub fn prepare_views(
             continue;
         };
         let internal = smaller.map_or(output, |s| s.0);
-        let before = previous
-            .as_ref()
-            .filter(|p| p.size == output)
-            .and_then(|p| p.filled);
+        let kept = mode.0 != RtMode::Hybrid;
+        let previous = previous.filter(|p| p.size == output && p.kept == kept);
+        let before = previous.as_ref().and_then(|p| p.filled);
         match previous {
-            Some(mut previous) if previous.size == output => previous.filled = Some(internal),
-            _ => {
+            Some(mut previous) => previous.filled = Some(internal),
+            None => {
+                let size = if kept { output } else { UVec2::ONE };
                 let texture = device.create_texture(&TextureDescriptor {
                     label: Some("room_previous_picture"),
-                    size: Extent3d {
-                        width: output.x,
-                        height: output.y,
-                        depth_or_array_layers: 1,
-                    },
+                    size: size.to_extents(),
                     mip_level_count: 1,
                     sample_count: 1,
                     dimension: TextureDimension::D2,
@@ -379,6 +407,7 @@ pub fn prepare_views(
                     view: texture.create_view(&default()),
                     texture,
                     size: output,
+                    kept,
                     filled: Some(internal),
                 });
             }
@@ -392,7 +421,7 @@ pub fn prepare_views(
             contact_shadows: if options.contact_shadows { 0.85 } else { 0.0 },
             ambient: options.ambient,
             window_count: options.windows.len().min(MAX_WINDOWS) as u32,
-            rays: options.rays,
+            rays: options.rays_in(internal),
             ..default()
         };
         for (slot, window) in uniform.windows.iter_mut().zip(&options.windows) {
@@ -473,7 +502,8 @@ fn room_lighting(
         return;
     };
     let textures = room_textures(light.as_deref(), &images, &fallback, &pipeline);
-    let near = light_near.map_or(&pipeline.nothing_near, HalfLight::near);
+    let nothing = &pipeline.nothing_near;
+    let [guide, near] = light_near.map_or([nothing, nothing], HalfLight::near);
     let group = if let Some([reflections, shadows]) = light_near.and_then(HalfLight::traced) {
         ctx.render_device().create_bind_group(
             "room_lighting_traced",
@@ -485,6 +515,7 @@ fn room_lighting(
                 textures.probes,
                 &pipeline.smooth,
                 &previous.view,
+                guide,
                 near,
                 reflections,
                 shadows,
@@ -501,6 +532,7 @@ fn room_lighting(
                 textures.probes,
                 &pipeline.smooth,
                 &previous.view,
+                guide,
                 near,
             )),
         )
@@ -539,16 +571,13 @@ fn room_lighting(
     span.end(&mut pass);
     drop(pass);
 
-    // Kept for the next frame.
-    ctx.command_encoder().copy_texture_to_texture(
-        target.main_texture().as_image_copy(),
-        previous.texture.as_image_copy(),
-        Extent3d {
-            width: room.internal.x,
-            height: room.internal.y,
-            depth_or_array_layers: 1,
-        },
-    );
+    if previous.kept {
+        ctx.command_encoder().copy_texture_to_texture(
+            target.main_texture().as_image_copy(),
+            previous.texture.as_image_copy(),
+            room.internal.to_extents(),
+        );
+    }
 }
 
 fn read_options(
@@ -568,6 +597,7 @@ fn read_options(
 
 pub fn plugin(app: &mut App) {
     load_shader_library!(app, "room.wesl");
+    load_shader_library!(app, "past.wesl");
     load_shader_library!(app, "screen.wesl");
     load_shader_library!(app, "shading.wesl");
     load_shader_library!(app, "sun_shadow.wesl");
@@ -615,8 +645,8 @@ pub fn plugin(app: &mut App) {
 pub enum RoomLightingSystems {
     /// Rays and walks over the screen, at half resolution.
     Trace,
-    /// Takes the noise out and brings the result to full resolution.
+    /// Takes the noise out.
     Filter,
-    /// Lights the G-buffer.
+    /// Lights the G-buffer, with every pixel fetching its share of the above.
     Light,
 }

@@ -18,7 +18,7 @@ use bevy::render::view::ExtractedView;
 
 /// Light scattered per unit of length into every direction at a dust density of 1. Chosen by eye:
 /// beams should be there when you look for them, never veil the room.
-pub(crate) const SCATTERING: f32 = 1.05e-3;
+pub(crate) const SCATTERING: f32 = 0.8e-3;
 /// Colour of the dust.
 const DUST_COLOUR: Vec3 = Vec3::new(1.0, 0.95, 0.87);
 /// Smoke and explosions cover the light in the air beyond this distance from the camera, not the
@@ -27,15 +27,15 @@ const IN_FRONT: f32 = 34.0;
 /// Nothing is marched beyond this.
 const FARTHEST: f32 = 700.0;
 /// Share of a new frame in the smoothed result.
-const NEW_SHARE: f32 = 0.09;
+const NEW_SHARE: f32 = 0.06;
 /// World size of one tile of the dust pattern, and how the air moves (units per second): slowly
 /// rising in the sun and drifting along the window.
 const PATTERN_SIZE: f32 = 96.0;
-const DRIFT: Vec3 = Vec3::new(0.9, 0.5, 0.35);
+const DRIFT: Vec3 = Vec3::new(0.45, 0.25, 0.18);
 /// Texels of the sun map along each side.
 pub(crate) const SUN_MAP: u32 = 512;
 /// Height the small picture aims at. The real one is the internal size over a whole number.
-const TARGET_HEIGHT: f32 = 540.0;
+const TARGET_HEIGHT: f32 = 720.0;
 
 /// The numbers for the shaders, see `shaders/air.wesl`.
 #[derive(Clone, Default, ShaderType)]
@@ -281,8 +281,9 @@ mod tests {
     #[test]
     fn the_small_picture_is_a_whole_fraction_and_never_empty() {
         for (internal, small) in [
-            (UVec2::new(3840, 2160), UVec2::new(960, 540)),
-            (UVec2::new(2560, 1440), UVec2::new(854, 480)),
+            (UVec2::new(7680, 2160), UVec2::new(2560, 720)),
+            (UVec2::new(3840, 2160), UVec2::new(1280, 720)),
+            (UVec2::new(2560, 1440), UVec2::new(1280, 720)),
             (UVec2::new(1920, 1080), UVec2::new(960, 540)),
             (UVec2::new(640, 360), UVec2::new(320, 180)),
             (UVec2::ONE, UVec2::ONE),

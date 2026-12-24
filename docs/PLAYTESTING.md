@@ -18,7 +18,7 @@ Useful game arguments (`rug_burn --help` lists all):
 * `--scene match|garage|menu|viewer`, `--mode deathmatch|teams|king|race`, `--shell brickhouse`,
   `--combatants 12`, `--skill veteran`, `--seed 7`, `--minutes 0.5`, `--autoplay` (a bot drives your car)
 * `--page home|setup|lobby|settings|room|results` with `--scene menu`: that page of the menus. The last two
-  are filled with made-up players
+  are filled with made-up players. `driving`, `picture`, `screen`, `sound`, `controls` and `player` open the settings there
 * `--shots "120:a.png,240:b.png"` with `--frames 250`. Frames count from the end of loading
 * `--camera "x,y,z:tx,ty,tz:fov"` for a fixed camera anywhere in the room
 * `GAME_ORBIT="yaw,height,distance,fov"` (environment variable, developer builds) puts the camera next to your own car
@@ -31,8 +31,10 @@ Useful game arguments (`rug_burn --help` lists all):
   the sound. `GAME_FILM_CODEC` replaces the encoder's options
 * `--stems` next to `--sound clip.wav`: one more file for every group of sounds (own car, own weapons, other cars, effects,
   room, music, interface, announcer, echo), to try another balance or another song on the same fight
-* `--tier baseline|recommended|extreme|raster`, `--rt off|hybrid|full|reference`, `--scale 0.67`,
-  `--size 3840x2160`
+* `--tier baseline|recommended|extreme|raster`, `--rt off|hybrid|full|reference`, `--size 3840x2160`, `--lines 1440` for a
+  picture of fewer lines than the screen, `--scale 0.67` for upscaling
+* `--shaders crates/render_rt/src` takes the renderer's shaders from that folder instead of the built-in ones: to try a change
+  without a build
 
 Scripted runs advance exactly 1/60 s per frame, so the same arguments give the same match.
 

@@ -158,6 +158,11 @@ struct Lines {
 /// Fine parallel lines along y. The lines keep a width of a few pixels at any distance, so the
 /// stretched highlight stays while the lines get coarser.
 fn brushed(at: vec2<f32>, pixel: f32, cell: f32, steep: f32, stretch: f32) -> Lines {
+    // Far away the lines would only shimmer; the gloss they take away stays.
+    let near_enough = 1.0 - smoothstep(0.03, 0.2, pixel);
+    if near_enough <= 0.0 {
+        return Lines(0.0, 1.0, 0.0, steep * 0.7);
+    }
     let widest = max(cell, pixel * 2.5);
     let level = max(log2(widest / cell), 0.0);
     let near = cell * exp2(floor(level));
@@ -166,8 +171,6 @@ fn brushed(at: vec2<f32>, pixel: f32, cell: f32, steep: f32, stretch: f32) -> Li
     let b = noise2(vec2(at.x / (near * 2.0), at.y / (near * 2.0 * stretch)), 12);
     let across = mix(a.y, b.y, part);
     let tone = mix(a.x, b.x, part);
-    // Far away the lines would only shimmer; the gloss they take away stays.
-    let near_enough = 1.0 - smoothstep(0.03, 0.2, pixel);
     return Lines(
         across * steep * 0.5 * near_enough,
         1.0 + 0.07 * tone * near_enough,

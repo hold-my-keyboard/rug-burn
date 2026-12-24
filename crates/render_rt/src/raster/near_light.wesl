@@ -7,7 +7,7 @@
 import bevy_render::maths::PI;
 import bevy_render::view::View;
 import room_solari::realtime::surface::unpack_surface;
-import package::raster::room::Room;
+import package::raster::{past::block_normal, room::Room};
 
 @group(0) @binding(0) var<uniform> view: View;
 @group(0) @binding(1) var<uniform> room: Room;
@@ -79,7 +79,8 @@ fn near_light(@builtin(global_invocation_id) id: vec3<u32>) {
     let normal = (view.view_from_world * vec4(world_normal, 0.0)).xyz;
     let position = position_at(pixel);
     let to_camera = normalize(-position);
-    textureStore(guide_out, id.xy, vec4(-position.z, octahedral(world_normal), 1.0));
+    let faces = block_normal(gbuffer, depth_picture, id.xy, depth, room.internal);
+    textureStore(guide_out, id.xy, vec4(-position.z, octahedral(faces), 1.0));
 
     let pixels_per_unit = 0.5 * room.internal.y * view.clip_from_view[1][1] / -position.z;
     let radius = min(RADIUS * pixels_per_unit, LARGEST_RADIUS * room.internal.y);

@@ -18,6 +18,7 @@ use core_sim::combat::aim::barrel;
 use core_sim::layers::world_layers;
 use core_sim::prelude::*;
 use leafwing_input_manager::prelude::*;
+use render_rt::prelude::RenderSettings;
 use std::time::Duration;
 
 /// Length of the floor. Much larger and the physics gets contacts wrong now and then.
@@ -67,6 +68,7 @@ impl Ride {
         app.insert_resource(args)
             .init_resource::<ControlPrefs>()
             .init_resource::<DrivePrefs>()
+            .init_resource::<RenderSettings>()
             .init_resource::<Playing>()
             .init_state::<AppState>()
             .add_sub_state::<MatchView>()

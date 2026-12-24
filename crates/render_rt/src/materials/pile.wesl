@@ -3,7 +3,7 @@
 //! sink in, and the ray-traced scene, which only knows the ground, still agrees with physics.
 
 import package::materials::bindings::globals;
-import package::materials::bindings::{Toy, TEXTURED, albedo_at, height_at, height_size, normal_at, orm_at, sharpen};
+import package::materials::bindings::{Toy, TEXTURED, albedo_at, height_at, height_size, noise_at, normal_at, orm_at, sharpen};
 import package::materials::gbuffer::{Pixel, CLASS_CLOTH};
 import package::materials::noise::{noise2, noise3, pebbles, random2, visible};
 import package::materials::spot::{Spot, bumped, footprint, slope_uv};
@@ -28,8 +28,10 @@ const TIP_LIGHT: f32 = 1.05;
 const MEAN_LIGHT: f32 = 0.95;
 /// Light that comes back from deep in the wool has met more of it and has more of its colour.
 const DEEP_COLOR: f32 = 0.35;
-const MOST_STEPS: f32 = 30.0;
-const FEWEST_STEPS: f32 = 12.0;
+/// Even steps on the way down until the eye is inside a yarn, and closer looks from there on.
+const MOST_STEPS: f32 = 18.0;
+const FEWEST_STEPS: f32 = 8.0;
+const CLOSER_LOOKS: i32 = 2;
 
 struct Fur {
     pixel: Pixel,
@@ -74,8 +76,19 @@ fn fur(s: Spot, toy: Toy, frag: vec2<f32>) -> Fur {
             let ground = pile_height(s, toy, s.uv + drift * depth * at, lod);
             let gap = (1.0 - at) - ground;
             if gap <= 0.0 {
-                let k = gap_before / max(gap_before - gap, 1e-4);
-                t = mix(before, at, k);
+                // The surface lies between the last two steps. Straight lines through what is known find it.
+                var above = vec2(before, gap_before);
+                var below = vec2(at, gap);
+                t = mix(above.x, below.x, above.y / max(above.y - below.y, 1e-4));
+                for (var look = 0; look < CLOSER_LOOKS; look++) {
+                    let left = (1.0 - t) - pile_height(s, toy, s.uv + drift * depth * t, lod);
+                    if left > 0.0 {
+                        above = vec2(t, left);
+                    } else {
+                        below = vec2(t, left);
+                    }
+                    t = mix(above.x, below.x, above.y / max(above.y - below.y, 1e-4));
+                }
                 break;
             }
             before = at;
@@ -112,12 +125,14 @@ fn fur(s: Spot, toy: Toy, frag: vec2<f32>) -> Fur {
     }
     // Loose fibres on the yarn, finer than the texture. On the steep sides of a yarn the texture is
     // pulled long, there they have to do most of the work.
-    let wool = noise3(vec3(uv.x, t * depth, uv.y) / FIBRE + 3.0);
     let wool_seen = visible(FIBRE, s.pixel) * (1.0 + saturate(length(slope) * 0.6));
-    color *= 1.0 + 0.22 * wool.x * wool_seen;
-    slope += wool.yw * 0.3 * wool_seen;
+    if wool_seen > 0.0 {
+        let wool = noise3(vec3(uv.x, t * depth, uv.y) / FIBRE + 3.0);
+        color *= 1.0 + 0.22 * wool.x * wool_seen;
+        slope += wool.yw * 0.3 * wool_seen;
+    }
     // Trodden and brushed areas lie differently and look lighter or darker.
-    let brushed = noise3(s.world / 13.0).x * 0.6 + noise3(s.world / 4.1 + 7.0).x * 0.4;
+    let brushed = noise_at(s.slot, s.world / 13.0) * 0.6 + noise_at(s.slot, s.world / 4.1 + 7.0) * 0.4;
     color *= 1.0 + toy.variation.y * brushed;
     // Less light reaches the roots, but wool is no cave: they are a darker, warmer wool, not black.
     let open = mix(MEAN_LIGHT, mix(ROOT_LIGHT, TIP_LIGHT, smoothstep(0.0, 0.95, h)), near) * mix(0.7, 1.0, hollow);

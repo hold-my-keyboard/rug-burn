@@ -1,6 +1,7 @@
-//! Light worked out at half resolution: its textures, the averaging over time, the blur, and the
-//! way back up to full resolution (`half.wesl`). Raster mode puts the light between things on the
-//! screen through it, hybrid mode everything its rays find.
+//! Light worked out at half resolution: its textures, the averaging over time and the blur
+//! (`half.wesl`). Raster mode puts the light between things on the screen through it, hybrid mode
+//! everything its rays find. The lighting pass brings it back up to full resolution itself:
+//! three pictures of the full size in between took 0.7 ms and 400 MB at 7680x2160.
 
 use super::lighting::{RoomLightingSystems, RoomOptions, RoomView, prepare_views};
 use crate::camera::LightingMode;
@@ -13,7 +14,7 @@ use bevy::prelude::*;
 use bevy::render::camera::ExtractedCamera;
 use bevy::render::diagnostic::RecordDiagnostics;
 use bevy::render::render_resource::binding_types::{
-    texture_2d, texture_depth_2d, texture_storage_2d, uniform_buffer,
+    texture_2d, texture_storage_2d, uniform_buffer,
 };
 use bevy::render::render_resource::*;
 use bevy::render::renderer::{RenderContext, RenderDevice, RenderQueue, ViewQuery};
@@ -32,9 +33,10 @@ struct Step {
     previous_internal: Vec2,
     stride: i32,
     history: f32,
-    near: f32,
     /// 0 shows the raw light, noise and all.
     clean: u32,
+    white: f32,
+    travelled: f32,
 }
 
 /// One picture with its history.
@@ -44,8 +46,6 @@ struct Signal {
     /// The average over time, of this frame and the last.
     settled: [TextureView; 2],
     scratch: TextureView,
-    /// Full resolution.
-    full: TextureView,
 }
 
 /// Light at half resolution of one view.
@@ -58,10 +58,12 @@ pub struct HalfLight {
     near: Signal,
     /// Reflections and shadows, in hybrid mode.
     traced: Option<[Signal; 2]>,
+    /// How many blocks have just been uncovered: `hybrid/trace.wesl` counts them.
+    fresh: [Buffer; 2],
     /// Which of the pairs this frame writes.
     current: usize,
-    /// Internal resolution of the last frame, if it drew one.
-    before: Option<UVec2>,
+    /// Internal resolution of the last frame and where the camera was, if there was one.
+    before: Option<(UVec2, Vec3)>,
     internal: UVec2,
     steps: Vec<UniformBuffer<Step>>,
 }
@@ -96,7 +98,6 @@ impl Signal {
                 texture(device, "half_light_history", half),
             ],
             scratch: texture(device, "half_light_scratch", half),
-            full: texture(device, "half_light_full", size),
         }
     }
 }
@@ -113,6 +114,14 @@ impl HalfLight {
             ],
             near: Signal::new(device, size),
             traced: traced.then(|| [Signal::new(device, size), Signal::new(device, size)]),
+            fresh: [(); 2].map(|()| {
+                device.create_buffer(&BufferDescriptor {
+                    label: Some("half_light_fresh"),
+                    size: 4,
+                    usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
+                    mapped_at_creation: false,
+                })
+            }),
             current: 0,
             before: None,
             internal: size,
@@ -125,19 +134,29 @@ impl HalfLight {
         [&self.guide_raw, &self.near.raw]
     }
 
+    /// Distance and normal of everything in the last frame, and for how long it has been in the picture.
+    pub fn guide_before(&self) -> &TextureView {
+        &self.guide[1 - self.current]
+    }
+
+    /// Where the hybrid mode counts blocks that have just been uncovered, and how many there were before.
+    pub fn fresh(&self) -> [&Buffer; 2] {
+        [&self.fresh[self.current], &self.fresh[1 - self.current]]
+    }
+
     /// Where the hybrid mode writes reflections and shadows.
     pub fn traced_targets(&self) -> Option<[&TextureView; 2]> {
         self.traced.as_ref().map(|t| [&t[0].raw, &t[1].raw])
     }
 
-    /// Light and shade from things near a pixel, full resolution.
-    pub fn near(&self) -> &TextureView {
-        &self.near.full
+    /// Distance and normal of every block, and light and shade from things near it, without noise.
+    pub fn near(&self) -> [&TextureView; 2] {
+        [&self.guide[self.current], &self.near.raw]
     }
 
-    /// Reflections and shadows, full resolution, if they were traced.
+    /// Reflections and shadows without noise, if they were traced.
     pub fn traced(&self) -> Option<[&TextureView; 2]> {
-        self.traced.as_ref().map(|t| [&t[0].full, &t[1].full])
+        self.traced.as_ref().map(|t| [&t[0].raw, &t[1].raw])
     }
 }
 
@@ -167,15 +186,18 @@ pub(super) fn prepare(
         };
         let update = |light: &mut HalfLight| {
             light.current = 1 - light.current;
-            let before = light.before.replace(room.internal);
+            let eye = view.world_from_view.translation();
+            let before = light.before.replace((room.internal, eye));
             light.internal = room.internal;
+            let (internal_before, eye_before) = before.unwrap_or((room.internal, eye));
             let step = Step {
                 internal: room.internal.as_vec2(),
-                previous_internal: before.unwrap_or(room.internal).as_vec2(),
+                previous_internal: internal_before.as_vec2(),
                 stride: 1,
                 history: f32::from(before.is_some() && options.denoise),
-                near: view.clip_from_view.w_axis.z,
                 clean: options.denoise.into(),
+                white: 1.0 / camera.exposure.max(1.0e-9),
+                travelled: eye.distance(eye_before),
             };
             light.steps = BLURS
                 .iter()
@@ -199,12 +221,12 @@ pub(super) fn prepare(
     }
 }
 
-/// The three steps of `half.wesl`, for one signal and for three.
+/// The two steps of `half.wesl`, for one signal and for three.
 #[derive(Resource)]
 struct HalfPipelines {
     layouts: [BindGroupLayoutDescriptor; 2],
-    /// `[one signal, three signals][settle, blur, raise]`.
-    pipelines: [[CachedComputePipelineId; 3]; 2],
+    /// `[one signal, three signals][settle, blur]`.
+    pipelines: [[CachedComputePipelineId; 2]; 2],
     /// Stands in for a texture a step does not write.
     unused: TextureView,
 }
@@ -224,16 +246,11 @@ fn start(
         read(),
         write(),
         read(),
-        texture_depth_2d(),
-        texture_2d(TextureSampleType::Uint),
     );
-    let (a, b, c, d, e, f, g) = shared;
+    let (a, b, c, d, e) = shared;
     let one = BindGroupLayoutDescriptor::new(
         "half_light_layout",
-        &BindGroupLayoutEntries::sequential(
-            compute,
-            (a, b, c, d, e, f, g, read(), read(), write()),
-        ),
+        &BindGroupLayoutEntries::sequential(compute, (a, b, c, d, e, read(), read(), write())),
     );
     let three = BindGroupLayoutDescriptor::new(
         "half_light_traced_layout",
@@ -245,8 +262,6 @@ fn start(
                 c,
                 d,
                 e,
-                f,
-                g,
                 read(),
                 read(),
                 write(),
@@ -262,7 +277,7 @@ fn start(
     let shader = load_embedded_asset!(assets.as_ref(), "half.wesl");
     let layouts = [one, three];
     let pipelines = [false, true].map(|traced| {
-        ["settle", "blur", "raise"].map(|entry| {
+        ["settle", "blur"].map(|entry| {
             cache.queue_compute_pipeline(ComputePipelineDescriptor {
                 label: Some(format!("half_light_{entry}").into()),
                 layout: vec![layouts[usize::from(traced)].clone()],
@@ -284,7 +299,7 @@ fn start(
     });
 }
 
-/// Runs after the tracing pass and leaves light at full resolution.
+/// Runs after the tracing pass and leaves light without noise.
 fn half_light(
     view: ViewQuery<(&HalfLight, &ViewPrepassTextures)>,
     pipelines: Res<HalfPipelines>,
@@ -293,16 +308,12 @@ fn half_light(
 ) {
     let (light, prepass) = view.into_inner();
     let variant = usize::from(light.traced.is_some());
-    let [Some(settle), Some(blur), Some(raise)] =
+    let [Some(settle), Some(blur)] =
         pipelines.pipelines[variant].map(|id| cache.get_compute_pipeline(id))
     else {
         return;
     };
-    let (Some(depth), Some(gbuffer), Some(motion)) = (
-        prepass.depth_only_view(),
-        prepass.deferred_view(),
-        prepass.motion_vectors_view(),
-    ) else {
+    let Some(motion) = prepass.motion_vectors_view() else {
         return;
     };
     let layout = cache.get_bind_group_layout(&pipelines.layouts[variant]);
@@ -320,8 +331,6 @@ fn half_light(
             guides[1],
             guides[2],
             motion,
-            depth,
-            gbuffer,
             near_in,
             near_before,
             near_out,
@@ -335,7 +344,7 @@ fn half_light(
             Some([mirror, shadow]) => {
                 let [mirror_in, mirror_before, mirror_out] = pick(mirror, now);
                 let [shadow_in, shadow_before, shadow_out] = pick(shadow, now);
-                let (a, b, c, d, e, f, g, h, i, j) = shared;
+                let (a, b, c, d, e, f, g, h) = shared;
                 device.create_bind_group(
                     "half_light_traced",
                     &layout,
@@ -348,8 +357,6 @@ fn half_light(
                         f,
                         g,
                         h,
-                        i,
-                        j,
                         mirror_in,
                         mirror_before,
                         mirror_out,
@@ -374,17 +381,13 @@ fn half_light(
     let blurred_twice = group(&light.steps[1], [guide, guide, unused], |s, _| {
         [&s.scratch, &s.scratch, &s.raw]
     });
-    let raised = group(&light.steps[0], [guide, guide, unused], |s, _| {
-        [&s.raw, &s.raw, &s.full]
-    });
-    let (Some(settled), Some(blurred_once), Some(blurred_twice), Some(raised)) =
-        (settled, blurred_once, blurred_twice, raised)
+    let (Some(settled), Some(blurred_once), Some(blurred_twice)) =
+        (settled, blurred_once, blurred_twice)
     else {
         return;
     };
 
-    let small = groups(light.internal, 16);
-    let full = groups(light.internal, 8);
+    let count = groups(light.internal, 16);
     let diagnostics = ctx.diagnostic_recorder();
     let diagnostics = diagnostics.as_deref();
     let mut pass = ctx
@@ -394,11 +397,10 @@ fn half_light(
             timestamp_writes: None,
         });
     let span = diagnostics.pass_span(&mut pass, "half_light");
-    for (pipeline, bindings, count) in [
-        (settle, &settled, small),
-        (blur, &blurred_once, small),
-        (blur, &blurred_twice, small),
-        (raise, &raised, full),
+    for (pipeline, bindings) in [
+        (settle, &settled),
+        (blur, &blurred_once),
+        (blur, &blurred_twice),
     ] {
         pass.set_pipeline(pipeline);
         pass.set_bind_group(0, bindings, &[]);
