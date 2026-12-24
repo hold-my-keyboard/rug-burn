@@ -16,13 +16,22 @@ same way: a person plays and says what is not good enough, Claude Opus 5.6 does 
 
 * **Fixed**: grain on the rug and on the floor right behind your own car.
 * **Fixed**: highlights that crawled over the furniture, and thin smoke that seemed to hang over dark plastic. All of it was noise.
-* **Fixed**: with more than one graphics card in the computer the game took the one in the first slot. Now it takes the fastest
-  that is not busy, and Settings, Screen lets you choose another.
 * **Changed**: every pixel of the screen is drawn. On large screens it used to be as little as a quarter of them, stretched to fill
   the rest. To have the time for that, the game starts with some of the rays instead of all in 4K and above.
 * **Changed**: no film grain, and no blur from the lens while you drive. Both have a switch.
 * **Changed**: a picture of 7680x2160 takes an RTX 3090 Ti 31 ms, where it was 37 with the same rays.
 * **New**: a choice of resolutions in Settings, Picture. Upscaling is there as well, and off until you turn it on.
+
+### Swapping graphics cards
+
+This is for computers with hybrid graphics, like the creator's PC: the screen is plugged into the graphics built into the
+processor, and the game is drawn by one of two cards beside it that have no screen of their own, an RTX 4090 and an RTX 3090 Ti.
+
+* **New**: choose the card that draws in Settings, Screen, Graphics card, for example to keep the other one free for work. It counts
+  from the next start. `--gpu 3090` still does it for a single start.
+* **New**: on Automatic the game takes the fastest card, or the next one if other work keeps that one busy. It can tell that with
+  NVIDIA cards only.
+* **Fixed**: by itself the game used to take the card in the first slot, which is not always the fast one.
 
 ### Loose things and clothes
 
