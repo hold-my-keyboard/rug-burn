@@ -127,7 +127,11 @@ fn course(b: &mut Builder) {
     gate(20.0, 0.0, 178.0, EAST, 26.0);
     gate(112.0, 0.0, 142.0, EAST + half, 26.0);
     gate(139.0, 0.0, 20.0, NORTH, 16.0);
-    gate(141.0, 0.0, -100.0, NORTH, 18.0);
+    // Far from the road on the right, so that one swings wide for the turn onto it.
+    gate(133.0, 0.0, -100.0, NORTH, 20.0);
+    // In the mouth of the road up the drawers.
+    let foot = dresser::climb().at(6.0).pos;
+    gate(foot.x, foot.y, foot.z, SOUTH, 9.0);
     gate(161.0, 25.6, -50.0, SOUTH, 6.0);
     // In the middle of the bend above the stage.
     let bend = dresser::climb().at(dresser::APEX).pos;

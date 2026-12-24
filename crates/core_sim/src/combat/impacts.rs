@@ -17,7 +17,7 @@ use crate::modes::Ghost;
 use crate::shells::VehicleClass;
 use crate::stats::VehicleStats;
 use crate::units::TICK;
-use crate::vehicle::Vehicle;
+use crate::vehicle::{Tripped, Vehicle};
 use avian3d::prelude::*;
 use bevy::ecs::entity::EntityHashMap;
 use bevy::ecs::system::SystemParam;
@@ -26,6 +26,13 @@ use bevy::prelude::*;
 /// How fast everything moved just before the physics step.
 #[derive(Resource, Default)]
 pub struct Approach(EntityHashMap<(Vec3, Vec3)>);
+
+impl Approach {
+    /// Speed and spin of a body. Zero for whatever never moves.
+    pub fn of(&self, body: Entity) -> (Vec3, Vec3) {
+        self.0.get(&body).copied().unwrap_or_default()
+    }
+}
 
 /// Crashes of the last moments. One crash takes several ticks; only its hardest moment counts.
 #[derive(Resource, Default)]
@@ -174,6 +181,7 @@ pub fn collide(
     mut commands: Commands,
     collisions: Collisions,
     approach: Res<Approach>,
+    tripped: Res<Tripped>,
     mut crashes: ResMut<Crashes>,
     mut bodies: Bodies,
     mut flung: Query<&mut Flung>,
@@ -184,6 +192,9 @@ pub fn collide(
         let (Some(a), Some(b)) = (contact.body1, contact.body2) else {
             continue;
         };
+        if tripped.over(a, b) || tripped.over(b, a) {
+            continue;
+        }
         let impulse = contact.total_normal_impulse();
         // Contacts that are only about to touch carry no impulse.
         let Some(normal) = impulse.try_normalize() else {
@@ -337,7 +348,7 @@ fn strike(
         let share = (meeting.closing / CRUSH_FULL_LAUNCH).min(1.0);
         out.knocks.write(Knock {
             target: meeting.b,
-            impulse: (along + Vec3::Y * 0.9) * kick(CRUSH_LAUNCH * share, stats.mass),
+            impulse: (along + Vec3::Y * CRUSH_LIFT) * kick(CRUSH_LAUNCH * share, stats.mass),
             point: meeting.point,
         });
     }
@@ -455,8 +466,8 @@ mod tests {
     fn gentle_pushing_costs_nothing() {
         let (tank, buggy) = (stats(Shell::Thimble), stats(Shell::Dustmite));
         for brought in [0.0, 0.5, 1.0] {
-            assert_eq!(ram_damage(&tank, &buggy, 7.0, brought).0, 0.0);
-            assert_eq!(ram_damage(&buggy, &tank, 60.0, brought).0, 0.0);
+            assert_eq!(ram_damage(&tank, &buggy, 4.2, brought).0, 0.0);
+            assert_eq!(ram_damage(&buggy, &tank, 36.0, brought).0, 0.0);
         }
     }
 
@@ -466,8 +477,8 @@ mod tests {
         let (hit, crush) = ram_damage(&tank, &buggy, tank.top_speed, 1.0);
         assert!(crush && hit > buggy.hit_points * 0.5, "{hit}");
         // The buggy drives into the tank: the tank barely notices, the buggy does, no crush.
-        let (on_tank, _) = ram_damage(&buggy, &tank, 90.0, 1.0);
-        let (on_buggy, crushed) = ram_damage(&tank, &buggy, 90.0, 0.0);
+        let (on_tank, _) = ram_damage(&buggy, &tank, 54.0, 1.0);
+        let (on_buggy, crushed) = ram_damage(&tank, &buggy, 54.0, 0.0);
         assert!(on_tank < tank.hit_points * 0.02, "{on_tank}");
         assert!(!crushed && on_buggy > 8.0, "{on_buggy}");
     }
@@ -487,12 +498,12 @@ mod tests {
             );
             amount / stats(on).hit_points
         };
-        let rig_on_street = share(Shell::Longhaul, Shell::Nightshift, 45.0);
+        let rig_on_street = share(Shell::Longhaul, Shell::Nightshift, 27.0);
         assert!((0.4..0.75).contains(&rig_on_street), "{rig_on_street}");
-        let rig_on_buggy = share(Shell::Longhaul, Shell::Dustmite, 45.0);
+        let rig_on_buggy = share(Shell::Longhaul, Shell::Dustmite, 27.0);
         assert!(rig_on_buggy > rig_on_street, "{rig_on_buggy}");
-        assert!(share(Shell::BigGulch, Shell::Dustmite, 45.0) > 0.5);
-        assert!(share(Shell::Bulwark, Shell::Nightshift, 32.0) > 0.4);
+        assert!(share(Shell::BigGulch, Shell::Dustmite, 27.0) > 0.5);
+        assert!(share(Shell::Bulwark, Shell::Nightshift, 19.0) > 0.4);
         // Muscle cars are no juggernauts, not even head-on with everything they have.
         let (a, b) = (stats(Shell::Brickhouse), stats(Shell::Nightshift));
         let (even, crush) = ram_damage(&a, &b, a.top_speed + b.top_speed, 0.5);
@@ -502,8 +513,8 @@ mod tests {
     #[test]
     fn equal_cars_need_speed_and_the_right_angle() {
         let (a, b) = (stats(Shell::Brickhouse), stats(Shell::Nightshift));
-        let square = ram_damage(&a, &b, 85.0, 1.0).0;
-        let swipe = ram_damage(&a, &b, 85.0 * 0.2, 1.0).0;
+        let square = ram_damage(&a, &b, 51.0, 1.0).0;
+        let swipe = ram_damage(&a, &b, 51.0 * 0.2, 1.0).0;
         assert!(square > b.hit_points * 0.1 && square < b.hit_points * 0.4);
         assert!(swipe < 1.0, "{swipe}");
     }

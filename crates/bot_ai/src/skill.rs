@@ -17,7 +17,8 @@ pub struct SkillProfile {
     pub aim_settle: f32,
     /// How fast the aim can swing, radians/s.
     pub aim_swing: f32,
-    /// Share of the correct lead on a moving target. 1 = leads perfectly.
+    /// Share of the correct lead on a moving target, 1 = leads perfectly. Cars are easy to hit: it
+    /// takes a large mistake here to miss one.
     pub lead: f32,
     /// How far off target the trigger is still pulled, in target widths.
     pub trigger_slack: f32,
@@ -55,11 +56,11 @@ pub struct SkillProfile {
 const ROOKIE: SkillProfile = SkillProfile {
     reaction: 0.75,
     think: 0.20,
-    aim_first: 0.24,
-    aim_rest: 0.075,
+    aim_first: 0.26,
+    aim_rest: 0.085,
     aim_settle: 1.5,
     aim_swing: 2.4,
-    lead: 0.25,
+    lead: 0.0,
     trigger_slack: 2.6,
     heat_limit: 1.1,
     rail_charge: 0.6,
@@ -83,7 +84,7 @@ const REGULAR: SkillProfile = SkillProfile {
     aim_rest: 0.036,
     aim_settle: 1.0,
     aim_swing: 4.0,
-    lead: 0.65,
+    lead: 0.42,
     trigger_slack: 1.7,
     heat_limit: 0.94,
     rail_charge: 0.85,
@@ -107,7 +108,7 @@ const VETERAN: SkillProfile = SkillProfile {
     aim_rest: 0.017,
     aim_settle: 0.6,
     aim_swing: 6.5,
-    lead: 0.9,
+    lead: 0.83,
     trigger_slack: 1.25,
     heat_limit: 0.86,
     rail_charge: 0.98,

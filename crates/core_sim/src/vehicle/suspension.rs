@@ -33,13 +33,13 @@ const SOFT_TRAVEL: f32 = 0.78;
 const BUMP_STIFFENING: f32 = 4.0;
 const STOP_STIFFENING: f32 = 24.0;
 /// A car leaves its bump stops no faster than this, units/s.
-const STOP_REBOUND: f32 = 9.0;
+const STOP_REBOUND: f32 = 4.0;
 /// Limits of the damper as shares of the weight the wheel carries at rest. Sharp edges at speed go
 /// past the first one and move the wheel instead of the car.
-const MAX_BUMP_DAMPING: f32 = 3.5;
+const MAX_BUMP_DAMPING: f32 = 2.2;
 const MAX_REBOUND_DAMPING: f32 = 2.5;
 /// Hardest push of one wheel, as a share of the weight it carries at rest.
-const MAX_LOAD: f32 = 16.0;
+const MAX_LOAD: f32 = 12.0;
 
 /// Where one wheel touches the ground.
 #[derive(Clone, Copy, Debug)]
@@ -47,7 +47,10 @@ pub struct Probe {
     pub entity: Entity,
     /// Where the rubber touches.
     pub point: Vec3,
+    /// The way it carries the wheel.
     pub normal: Vec3,
+    /// The way the ground really faces. Differs from `normal` at an edge.
+    pub face: Vec3,
     /// Suspension position: positive is pushed up, at most the droop below zero. Goes past the travel
     /// when the wheel is jammed.
     pub compression: f32,
@@ -172,21 +175,22 @@ pub fn probe(mount: &Mount, cast: impl Fn(Vec3, f32) -> Option<RayHitData>) -> O
         entity: hit.entity,
         point: mount.top + mount.up * height + mount.heading * (ahead * radius),
         normal,
+        face: hit.normal,
         compression,
     })
 }
 
 /// A step is taken care of from this many seconds before the nose reaches it, and longer the higher it
 /// is (seconds per unit).
-const CLIMB_TIME: f32 = 0.09;
-const CLIMB_TIME_PER_UNIT: f32 = 0.045;
+const CLIMB_TIME: f32 = 0.14;
+const CLIMB_TIME_PER_UNIT: f32 = 0.065;
 /// The corner should be up this long before it gets there, and this much higher than it must.
 const CLIMB_LEAD: f32 = 1.5 * TICK;
 const CLIMB_SPARE: f32 = 0.10;
 /// Nobody is hoisted faster than this, units/s: it is a help, not a jump.
-const CLIMB_SPEED: f32 = 13.0;
+const CLIMB_SPEED: f32 = 9.5;
 /// Cars slower than this climb as if they came at this speed.
-const CLIMB_PACE: f32 = 7.0;
+const CLIMB_PACE: f32 = 4.5;
 /// Edges that are this far below the wheel centre, in shares of radius and travel, are rolled over
 /// without help.
 const ROLL_OVER: [f32; 2] = [0.65, 0.4];

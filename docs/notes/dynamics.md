@@ -1,7 +1,22 @@
 # Driving
 
-Files: `crates/core_sim/src/vehicle/`, `stats.rs`, `surface.rs`, the numbers in
-`shells.rs`, `tests/{driving,hazards,loaders}.rs`, `tests/track/`, `examples/driving_table.rs`.
+Files: `crates/core_sim/src/vehicle/`, `lanes.rs`, `feel.rs`, `stats.rs`, `surface.rs`, the numbers in
+`shells.rs` and `vehicle/handling.rs`, `tests/{driving,planted,hazards,loaders}.rs`, `tests/track/`,
+`examples/{driving_table,hands_table,trace}.rs`.
+
+## What it should feel like
+
+Heavy full-size cars that somebody shrank, not toys flicked across the floor. The first version was honest about
+the scale: 80 to 105 units/s, every edge a jump, every crash a tumble. That was right and no fun, because nobody could
+line up with a track. Since December 2026 everything runs at about 60 % of that pace (light cars 50 to 60 units/s,
+crawlers 40, rigs 45, tanks 28), cars stay on the ground, and a key always means the same turn.
+
+* **They go where they are pointed.** The steering asks for a turn that the tyres can hold, the body follows it, and
+  only the handbrake lets the tail go. What tells the classes apart is weight, momentum and how long the steering
+  takes, not how hard they are to keep on the road.
+* **Bumps are not jumps, crashes are not explosions.** Whoever wants to fly takes a ramp at speed.
+* **Judge it with hands.** Bots steer sixty times a second by any amount and get along with cars that no person can
+  drive. `examples/hands_table.rs` has a driver who is a fifth of a second late and has keys that are down or up.
 
 ## How a tick works
 
@@ -14,13 +29,16 @@ Files: `crates/core_sim/src/vehicle/`, `stats.rs`, `surface.rs`, the numbers in
    * `footing.rs`, `find_ground`: every wheel looks down with a fan of 1 to 7 rays and rests like a circle
      on whatever holds it highest, edges between two rays included (`suspension::probe`). A corner that is
      about to hit a step gets the upward speed that takes it over in time (`suspension::hoist`). What
-     counts as a step is said by `is_step`: nothing that rolls, and nothing made of `PlasticTrack`.
+     counts as a step is said by `is_step`: nothing that rolls, and nothing made of `PlasticTrack`. Ground
+     steeper than 70 degrees (`SHEER`) carries no wheel, except on `PlasticTrack`; the ray looks past it for the
+     floor beside it.
    * `car.rs`, `Car::legs` and `Car::outside`: motor, brakes, steering, helpers.
    * `solve::tick`: eight small steps on springs and tyres, so the car stays quiet at 60 ticks. The mean
      push goes to the physics engine, the opposite one to whatever carries the wheels.
 5. `turret::turn_turrets`.
 
-After the physics step (`SimPostSet::Impacts`, authority): weight on a roof raises `Status::squash`.
+After the physics step: `absorb.rs` takes back most of what the crash did (see below), then
+(`SimPostSet::Impacts`, authority) weight on a roof raises `Status::squash`.
 
 Nothing lives outside of components and `ArenaClock`; the same inputs give the same drive (tested). All
 maths that touches the state goes through `bevy::math::ops`.
@@ -32,11 +50,36 @@ maths that touches the state goes through `bevy::math::ops`.
   `WheelState::compression` and needs no limit of its own.
 * **Tyres** (`tyre.rs`): the rubber is dragged from where it gripped (`WheelState.bite`), 1 is the best push,
   more slides. Because the drag is remembered, a parked car stays where it is on a slope, without creeping.
-* **Weight**: grip grows less than load (`load_exponent`), so weight moving outwards costs grip. Lean and squat
-  are turned down to a share of the truth; at 2.5 g toy cars would fall over.
-* **Drift**: the rear axle of the muscle cars is locked and lets go early. `assist::slide_helper` holds the angle the
-  stick asks for, the front wheels steer against it by themselves, `Drift.glide` gives back the speed a slide costs.
-  Going straight the motor cannot spin the wheels (`Car::wheelspin`); in a slide it may.
+* **Weight**: grip grows less than load (`load_exponent`), so weight moving outwards costs grip. Lean and squat are
+  turned down to a share of the truth, and a car that leans out of the ground is turned back to it
+  (`Car::upright`). Only one that creeps over an edge tips.
+* **Steering** (`assist::turn_rate`): full stick asks for the turn of the class at this speed (`Handling::turn`), as
+  long as the lock gets there and the tyres hold it with a fifth to spare. The stick itself is slow (`steer_rate`):
+  quick up to half, slower from there, so a tapped key is a correction and a held one a turn. `assist::follow` makes
+  the body do it, and keeps a car straight that somebody ran into.
+* **The handbrake** is the only way to slide. The tail comes round at `Drift.tight` rad/s until it is `Drift.angle` out;
+  meanwhile the tyres have no say in the turning (`Outside::steady`), or it would come all the way round.
+  `Drift.glide` gives back speed the slide costs. Going straight the motor cannot spin the wheels (`Car::wheelspin`).
+* **Without steering wheels** (`assist::pivot_rate`): tracks, rollers and the hover shell turn at their own rate, also
+  on the spot. What the tracks scrub sideways is taken out while somebody steers (`PIVOT_FREE`). Without that a tank
+  turns ten times slower than it should, because friction eats a gentle turn whole.
+* **Pressed down** (`assist::press`): up to 0.8 g more at top speed. The springs know about it, so the ride height
+  stays.
+* **Sticking to the ground** (`assist::stick`): a car whose wheels have just left the ground is pulled back with up to
+  2.2 g, as long as it is lower than 1.6 to 4.2 units and rises slower than 9.5 to 13 units/s. A bump, a book or a seam
+  does not make it fly, a ramp at speed does. A hop and a car on somebody's tool are let go.
+* **Crashes** (`absorb.rs`): the physics engine is right that a toy car hops and tumbles when it hits a block. 30 % of
+  the speed upwards and of the tumbling is left, half of the turning, each with a limit. Loose toys get out of the way
+  and give back 65 % of the speed they cost. An edge that is only a little higher than the wheels climb is
+  driven over instead of run into.
+* **Walls**: whoever stays on the gas with the nose against a wall comes round and drives on along it
+  (`Car::comes_round`), the way the stick says or else the shorter one.
+* **Lane help** (`lanes.rs`): for people only. Within 52 units of a track, a ramp or a bridge, and on it, the steering
+  is pulled toward its middle if the car is clearly going there. It is a hand on the wheel, not a rail: it lets go of
+  whoever steers against it for a tenth of a second. The level tells where the lanes are (`ArenaInfo::lanes`).
+* **The sliders** (`feel.rs`, Settings, Driving): multipliers on speed, grip, steering, weight and bounce for all cars of
+  the match, bots included. 1 is the game as it is meant to be. Online everybody drives by the same rules, so there
+  they do nothing.
 * **Air**: the car turns its wheels to the ground below. The brake lifts the nose, the stick turns it, the handbrake
   gives the stick and the throttle to stunts.
 * **Two bodies per car**: the hull (`Layer::Vehicle`) meets room, props and shots. Its lower edges are cut (`chin`)
@@ -53,17 +96,22 @@ maths that touches the state goes through `bevy::math::ops`.
   frees a slow car on its wheels. If some of them hang over an edge the jump goes to the side of those that stand
   (`to_firm_ground`): a tank that lies on an edge with its belly cannot drive away.
 * **Crests**: a car leaves the ground where the road bends down faster than it can fall, above about
-  `sqrt(GRAVITY * length / change of grade)`. A climb of 0.46 that ends within 12 units throws everything over 38 units/s.
+  `sqrt(GRAVITY * length / change of grade)`. A climb of 0.46 that ends within 12 units throws everything over 32 units/s;
+  a gentler one is caught by the pull to the ground.
 * **Marbles and pencils** cost grip under the wheel and leave the tyres skating for 0.32 s, the rear more than the
   front. While a light car skates or is oiled nobody catches its slide. Tracks and wheels over 1 unit feel a third.
 * **Boost** lifts a car by at most 0.6 g, except on `PlasticTrack`. Otherwise light cars fly up walls. For the same
   reason tyres lose their grip on anything steeper than 60 to 78 degrees that is not stunt track.
+* **On a tool** (`tools::Held`): a car on a fork or a line hangs more than it stands. A quarter of its grip is left and
+  nothing presses it down. The cargo follows only the turning of the loader and not its nodding, or both shake.
+* **Rays can fail.** parry3d 0.31.1 gives up with a panic when a long ray grazes a small convex body just so. Everything
+  goes through `space.rs`, which asks again from a hair beside. Never use Avian's `SpatialQuery` directly.
 
 ## The class action
 
 | Class | `action` |
 | --- | --- |
-| Buggy, muscle | hop, 24 and 13 units/s up, every 1.1 s |
+| Buggy, muscle | hop, 18 and 11 units/s up, every 1.1 s |
 | Forkful | tap: scoop up a prop or a car up to 95 % of its own weight; tap again: throw. A car gets free after 2.6 s, sooner with its boost |
 | Skiff | hold: the claw flies 62 units to the point the driver looks at and reels in. Drags what is lighter, swings around the rest, jumps over the edge it bit into |
 | Rig | drops the sentry trailer (combat) |
@@ -73,70 +121,69 @@ moments. The line is drawn by `vfx/cable.rs`, and `NetMotion` sends the hook of 
 
 ## Numbers
 
-Print them again with `cargo run -p core_sim --example driving_table [name]` (1 to 2 minutes). Later changes
-moved jumps and high steps a little. Units are
+Print them again with `cargo run --profile play -p core_sim --example driving_table [name]` (a minute). Units are
 centimetres and seconds. "Circle" and "drift" show speed > radius (degrees of slide, of lean). "Steps" show the speed
 kept over an edge of 1, 2, 3 and 4 units and how far the car flew above it; "-" means it did not get up.
 
 ```text
 build               mass 0-90%  top brake |  rug | circle: speed>radius (slide, lean) | drift          | % speed kept ^ hop, steps 1-4   | ramp      | jump                 | slope 15
-Dustmite knobby       32  1.22   79    26 |   79 | 28>7 (4,2) 47>16 (3,3) 70>31 (5,3) |  5±1   75 >0  | 100^0.0  98^2.6   -        -      |  86% ok   |  94u 1.32s   1° ok  | 0.00 0.00
-Dustmite slick        32  1.25   88    33 |   70 | 31>7 (3,3) 52>17 (3,3) 78>33 (5,4) |  5±0   84 >0  | 100^0.1 100^0.5   -        -      |  85% ok   | 115u 1.45s   0° ok  | 0.00 0.00
-Zipline slick         36  1.18   92    36 |   75 | 32>7 (5,4) 55>18 (3,4) 82>34 (5,4) |  5±0   89 >0  | 100^0.0 102^0.6   -        -      |  86% ok   | 127u 1.52s  10° ok  | 0.00 0.00
-Zipline knobby        37  1.15   83    28 |   83 | 29>7 (6,3) 49>17 (2,3) 74>33 (5,3) |  5±0   80 >0  | 101^0.0  95^2.7   -        -      |  86% ok   | 103u 1.38s   1° ok  | 0.00 0.00
-Brickhouse slick      63  2.07  101    54 |   70 | 35>15 (4,1) 60>31 (3,2) 89>67 (46,2) | 50±0   83 >0  | 100^0.0   -        -        -      |  86% ok   | 117u 1.30s   2° ok  | 0.00 0.00
-Brickhouse knobby     64  2.05   91    42 |   91 | 32>14 (4,1) 54>30 (2,2) 80>64 (48,2) | 50±0   70 >0  | 101^0.0  79^0.1   -        -      |  87% ok   |  94u 1.17s   8° ok  | 0.00 0.00
-Brickhouse treads     66  1.95   74    28 |   74 | 26>13 (3,1) 44>16 (9,2) 66>31 (10,2) |  4±0   70 >0  | 100^0.0  89^0.0   -        -      |  86% ok   |  67u 1.05s   3° ok  | 0.00 0.00
-Nightshift slick      53  2.00  105    59 |   77 | 37>15 (4,1) 63>31 (3,1) 93>67 (42,1) | 47±0   93 >0  | 100^0.2  73^0.0   -        -      |  86% ok   | 123u 1.32s   1° ok  | 0.00 0.00
-Nightshift knobby     54  1.97   94    46 |   95 | 33>14 (4,1) 57>30 (2,1) 84>64 (42,1) | 47±0   81 >0  | 101^0.0  80^0.0   -        -      |  86% ok   | 103u 1.25s   1° ok  | 0.00 0.00
-Big Gulch knobby     112  2.13   64    26 |   64 | 23>7 (1,5) 38>17 (9,6) 57>33 (11,7) |  9±0   49 >0  | 101^0.0 102^0.1 106^1.9 102^1.8 |  83% ok   |  52u 0.95s   0° ok  | 0.00 0.00
-Big Gulch slick      111  2.15   72    34 |   50 | 25>7 (0,6) 42>18 (10,7) 63>35 (11,8) |  9±0   54 >0  | 101^0.0 101^0.2  96^3.4 102^0.7 |  79% ok   |  65u 1.05s   1° ok  | 0.00 0.00
-Big Gulch treads     115  2.12   54    18 |   54 | 19>12 (2,2) 33>18 (4,4) 48>26 (6,6) |  4±0   47 >0  | 100^0.0  99^0.0 102^2.2 101^2.8 |  80% ok   |  39u 0.87s   0° ok  | 0.00 0.00
-Ridgeback knobby      92  1.52   59    23 |   59 | 20>5 (8,6) 35>13 (17,7) 52>26 (17,8) | 14±0   51 >0  | 100^0.0 100^0.1 103^2.2 102^2.0 |  83% ok   |  49u 0.93s   0° ok  | 0.00 0.00
-Ridgeback slick       91  1.58   66    29 |   53 | 23>5 (9,8) 38>13 (17,9) 58>26 (17,10) | 14±1   54 >0  | 100^0.0 101^0.1  79^4.5  99^0.3 |  84% ok   |  58u 1.00s   1° ok  | 0.00 0.00
-Ridgeback treads      98  1.50   48    15 |   48 | 18>11 (2,2) 29>16 (3,4) 43>23 (5,6) |  4±0   46 >0  | 100^0.0 101^0.0 103^2.3 101^0.1 |  85% ok   |  35u 0.83s   2° ok  | 0.00 0.00
-Longhaul slick       201  4.33   82   100 |   54 | 28>19 (10,1) 48>31 (1,1) 68>56 (2,2) |  1±1   50 >0  | 100^0.0  72^0.0   -        -      |  69% ok   |  66u 0.97s   3° ok  | 0.00 0.00
-Longhaul knobby      202  4.33   73    77 |   74 | 26>19 (10,1) 44>29 (2,1) 62>53 (2,1) |  2±3   44 >0  | 100^0.0 102^1.1   -        -      |  69% ok   |  55u 0.90s   2° ok  | 0.00 0.00
-Longhaul treads      204  4.05   59    51 |   60 | 22>17 (2,1) 36>25 (4,1) 53>35 (6,2) |  4±0   49 >0  | 100^0.0 101^0.7   -        -      |  61% ok   |  41u 0.83s   2° ok  | 0.00 0.00
-Slabside slick       182  3.78   75    84 |   51 | 26>17 (10,1) 44>27 (2,1) 62>46 (2,2) |  2±2   46 >0  | 100^0.0  79^0.0   -        -      |  65% ok   |  56u 0.88s   4° ok  | 0.00 0.00
-Slabside knobby      183  3.77   67    65 |   68 | 23>18 (10,1) 40>26 (2,1) 56>44 (1,1) |  5±5   38 >0  | 100^0.0 101^1.3   -        -      |  66% ok   |  48u 0.85s   5° ok  | 0.00 0.00
-Slabside treads      188  3.63   56    45 |   57 | 21>15 (2,1) 35>22 (4,1) 50>32 (6,2) |  4±0   48 >0  | 101^0.0 101^0.9   -        -      |  60% ok   |  37u 0.80s   2° ok  | 0.00 0.00
-Thimble treads       281  1.92   43    12 |   43 | 16>10 (2,0) 27>16 (3,1) 39>23 (5,1) |  3±0   38 >0  | 103^0.2 102^0.4   -        -      |  77% ok   |  26u 0.73s  15° ok  | 0.00 0.00
-Bulwark treads       335  2.02   37     9 |   38 | 14>11 (1,0) 23>17 (2,0) 34>24 (3,1) |  2±0   32 >0  | 101^0.1 102^0.2   -        -      |  69% ok   |  20u 0.70s   1° ok  | 0.00 0.00
-Forkful slick         75  1.67   64    24 |   46 | 23>11 (2,1) 39>17 (4,1) 57>24 (7,2) |  5±0   60 >0  | 101^0.2 101^0.3   -        -      |  67% ok   |  45u 0.95s   1° ok  | 0.00 0.00
-Forkful knobby        76  1.65   57    19 |   57 | 20>10 (3,1) 35>15 (5,1) 51>22 (8,2) |  5±0   52 >0  |  99^0.2 101^2.0   -        -      |  74% ok   |  33u 0.77s   9° ok  | 0.00 0.00
-Skiff hover           65  1.87   78    32 |   78 | 27>10 (21,4) 45>20 (35,5) 68>45 (34,4) | 27±1   68 >0  |  99^0.0   -        -        -      |  84% ok   |  76u 1.12s   1° ok  | 0.00 0.00
+Dustmite knobby       32  1.18   49    16 |   49 | 17>8 (7,1) 30>13 (2,2) 44>21 (0,3) |  9±1   32 >0  | 101^0.0 103^0.0   -        -      |  85% ok   |  44u 1.02s   1° ok  | 0.00 0.00
+Dustmite slick        32  1.22   54    21 |   45 | 19>8 (7,1) 33>15 (2,2) 49>24 (0,3) |  9±1   37 >0  | 100^0.0   -        -        -      |  84% ok   |  53u 1.10s   1° ok  | 0.00 0.00
+Zipline slick         36  1.22   57    23 |   48 | 20>9 (8,2) 35>15 (2,2) 51>25 (0,4) |  4±1   43 >0  | 100^0.0   -        -        -      |  84% ok   |  57u 1.12s   0° ok  | 0.00 0.00
+Zipline knobby        37  1.17   51    18 |   51 | 18>8 (9,1) 31>14 (3,2) 46>23 (1,3) |  7±1   37 >0  | 101^0.0 103^0.0   -        -      |  85% ok   |  48u 1.05s   2° ok  | 0.00 0.00
+Brickhouse slick      63  1.83   59    30 |   48 | 21>11 (10,1) 36>20 (4,2) 53>31 (1,2) | 38±4   39 >0  | 100^0.0   -        -        -      |  86% ok   |  57u 1.08s   0° ok  | 0.00 0.00
+Brickhouse knobby     64  1.80   53    24 |   53 | 19>10 (12,1) 32>18 (5,1) 48>29 (2,2) | 39±5   31 >0  | 101^0.0 102^0.0   -        -      |  87% ok   |  49u 1.03s   1° ok  | 0.00 0.00
+Brickhouse treads     66  1.73   43    16 |   43 | 16>7 (3,1) 26>14 (3,1) 39>22 (3,2) |  0±0    1 >0  | 101^0.0 102^0.0   -        -      |  87% ok   |  36u 0.93s   0° ok  | 0.00 0.00
+Nightshift slick      53  1.77   61    32 |   50 | 22>11 (9,1) 37>21 (3,1) 55>33 (1,2) | 37±5   44 >0  | 100^0.1   -        -        -      |  85% ok   |  61u 1.12s   0° ok  | 0.00 0.00
+Nightshift knobby     54  1.73   55    25 |   55 | 19>10 (11,1) 33>19 (4,1) 49>30 (1,1) | 37±5   37 >0  | 101^0.0 100^0.0   -        -      |  85% ok   |  50u 1.03s   2° ok  | 0.00 0.00
+Big Gulch knobby     112  1.88   40    16 |   40 | 15>8 (6,2) 25>13 (1,4) 36>20 (1,5) |  1±1   23 >0  |  99^0.0 102^0.0 104^0.4 101^0.3 |  81% ok   |  29u 0.87s   0° ok  | 0.00 0.00
+Big Gulch slick      111  1.92   45    20 |   34 | 16>9 (5,2) 27>14 (1,4) 40>22 (1,6) |  2±2   27 >0  | 100^0.0 102^0.0 103^0.7   -      |  82% ok   |  35u 0.93s   1° ok  | 0.00 0.00
+Big Gulch treads     115  1.87   34    11 |   34 | 12>6 (2,2) 21>12 (3,3) 30>19 (3,4) |  0±0    1 >0  | 100^0.0 101^0.0 103^0.3 100^0.1 |  85% ok   |  22u 0.82s   5° ok  | 0.00 0.00
+Ridgeback knobby      92  1.37   38    14 |   38 | 14>7 (2,2) 23>12 (1,4) 34>19 (2,5) |  3±0   26 >0  | 100^0.0 102^0.0 104^0.5 100^0.5 |  81% ok   |  29u 0.88s   0° ok  | 0.00 0.00
+Ridgeback slick       91  1.43   42    18 |   36 | 15>8 (1,2) 26>13 (1,4) 38>21 (2,6) |  3±0   30 >0  | 100^0.0 101^0.0 104^0.7   -      |  82% ok   |  35u 0.93s   0° ok  | 0.00 0.00
+Ridgeback treads      98  1.35   31     9 |   31 | 11>6 (2,2) 19>10 (3,3) 28>17 (3,4) |  0±0    1 >0  | 100^0.0 101^0.0 103^0.1  99^0.0 |  87% ok   |  21u 0.80s   6° ok  | 0.00 0.00
+Longhaul slick       201  3.52   48    51 |   36 | 17>13 (13,1) 29>21 (7,1) 43>34 (3,1) |  3±2   24 >0  | 100^0.0  95^0.0   -        -      |  62% ok   |  33u 0.87s   1° ok  | 0.00 0.00
+Longhaul knobby      202  3.47   43    39 |   43 | 16>13 (13,0) 26>19 (8,1) 39>31 (4,1) |  2±1   20 >0  | 100^0.0 101^0.0   -        -      |  64% ok   |  28u 0.82s   1° ok  | 0.00 0.00
+Longhaul treads      204  3.27   35    26 |   35 | 13>8 (2,1) 22>15 (3,1) 32>23 (3,1) |  1±1    4 >0  | 100^0.0 100^0.1   -        -      |  49% ok   |  20u 0.75s   1° ok  | 0.00 0.00
+Slabside slick       182  3.07   45    43 |   34 | 16>11 (14,1) 27>20 (6,1) 40>32 (3,1) |  8±3   26 >0  | 100^0.0 101^0.0   -        -      |  66% ok   |  30u 0.85s   1° ok  | 0.00 0.00
+Slabside knobby      183  3.02   40    33 |   40 | 14>10 (15,1) 24>18 (7,1) 36>28 (3,1) | 11±2   21 >0  | 100^0.0 101^0.0   -        -      |  69% ok   |  24u 0.80s   1° ok  | 0.00 0.00
+Slabside treads      188  2.93   34    23 |   34 | 12>8 (2,1) 21>14 (2,1) 30>22 (3,1) |  1±1    3 >0  | 100^0.0 100^0.0   -        -      |  57% ok   |  19u 0.77s   1° ok  | 0.00 0.00
+Thimble treads       281  1.80   29     8 |   30 | 11>7 (2,0) 18>12 (2,1) 27>19 (3,1) |  0±0    0 >0  | 101^0.0 103^0.0   -        -      |  82% ok   |  18u 0.75s   3° ok  | 0.00 0.00
+Bulwark treads       335  1.95   27     7 |   27 | 10>7 (1,0) 17>13 (2,0) 24>22 (2,1) |  0±0    0 >0  | 100^0.0 102^0.0   -        -      |  77% ok   |  15u 0.75s   0° ok  | 0.00 0.00
+Forkful slick         75  1.62   42    16 |   33 | 15>7 (2,1) 26>14 (3,1) 38>22 (3,1) |  0±0    1 >0  | 100^0.0   -        -        -      |  81% ok   |  32u 0.92s   1° ok  | 0.00 0.00
+Forkful knobby        76  1.58   38    13 |   38 | 14>7 (2,1) 23>12 (3,1) 34>20 (3,1) |  0±0    0 >0  |  98^0.0 100^0.1   -        -      |  78% ok   |  27u 0.88s   2° ok  | 0.00 0.00
+Skiff hover           65  1.63   48    18 |   48 | 17>8 (4,2) 29>14 (5,3) 42>23 (6,3) |  0±0    1 >0  | 100^0.0  99^0.0   -        -      |  84% ok   |  40u 0.97s   2° ok  | 0.00 0.00
 ```
 
 ```text
 speed after 3 s forwards / backwards
 build               Hardwoo  Carpet  Fabric Plastic Cardboa   Paper   Metal HardPla   Glass  Rubber    Soda     Oil    Glue
-Dustmite knobby      79/43   79/44   79/44   79/44   79/44   79/44   79/44   79/44   79/44   79/44   60/32   79/44   37/16
-Dustmite slick       88/48   70/38   77/42   88/48   88/48   88/48   88/48   88/48   88/48   88/48   55/28   72/48   41/18
-Zipline slick        92/50   75/41   81/45   92/51   92/50   92/50   92/51   92/51   92/51   92/50   60/31   75/51   45/22
-Zipline knobby       82/45   83/46   83/46   83/46   83/46   83/46   83/46   83/46   83/46   83/46   65/35   83/46   41/19
-Brickhouse slick    101/56   49/34   62/43  101/56  100/56  100/56  101/56  101/55  101/56  100/55   15/12   28/27   19/13
-Brickhouse knobby    90/50   91/50   91/50   91/50   91/50   91/50   90/50   91/50   89/50   91/50   23/31   48/47    9/11
-Brickhouse treads    74/41   74/41   74/41   74/41   74/41   74/41   74/41   74/41   74/41   74/41   55/32   74/41   39/19
-Nightshift slick    105/58   71/40   78/47  105/58  105/58  105/58  105/58  105/58  105/58  105/58   46/27   67/57   19/16
-Nightshift knobby    94/52   95/52   95/52   95/52   95/52   95/52   95/52   95/52   94/52   95/52   61/34   93/52   16/14
-Big Gulch knobby     63/35   64/35   64/35   64/35   64/35   64/35   63/35   64/35   63/35   64/35   41/23   64/35   26/14
-Big Gulch slick      71/39   47/27   53/30   71/39   70/39   70/39   71/39   71/39   71/39   69/39   36/21   63/39   28/16
-Big Gulch treads     53/29   53/30   53/30   53/30   53/29   53/29   53/29   53/29   53/29   52/29   41/22   54/30   29/16
-Ridgeback knobby     59/33   59/33   59/33   59/33   59/33   59/33   59/33   59/33   59/33   59/33   44/23   59/33   25/9
-Ridgeback slick      66/36   51/27   56/31   66/36   66/36   66/36   66/36   66/36   66/36   66/36   39/19   65/36   27/10
-Ridgeback treads     48/27   48/27   48/27   48/27   48/27   48/27   48/27   48/27   48/27   48/26   42/22   49/27   30/14
-Longhaul slick       62/39   42/27   46/30   63/40   61/39   61/39   62/40   62/39   62/39   61/38   33/21   21/20   29/16
-Longhaul knobby      57/36   58/36   58/36   58/36   58/36   58/36   57/36   58/36   56/36   58/36   38/24   37/32   27/15
-Longhaul treads      49/30   49/30   49/30   49/30   48/29   48/29   49/30   49/30   49/30   47/29   37/23   46/30   28/17
-Slabside slick       62/38   40/26   45/29   62/39   61/38   61/38   62/38   62/38   61/38   60/37   29/20   20/19   28/16
-Slabside knobby      56/34   57/35   57/35   57/35   57/35   57/35   56/34   57/35   55/34   57/35   37/23   34/30   25/14
-Slabside treads      48/29   49/29   49/29   49/29   48/29   48/29   48/29   48/29   48/29   47/28   37/22   45/29   28/17
-Thimble treads       43/24   43/24   43/24   43/24   43/24   43/24   43/24   43/24   43/24   42/23   34/18   44/24   25/14
-Bulwark treads       37/20   37/21   37/21   37/21   37/20   37/20   37/21   37/20   37/21   37/20   30/16   38/21   23/12
-Forkful slick        64/35   45/25   50/27   64/35   63/35   63/35   64/35   64/35   64/35   63/35   34/19   60/35   26/15
-Forkful knobby       57/31   57/31   57/31   57/31   57/31   57/31   57/31   57/31   57/31   57/31   39/21   57/32   24/13
-Skiff hover          78/43   78/43   78/43   78/43   78/43   78/43   78/43   78/43   78/43   78/43   78/43   78/43   75/41
+Dustmite knobby      49/27   49/27   49/27   49/27   49/27   49/27   49/27   49/27   49/27   49/27   39/21   49/27   21/9
+Dustmite slick       54/30   45/24   48/26   54/30   54/30   54/30   54/30   54/30   54/30   54/30   38/20   54/30   23/10
+Zipline slick        57/31   48/26   51/28   57/31   57/31   57/31   57/31   57/31   57/31   57/31   41/21   57/31   25/12
+Zipline knobby       51/28   51/28   51/28   51/28   51/28   51/28   51/28   51/28   51/28   51/28   42/22   51/28   23/10
+Brickhouse slick     59/33   42/25   49/28   59/33   59/33   59/33   59/33   59/32   59/32   59/33   12/20   32/29   11/9
+Brickhouse knobby    53/30   53/29   53/29   53/29   53/29   53/29   53/30   53/29   53/30   53/29   40/22   52/29   11/8
+Brickhouse treads    43/24   43/24   43/24   43/24   43/24   43/24   43/24   43/24   43/24   43/24   38/21   43/24   25/12
+Nightshift slick     61/34   45/27   51/29   61/34   61/34   61/34   61/34   61/34   61/34   61/34   38/21   58/33   12/10
+Nightshift knobby    55/30   55/31   55/31   55/30   55/30   55/30   55/30   55/30   55/30   55/30   42/23   55/30   11/9
+Big Gulch knobby     40/22   40/22   40/22   40/22   40/22   40/22   40/22   40/22   40/22   40/22   29/16   40/22   17/10
+Big Gulch slick      45/25   33/18   36/20   45/25   44/24   44/24   45/25   45/25   45/25   44/24   28/16   44/25   18/11
+Big Gulch treads     33/18   34/18   34/18   34/18   33/18   33/18   34/18   33/18   34/18   33/18   28/15   34/19   19/11
+Ridgeback knobby     38/21   38/21   38/21   38/21   38/21   38/21   38/21   38/21   38/21   38/21   31/17   38/21   17/7
+Ridgeback slick      42/23   35/19   38/21   42/23   42/23   42/23   42/23   42/23   42/23   42/23   30/16   42/23   19/8
+Ridgeback treads     31/17   31/17   31/17   31/17   31/17   31/17   31/17   31/17   31/17   31/17   28/15   31/17   20/10
+Longhaul slick       41/25   30/18   32/20   41/25   40/25   40/25   41/25   41/25   41/25   40/24   25/16   20/19   19/11
+Longhaul knobby      37/22   38/23   38/23   38/23   38/23   38/23   37/22   38/23   37/22   38/23   27/16   32/22   17/10
+Longhaul treads      31/18   32/19   32/19   32/19   31/18   31/18   31/19   31/18   31/19   31/18   25/15   31/19   18/11
+Slabside slick       40/24   29/18   32/19   41/24   40/24   40/24   40/24   40/24   40/24   39/23   25/15   18/17   18/10
+Slabside knobby      37/21   37/22   37/22   37/22   37/22   37/22   37/21   37/22   37/21   37/22   26/15   31/21   16/9
+Slabside treads      31/18   31/18   31/18   31/18   31/18   31/18   31/18   31/18   31/18   30/18   25/14   31/18   18/10
+Thimble treads       29/16   30/16   30/16   30/16   29/16   29/16   29/16   29/16   29/16   29/16   25/13   30/16   18/10
+Bulwark treads       26/15   27/15   27/15   27/15   26/14   26/14   27/15   26/15   27/15   26/14   22/12   27/15   16/9
+Forkful slick        42/23   32/17   35/19   42/23   42/23   42/23   42/23   42/23   42/23   42/23   27/15   42/23   18/10
+Forkful knobby       38/21   38/21   38/21   38/21   38/21   38/21   38/21   38/21   38/21   38/21   28/15   38/21   16/9
+Skiff hover          48/26   48/26   48/26   48/26   48/26   48/26   48/26   48/26   48/26   48/26   48/26   48/26   46/26
 ```
 
 "Boost" is how far the car gets in 3 s with the boost on, "tank" and "refill" are the seconds it lasts and needs, "ramp" is
@@ -146,48 +193,67 @@ its speed 3 s after a standing start on a slope of 25 degrees, "tow" the push fr
 ```text
 power cores (same car, stock tyres)
 shell        core      mass 0-30u 0-90%  top | boost  tank refill | ramp   tow  ram | cooling
-Dustmite     brushless   31  0.78  0.92   83 |   288  1.6s   8.7s |   82  2.55 1.00 |     62%
-Dustmite     twin        34  1.05  1.72   80 |   271  1.6s   8.4s |   70  3.15 1.22 |     86%  (over budget)
-Dustmite     nitro       32  0.92  1.22   79 |   315  2.2s   8.1s |   75  2.00 1.00 |     78%
-Zipline      brushless   35  0.75  0.93   97 |   339  1.6s   7.7s |   95  2.85 1.00 |     59%
-Zipline      twin        38  0.97  1.63   94 |   319  1.6s   7.4s |   83  3.55 1.22 |     85%  (over budget)
-Zipline      nitro       36  0.85  1.18   92 |   367  2.2s   7.1s |   88  2.25 1.00 |     77%
-Brickhouse   brushless   63  1.03  2.07  101 |   302  1.6s   8.2s |   82  1.65 1.00 |     62%
-Brickhouse   twin        67  1.22  3.13   98 |   282  1.6s   8.0s |   59  2.12 1.22 |     86%
-Brickhouse   nitro       65  1.17  2.52   96 |   345  2.2s   7.8s |   65  1.32 1.00 |     78%
-Nightshift   brushless   53  0.98  2.00  105 |   317  1.6s   8.6s |   90  1.77 1.00 |     60%
-Nightshift   twin        57  1.18  3.05  102 |   296  1.6s   8.3s |   65  2.26 1.22 |     85%
-Nightshift   nitro       55  1.12  2.45  100 |   361  2.2s   8.1s |   72  1.41 1.00 |     77%
-Big Gulch    brushless  107  1.05  1.28   66 |   217  1.6s   8.0s |   63  1.63 1.20 |     67%
-Big Gulch    twin       112  1.28  2.13   64 |   206  1.6s   7.8s |   48  2.13 1.46 |     87%
-Big Gulch    nitro      109  1.18  1.62   63 |   242  2.2s   7.5s |   53  1.31 1.20 |     81%
-Ridgeback    brushless   90  1.05  1.20   62 |   208  1.6s   8.8s |   59  1.63 1.00 |     60%
-Ridgeback    twin        95  1.30  2.02   60 |   198  1.6s   8.6s |   46  2.13 1.22 |     85%
-Ridgeback    nitro       92  1.20  1.52   59 |   231  2.2s   8.3s |   51  1.31 1.00 |     77%
-Longhaul     brushless  195  1.33  2.87   84 |   223  1.6s   8.3s |   40  0.85 1.00 |     61%
-Longhaul     twin       201  1.53  4.33   82 |   202  1.6s   8.1s |   31  1.12 1.22 |     86%
-Longhaul     nitro      197  1.52  3.55   80 |   265  2.2s   7.8s |   25  0.69 1.00 |     78%
-Slabside     brushless  176  1.30  2.48   77 |   219  1.6s   7.0s |   35  0.92 1.20 |     61%
-Slabside     twin       182  1.50  3.78   75 |   201  1.6s   6.8s |   31  1.21 1.46 |     86%
-Slabside     nitro      179  1.47  3.07   74 |   255  2.2s   6.5s |   28  0.74 1.20 |     78%
-Thimble      brushless  274  1.23  1.13   45 |   151  1.6s   8.3s |   39  1.26 1.00 |     59%
-Thimble      twin       281  1.53  1.92   43 |   144  1.6s   8.1s |   28  1.67 1.22 |     85%
-Thimble      nitro      277  1.40  1.43   42 |   168  2.2s   7.9s |   32  1.02 1.00 |     77%
-Bulwark      brushless  327  1.38  1.22   39 |   131  1.6s   8.8s |   31  0.99 1.00 |     58%
-Bulwark      twin       335  1.70  2.02   37 |   125  1.6s   8.6s |   20  1.32 1.22 |     84%
-Bulwark      nitro      330  1.57  1.53   37 |   145  2.2s   8.4s |   22  0.81 1.00 |     76%
-Forkful      brushless   71  0.95  0.98   65 |   227  1.6s   8.0s |   62  1.82 1.00 |     65%
-Forkful      twin        75  1.20  1.67   64 |   214  1.6s   7.8s |   50  2.36 1.22 |     87%
-Forkful      nitro       73  1.08  1.25   62 |   247  2.2s   7.5s |   56  1.46 1.00 |     80%
-Skiff        brushless   63  1.00  1.47   82 |   266  1.6s   9.0s |   74  1.30 1.00 |     60%  (over budget)
-Skiff        twin        67  1.23  2.40   80 |   248  1.6s   9.0s |   51  1.67 1.22 |     85%
-Skiff        nitro       65  1.15  1.87   78 |   294  2.2s   8.8s |   58  1.04 1.00 |     77%
+Dustmite     brushless   31  1.03  0.90   51 |   179  2.2s   8.7s |   50  2.17 1.00 |     62%
+Dustmite     twin        34  1.35  1.68   49 |   169  2.2s   8.4s |   42  2.69 1.22 |     86%  (over budget)
+Dustmite     nitro       32  1.20  1.18   49 |   195  3.0s   8.1s |   46  1.71 1.00 |     78%
+Zipline      brushless   35  0.97  0.93   60 |   211  2.2s   7.7s |   59  2.35 1.00 |     59%
+Zipline      twin        38  1.25  1.67   58 |   198  2.2s   7.4s |   49  2.93 1.22 |     85%  (over budget)
+Zipline      nitro       36  1.12  1.22   57 |   227  3.0s   7.1s |   54  1.85 1.00 |     77%
+Brickhouse   brushless   63  1.30  1.83   59 |   187  2.2s   8.2s |   50  1.51 1.00 |     62%
+Brickhouse   twin        67  1.55  2.77   57 |   177  2.2s   8.0s |   35  1.94 1.22 |     86%
+Brickhouse   nitro       65  1.47  2.23   56 |   208  3.0s   7.8s |   39  1.21 1.00 |     78%
+Nightshift   brushless   53  1.25  1.77   61 |   195  2.2s   8.6s |   54  1.62 1.00 |     60%
+Nightshift   twin        57  1.50  2.70   59 |   184  2.2s   8.3s |   38  2.08 1.22 |     85%
+Nightshift   nitro       55  1.42  2.17   58 |   216  3.0s   8.1s |   43  1.29 1.00 |     77%
+Big Gulch    brushless  107  1.28  1.13   41 |   141  2.2s   8.0s |   39  1.57 1.20 |     67%
+Big Gulch    twin       112  1.60  1.88   40 |   134  2.2s   7.8s |   30  2.06 1.46 |     87%
+Big Gulch    nitro      109  1.47  1.42   39 |   155  3.0s   7.5s |   34  1.27 1.20 |     81%
+Ridgeback    brushless   90  1.30  1.08   40 |   136  2.2s   8.8s |   38  1.57 1.00 |     60%
+Ridgeback    twin        95  1.62  1.83   39 |   130  2.2s   8.6s |   29  2.04 1.22 |     85%
+Ridgeback    nitro       92  1.47  1.37   38 |   150  3.0s   8.3s |   33  1.26 1.00 |     77%
+Longhaul     brushless  195  1.60  2.30   49 |   148  2.2s   8.3s |   27  0.85 1.00 |     61%
+Longhaul     twin       201  1.85  3.52   48 |   138  2.2s   8.1s |   20  1.13 1.22 |     86%
+Longhaul     nitro      197  1.82  2.85   47 |   166  3.0s   7.8s |   17  0.69 1.00 |     78%
+Slabside     brushless  176  1.55  1.98   46 |   143  2.2s   7.0s |   29  0.93 1.20 |     61%
+Slabside     twin       182  1.83  3.07   45 |   134  2.2s   6.8s |   20  1.23 1.46 |     86%
+Slabside     nitro      179  1.77  2.47   44 |   159  3.0s   6.5s |   20  0.75 1.20 |     78%
+Thimble      brushless  274  1.52  1.07   31 |   105  2.2s   8.3s |   27  1.25 1.00 |     59%
+Thimble      twin       281  1.85  1.80   29 |   100  2.2s   8.1s |   19  1.66 1.22 |     85%
+Thimble      nitro      277  1.72  1.33   29 |   116  3.0s   7.9s |   22  1.01 1.00 |     77%
+Bulwark      brushless  327  1.68  1.17   28 |    94  2.2s   8.8s |   22  1.01 1.00 |     58%
+Bulwark      twin       335  2.03  1.95   27 |    90  2.2s   8.6s |   15  1.35 1.22 |     84%
+Bulwark      nitro      330  1.88  1.47   26 |   104  3.0s   8.4s |   16  0.82 1.00 |     76%
+Forkful      brushless   71  1.17  0.93   43 |   152  2.2s   8.0s |   41  1.71 1.00 |     65%
+Forkful      twin        75  1.48  1.62   42 |   144  2.2s   7.8s |   33  2.22 1.22 |     87%
+Forkful      nitro       73  1.33  1.20   41 |   164  3.0s   7.5s |   37  1.37 1.00 |     80%
+Skiff        brushless   63  1.23  1.28   50 |   169  2.2s   9.0s |   46  1.25 1.00 |     60%  (over budget)
+Skiff        twin        67  1.52  2.13   49 |   159  2.2s   9.0s |   32  1.61 1.22 |     85%
+Skiff        nitro       65  1.40  1.63   48 |   184  3.0s   8.8s |   36  1.00 1.00 |     77%
 ```
 
 No core wins everywhere: brushless is the quickest, but at full throttle its motor eats 33 to 42 % of the cooling that the
 guns need (twin 13 to 16 %, nitro 19 to 24 %); the twin motor rams 22 % harder and pushes a quarter to a third more from a
-standstill; nitro goes 8 to 19 % further with the boost on. Slicks gain 10 % of speed on hard floors and lose 10 to 30 %
+standstill; nitro goes 8 to 12 % further with the boost on. Slicks gain 11 % of speed on hard floors and lose 5 to 16 %
 on the rug; knobby tyres climb and do not mind the rug; treads stop and turn best and are the slowest.
+
+## What a person can do with it
+
+The tables above say what a car can do, not whether anybody can use it. `examples/hands_table.rs` drives the way a person
+with a keyboard does: it sees everything a fifth of a second late, decides ten times a second, has keys that are down or up,
+and never lets go of the gas. All twelve cars, the old game against this one:
+
+|                                                  |        old |        now |
+|--------------------------------------------------|-----------:|-----------:|
+| Into a track from the side, 96 tries: clean      |      **2** |     **83** |
+| ... touched a rail on the way                    |         52 |         13 |
+| ... missed it                                    |         42 |          0 |
+| Time spent rubbing along a rail, bend of 60      |       58 % |        0 % |
+| The same on a bend of 36                         |       56 % |       12 % |
+| Flat out over a floor full of books: in the air  |       17 % |        8 % |
+| Jolts on the way (g of a real car of that size)  |        4.2 |        3.1 |
+
+Two thirds of the first line come from the cars, the rest from wider tracks and the steering help: on a narrow track without
+any help it is 57 of 96. The Skiff is the only one that still touches a rail on every try, because a hovercraft drifts.
 
 ## Decisions
 
@@ -199,3 +265,7 @@ on the rug; knobby tyres climb and do not mind the rug; treads stop and turn bes
 * Front tyres of the crawlers rub at the fender at full lock and full compression. Accepted, nobody sees it.
 * The blind driver of `nobody_gets_lost_in_a_messy_room` must cover 150 units in a minute, not 250: he pushes against
   walls. `ROOMS=20 cargo test -p core_sim --test driving messy` tries many rooms.
+* Tanks cannot take a loop: at no speed and no radius we tried (10 pairs). Their long flat belly scrapes along the
+  inside. The room has no loop, and `tests/track_drive.rs` of `asset_gen` leaves them out.
+* `examples/trace.rs` prints what one car does, tick by tick (`bumps`, `wall`, `turn`, `bend`, `oil`, `pivot` and more).
+  When a number of the table looks wrong, begin there.

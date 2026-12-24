@@ -69,9 +69,9 @@ fn a_sharp_bend_is_taken_slower_than_a_wide_one() {
         let m = mobility(shell);
         let me = car(shell, Vec3::ZERO);
         let way = roads(&map, &[(0, 1), (1, 2), (2, 3)]);
-        let route = Route::along(&map, &way, &me, graph.nodes[3].position, 90.0, &m, 1.0);
+        let route = Route::along(&map, &way, &me, graph.nodes[3].position, 54.0, &m, 1.0);
         let speeds: Vec<f32> = route.ahead().iter().map(|p| p.fastest).collect();
-        assert!(speeds[0] < 45.0, "{shell:?} takes the corner at {speeds:?}");
+        assert!(speeds[0] < 38.0, "{shell:?} takes the corner at {speeds:?}");
         assert!(speeds[1] > speeds[0] * 1.3, "{shell:?}: {speeds:?}");
     }
 }
@@ -96,7 +96,7 @@ fn corners_are_cut_but_never_through_the_wall() {
         &roads(&map, &[(0, 1), (1, 2)]),
         &me,
         graph.nodes[2].position,
-        30.0,
+        18.0,
         &m,
         1.0,
     );
@@ -112,14 +112,14 @@ fn jumps_ask_for_speed_and_a_run_up() {
     let way = roads(&map, &[(5, 0), (0, 1), (1, 2)]);
     let far = car(Shell::Zipline, Vec3::new(-60.0, 0.0, 0.0));
     let goal = map.node(2).position;
-    let mut route = Route::along(&map, &way, &far, goal, 40.0, &m, 1.0);
+    let mut route = Route::along(&map, &way, &far, goal, 24.0, &m, 1.0);
     let lead = route.follow(&far, 0.0, 1.0, &m);
     assert_eq!(lead.progress, Progress::Going);
     assert!(!lead.reverse, "there is enough road ahead");
 
     // Standing at the edge, the car has to go back first.
     let close = car(Shell::Zipline, Vec3::new(36.0, 0.0, 0.0));
-    let mut route = Route::along(&map, &roads(&map, &[(1, 2)]), &close, goal, 40.0, &m, 1.0);
+    let mut route = Route::along(&map, &roads(&map, &[(1, 2)]), &close, goal, 24.0, &m, 1.0);
     let lead = route.follow(&close, 0.0, 0.0, &m);
     assert!(lead.reverse && lead.point.x < 30.0, "{lead:?}");
 }
@@ -131,15 +131,15 @@ fn being_pushed_off_is_noticed() {
     let start = car(Shell::Dustmite, Vec3::new(-60.0, 0.0, 0.0));
     let way = roads(&map, &[(5, 0), (0, 3)]);
     let goal = map.node(3).position;
-    let mut route = Route::along(&map, &way, &start, goal, 40.0, &m, 1.0);
+    let mut route = Route::along(&map, &way, &start, goal, 24.0, &m, 1.0);
     let on = car(Shell::Dustmite, Vec3::new(-30.0, 0.0, 2.0));
     for _ in 0..60 {
-        assert_eq!(route.follow(&on, 30.0, 0.0, &m).progress, Progress::Going);
+        assert_eq!(route.follow(&on, 18.0, 0.0, &m).progress, Progress::Going);
     }
     let off = car(Shell::Dustmite, Vec3::new(-30.0, 0.0, 45.0));
     let lost = (0..60).any(|_| {
         matches!(
-            route.follow(&off, 30.0, 0.0, &m).progress,
+            route.follow(&off, 18.0, 0.0, &m).progress,
             Progress::Lost(_)
         )
     });
@@ -156,13 +156,13 @@ fn a_way_ends_with_an_arrival() {
     let mut route = Route::along(&map, &way, &me, goal, 0.0, &m, 1.0);
     let mut arrived = false;
     for _ in 0..4000 {
-        let lead = route.follow(&me, 30.0, 0.0, &m);
+        let lead = route.follow(&me, 24.0, 0.0, &m);
         if lead.progress == Progress::Arrived {
             arrived = true;
             break;
         }
         assert_eq!(lead.progress, Progress::Going);
-        let step = (lead.point - me.position).normalize_or_zero() * 30.0 * TICK;
+        let step = (lead.point - me.position).normalize_or_zero() * 24.0 * TICK;
         me.position += step;
     }
     assert!(arrived && me.position.distance(goal) < 6.0);
@@ -170,7 +170,8 @@ fn a_way_ends_with_an_arrival() {
 
 #[test]
 fn drops_are_taken_at_the_speed_that_hits_the_landing() {
-    let speed = drop_speed(Vec3::new(0.0, 30.0, 0.0), Vec3::new(20.0, 0.0, 0.0));
+    let edge = Vec3::new(0.0, 30.0, 0.0);
+    let speed = drop_speed(edge, Vec3::new(20.0, 0.0, 0.0), GRAVITY);
     let time = (2.0 * 30.0 / GRAVITY).sqrt();
     assert!((speed * time - 20.0).abs() < 0.01);
 }
@@ -192,11 +193,11 @@ fn narrow_roads_are_driven_slowly_by_everybody() {
     let m = mobility(Shell::Brickhouse);
     let me = car(Shell::Brickhouse, Vec3::ZERO);
     let way = roads(&map, &[(0, 1), (1, 2)]);
-    let mut route = Route::along(&map, &way, &me, graph.nodes[2].position, 90.0, &m, 1.0);
-    let wide = route.follow(&me, 30.0, 0.0, &m).fastest;
+    let mut route = Route::along(&map, &way, &me, graph.nodes[2].position, 54.0, &m, 1.0);
+    let wide = route.follow(&me, 18.0, 0.0, &m).fastest;
     let on = car(Shell::Brickhouse, Vec3::new(150.0, 0.0, 0.0));
-    let narrow = route.follow(&on, 30.0, 0.0, &m).fastest;
-    assert!(narrow < 55.0 && wide > narrow * 1.4, "{wide} then {narrow}");
+    let narrow = route.follow(&on, 18.0, 0.0, &m).fastest;
+    assert!(narrow < 40.0 && wide > narrow * 1.4, "{wide} then {narrow}");
 }
 
 #[test]
@@ -215,12 +216,27 @@ fn looking_ahead_does_not_cut_a_narrow_corner() {
     let m = mobility(Shell::Brickhouse);
     let start = car(Shell::Brickhouse, Vec3::ZERO);
     let way = roads(&map, &[(0, 1), (1, 2)]);
-    let mut route = Route::along(&map, &way, &start, graph.nodes[2].position, 30.0, &m, 1.0);
+    let mut route = Route::along(&map, &way, &start, graph.nodes[2].position, 18.0, &m, 1.0);
     let corner = route.ahead()[0].at;
     let me = car(Shell::Brickhouse, Vec3::new(45.0, 0.0, 0.0));
-    let lead = route.follow(&me, 60.0, 0.0, &m);
+    let lead = route.follow(&me, 36.0, 0.0, &m);
     let aside = Leg::new(me.position, lead.point).aside(corner).abs();
     assert!(aside < 4.6 - m.width * 0.5, "cuts it by {aside}: {lead:?}");
+}
+
+#[test]
+fn whoever_steers_slowly_looks_farther_ahead() {
+    let map = RoadMap::compile(&square(), 1);
+    let way = roads(&map, &[(5, 0), (0, 3)]);
+    let look = |shell: Shell| {
+        let me = car(shell, Vec3::new(-60.0, 0.0, 0.0));
+        let m = mobility(shell);
+        let mut route = Route::along(&map, &way, &me, map.node(3).position, 24.0, &m, 1.0);
+        let lead = route.follow(&me, 30.0, 0.0, &m);
+        lead.point.distance(me.position) - m.length * 0.35
+    };
+    let (truck, buggy) = (look(Shell::Longhaul), look(Shell::Dustmite));
+    assert!(truck > buggy + 2.0, "{truck} and {buggy}");
 }
 
 #[test]
@@ -242,7 +258,7 @@ fn a_narrow_ramp_is_entered_straight() {
     let goal = graph.nodes[2].position;
     let first = |from: Vec3| {
         let me = car(Shell::Brickhouse, from);
-        Route::along(&map, &way, &me, goal, 20.0, &m, 1.0).ahead()[0].at
+        Route::along(&map, &way, &me, goal, 12.0, &m, 1.0).ahead()[0].at
     };
     let point = first(Vec3::ZERO);
     assert!(

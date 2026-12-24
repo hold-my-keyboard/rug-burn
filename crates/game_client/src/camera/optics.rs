@@ -14,7 +14,7 @@ const TILT_DRIVING: f32 = 0.3;
 const TILT_AIMING: f32 = 0.0;
 /// The focus reaches this far past the car while driving: a fixed part and seconds of travel.
 const AHEAD: f32 = 26.0;
-const AHEAD_SECONDS: f32 = 0.9;
+const AHEAD_SECONDS: f32 = 1.5;
 /// Things further away than this are not worth keeping the foreground sharp for.
 const TARGET_LIMIT: f32 = 170.0;
 /// Rates per second: focus pulls, the change between driving and aiming, and the zoom.
@@ -113,6 +113,7 @@ impl Optics {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::camera::framing::Taste;
     use core_sim::prelude::*;
 
     fn subject(speed: f32, boosting: bool) -> Subject {
@@ -124,8 +125,9 @@ mod tests {
             velocity: Vec3::NEG_Z * speed,
             air_time: 0.0,
             boosting,
-            top_speed: 90.0,
+            top_speed: 56.0,
             trailer: false,
+            taste: Taste::default(),
         }
     }
 
@@ -140,7 +142,7 @@ mod tests {
     #[test]
     fn the_car_is_always_sharp_and_the_target_while_aiming() {
         let mut lens = Optics::default();
-        lens.update(Some(&subject(40.0, false)), &DRIVING, true, 0.0);
+        lens.update(Some(&subject(24.0, false)), &DRIVING, true, 0.0);
         let sharp = |lens: &Optics, at: f32| {
             let focus = lens.focus();
             (at - focus.distance).abs() <= focus.range + 1e-3
@@ -154,7 +156,7 @@ mod tests {
             ..DRIVING
         };
         for _ in 0..90 {
-            lens.update(Some(&subject(40.0, false)), &aiming, false, 1.0 / 60.0);
+            lens.update(Some(&subject(24.0, false)), &aiming, false, 1.0 / 60.0);
         }
         assert!(sharp(&lens, 118.0) && sharp(&lens, 13.0));
         assert!(lens.focus().strength < 0.2);
@@ -163,15 +165,16 @@ mod tests {
     #[test]
     fn a_boost_opens_the_view_smoothly() {
         let mut lens = Optics::default();
-        lens.update(Some(&subject(80.0, false)), &DRIVING, true, 0.0);
+        lens.update(Some(&subject(50.0, false)), &DRIVING, true, 0.0);
         let mut last = lens.field_of_view(1.78);
         let start = last;
         for _ in 0..60 {
-            lens.update(Some(&subject(80.0, true)), &DRIVING, false, 1.0 / 60.0);
+            lens.update(Some(&subject(50.0, true)), &DRIVING, false, 1.0 / 60.0);
             let now = lens.field_of_view(1.78);
             assert!(now >= last && now - last < 0.02);
             last = now;
         }
-        assert!((last - start).to_degrees() > 6.0);
+        // Enough to feel it, and not so much that a track ahead gets away.
+        assert!((3.5..6.0).contains(&(last - start).to_degrees()));
     }
 }

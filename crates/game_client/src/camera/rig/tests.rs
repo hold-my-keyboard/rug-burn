@@ -16,14 +16,15 @@ fn car(yaw: f32, speed: f32) -> Subject {
         velocity: direction(yaw, 0.0) * speed,
         air_time: 0.0,
         boosting: false,
-        top_speed: 96.0,
+        top_speed: 56.0,
         trailer: false,
+        taste: Taste::default(),
     }
 }
 
 /// Where the lens would be in an empty room.
 fn eye(rig: &CameraRig) -> Vec3 {
-    rig.pivot + orbit(rig.yaw, rig.pitch, rig.slope) * rig.reach()
+    rig.pivot + rig.arm(rig.yaw, rig.pitch) * rig.reach()
 }
 
 /// Drives for some seconds, turning at `rate` radians/s.
@@ -39,7 +40,7 @@ fn drive(rig: &mut CameraRig, car: &mut Subject, rate: f32, look: Look, seconds:
 
 #[test]
 fn it_starts_behind_the_car_and_stays_there() {
-    let mut car = car(0.7, 40.0);
+    let mut car = car(0.7, 24.0);
     let mut rig = CameraRig::default();
     rig.update(&car, &HAND, DT);
     assert!(rig.cut && (rig.yaw - 0.7).abs() < 1e-3);
@@ -58,9 +59,29 @@ fn it_starts_behind_the_car_and_stays_there() {
 }
 
 #[test]
+fn at_rest_the_lens_is_where_the_framing_says() {
+    for shell in Shell::ALL {
+        let mut car = car(0.4, 0.0);
+        car.shell = shell;
+        let mut rig = CameraRig::default();
+        drive(&mut rig, &mut car, 0.0, HAND, 4.0);
+        let frame = car.framing();
+        let (back, height) = frame.eye();
+        let eye = eye(&rig);
+        assert!((eye.y - height).abs() < 0.05, "{shell:?}: {eye}");
+        let behind = -eye.dot(car.forward());
+        assert!((behind - back).abs() < 0.05, "{shell:?}: {eye}");
+        // The picture looks further down than the aim line, and to no other side.
+        let middle = rig.rotation() * Vec3::NEG_Z;
+        assert!((rig.pitch - pitch_of(middle) - frame.dip).abs() < 1e-3);
+        assert!((yaw_of(middle) - rig.yaw).abs() < 1e-3);
+    }
+}
+
+#[test]
 fn the_car_leads_into_a_turn_but_not_out_of_the_picture() {
     for (rate, least, most) in [(0.8, 0.05, 0.2), (2.0, 0.15, 0.36), (2.7, 0.2, TURN_LEASH)] {
-        let mut car = car(0.0, 50.0);
+        let mut car = car(0.0, 30.0);
         let mut rig = CameraRig::default();
         drive(&mut rig, &mut car, rate, HAND, 1.5);
         let lead = wrap(yaw_of(car.forward()) - rig.yaw);
@@ -88,7 +109,7 @@ fn watch(rig: &mut CameraRig, car: &mut Subject, rate: f32, seconds: f32) -> (f3
 
 #[test]
 fn a_car_that_spins_does_so_in_the_picture() {
-    let mut car = car(0.0, 30.0);
+    let mut car = car(0.0, 18.0);
     let mut rig = CameraRig::default();
     drive(&mut rig, &mut car, 0.0, HAND, 1.0);
     // More than two turns, faster than anybody wants to be turned around.
@@ -102,11 +123,11 @@ fn a_car_that_spins_does_so_in_the_picture() {
 
 #[test]
 fn a_crash_does_not_whip_the_view_around() {
-    let mut car = car(0.0, 60.0);
+    let mut car = car(0.0, 50.0);
     let mut rig = CameraRig::default();
     drive(&mut rig, &mut car, 0.0, HAND, 1.0);
     // It bounces off a wall: from now on it slides to the side, at a third of the speed.
-    car.velocity = direction(1.0, 0.0) * 20.0;
+    car.velocity = direction(1.0, 0.0) * 17.0;
     let mut last = rig.yaw;
     for _ in 0..40 {
         car.position += car.velocity * DT;
@@ -120,7 +141,7 @@ fn a_crash_does_not_whip_the_view_around() {
 
 #[test]
 fn the_hand_aims_and_the_view_swings_back_when_left_alone() {
-    let mut car = car(0.0, 40.0);
+    let mut car = car(0.0, 24.0);
     let mut rig = CameraRig::default();
     drive(&mut rig, &mut car, 0.0, HAND, 0.5);
     rig.aim_by(Vec2::new(1.6, 0.2));
@@ -147,7 +168,7 @@ fn the_hand_aims_and_the_view_swings_back_when_left_alone() {
 #[test]
 fn firing_holds_an_aimed_view_and_standing_still_does_too() {
     let mut rig = CameraRig::default();
-    let mut moving = car(0.0, 40.0);
+    let mut moving = car(0.0, 24.0);
     rig.update(&moving, &HAND, DT);
     rig.aim_by(Vec2::new(1.2, 0.0));
     let fire = Look {
@@ -167,9 +188,9 @@ fn firing_holds_an_aimed_view_and_standing_still_does_too() {
 
 #[test]
 fn drifts_and_jumps_turn_the_view_to_where_the_car_goes() {
-    let mut slide = car(0.0, 50.0);
+    let mut slide = car(0.0, 30.0);
     // Nose along -Z, moving 40 degrees to the left of it.
-    slide.velocity = direction(0.7, 0.0) * 50.0;
+    slide.velocity = direction(0.7, 0.0) * 30.0;
     let mut rig = CameraRig::default();
     for _ in 0..180 {
         slide.position += slide.velocity * DT;
@@ -183,7 +204,7 @@ fn drifts_and_jumps_turn_the_view_to_where_the_car_goes() {
 
     let mut fall = slide;
     fall.air_time = 0.8;
-    fall.velocity = Vec3::new(0.0, -40.0, -40.0);
+    fall.velocity = Vec3::new(0.0, -24.0, -24.0);
     for _ in 0..180 {
         rig.update(&fall, &HAND, DT);
     }
@@ -192,7 +213,7 @@ fn drifts_and_jumps_turn_the_view_to_where_the_car_goes() {
 
     // Reversing does not turn the camera around.
     let mut reverse = car(0.0, 0.0);
-    reverse.velocity = Vec3::new(0.0, 0.0, 30.0);
+    reverse.velocity = Vec3::new(0.0, 0.0, 18.0);
     rig.release();
     for _ in 0..180 {
         rig.update(&reverse, &HAND, DT);
@@ -202,7 +223,7 @@ fn drifts_and_jumps_turn_the_view_to_where_the_car_goes() {
 
 #[test]
 fn ramps_tilt_the_view_and_banks_roll_it_a_little() {
-    let mut climb = car(0.0, 40.0);
+    let mut climb = car(0.0, 24.0);
     climb.rotation = Quat::from_rotation_x(30f32.to_radians());
     let mut rig = CameraRig::default();
     for _ in 0..240 {
@@ -212,11 +233,11 @@ fn ramps_tilt_the_view_and_banks_roll_it_a_little() {
     // The car stays where it is in the picture, and the eye over the ramp.
     let to_car = climb.position - eye(&rig);
     let below = rig.pitch - pitch_of(to_car);
-    assert!((0.1..0.36).contains(&below), "{below} below the crosshair");
+    assert!((0.1..0.45).contains(&below), "{below} below the crosshair");
     let ground = (eye(&rig).z - climb.position.z) * -30f32.to_radians().tan();
     assert!(eye(&rig).y > ground + 2.0);
 
-    let mut banked = car(0.0, 40.0);
+    let mut banked = car(0.0, 24.0);
     banked.rotation = Quat::from_rotation_z(0.7);
     rig.release();
     for _ in 0..240 {
@@ -236,7 +257,7 @@ fn ramps_tilt_the_view_and_banks_roll_it_a_little() {
 
 #[test]
 fn a_tumbling_car_does_not_tumble_the_view() {
-    let mut tumble = car(0.0, 20.0);
+    let mut tumble = car(0.0, 12.0);
     let mut rig = CameraRig::default();
     for i in 0..300 {
         tumble.rotation = Quat::from_rotation_x(i as f32 * 0.08);
@@ -247,7 +268,7 @@ fn a_tumbling_car_does_not_tumble_the_view() {
 
 #[test]
 fn looking_back_is_a_cut_and_returns_to_the_aimed_view() {
-    let mut car = car(0.3, 40.0);
+    let mut car = car(0.3, 24.0);
     let mut rig = CameraRig::default();
     drive(&mut rig, &mut car, 0.0, HAND, 0.5);
     rig.aim_by(Vec2::new(0.5, 0.1));
@@ -264,7 +285,7 @@ fn looking_back_is_a_cut_and_returns_to_the_aimed_view() {
 
 #[test]
 fn a_respawn_is_a_cut_and_hard_stops_stay_within_reach() {
-    let mut there = car(0.0, 90.0);
+    let mut there = car(0.0, 56.0);
     let mut rig = CameraRig::default();
     drive(&mut rig, &mut there, 0.0, HAND, 1.0);
     // Into a wall: the camera swings closer, but keeps out of the car.
@@ -297,7 +318,7 @@ fn looking_up_keeps_the_eye_over_the_floor() {
 
 #[test]
 fn circling_the_wreck_starts_from_the_last_picture() {
-    let mut car = car(0.4, 60.0);
+    let mut car = car(0.4, 36.0);
     let mut rig = CameraRig::default();
     drive(&mut rig, &mut car, 1.0, HAND, 1.0);
     let wreck = car.position + Vec3::new(2.0, 1.5, 0.0);
@@ -323,14 +344,14 @@ fn circling_the_wreck_starts_from_the_last_picture() {
 
 #[test]
 fn a_flying_wreck_stays_in_the_picture() {
-    let mut car = car(0.0, 80.0);
+    let mut car = car(0.0, 48.0);
     let mut rig = CameraRig::default();
     drive(&mut rig, &mut car, 0.0, HAND, 1.0);
     // The blast throws it forward and up, then it falls, bounces and lies there.
-    let (mut at, mut speed) = (car.position, Vec3::new(0.0, 19.0, -56.0));
+    let (mut at, mut speed) = (car.position, Vec3::new(0.0, 15.0, -40.0));
     let mut last = eye(&rig);
     for _ in 0..180 {
-        speed.y -= 55.0 * DT;
+        speed.y -= GRAVITY * DT;
         at += speed * DT;
         if at.y < 0.0 {
             at.y = 0.0;
@@ -338,7 +359,7 @@ fn a_flying_wreck_stays_in_the_picture() {
         }
         rig.circle(at, 19.0, None, DT);
         let eye = eye(&rig);
-        let off = rig.view().angle_between(at - eye);
+        let off = (rig.rotation() * Vec3::NEG_Z).angle_between(at - eye);
         assert!(off < 0.22, "{off} rad from the middle of the picture");
         assert!(eye.distance(last) < 2.5, "jumped from {last} to {eye}");
         last = eye;
@@ -347,7 +368,7 @@ fn a_flying_wreck_stays_in_the_picture() {
 
 #[test]
 fn the_circle_stops_with_the_culprit_in_the_picture() {
-    let mut car = car(0.0, 60.0);
+    let mut car = car(0.0, 36.0);
     let mut rig = CameraRig::default();
     drive(&mut rig, &mut car, 0.0, HAND, 0.5);
     let wreck = car.position;

@@ -1,13 +1,17 @@
-//! A little help with aiming for thumbs.
+//! Help with aiming.
 //!
-//! Only while the right stick is what moves the view, and only as much as nobody notices: close to a
-//! target the stick turns the view more slowly, a moving target takes the view along a little, and
-//! the gun is nudged towards the target by a degree. A mouse gets nothing.
+//! For everybody, the gun goes to a rival by itself when the crosshair is close enough
+//! ([`pull`]). It never moves the view of a mouse. A thumb gets two things on top: close to a target
+//! the stick turns the view more slowly, and a moving target takes the view along a little.
 
 use super::math::{ease, pitch_of, smooth, wrap, yaw_of};
 use bevy::prelude::*;
 
-/// Help begins this many radians outside of the target's outline and is full on the target.
+/// With the crosshair this many radians beside the outline of a rival the gun is on them
+/// completely, and from the second angle on not at all.
+const PULL: (f32, f32) = (0.07, 0.12);
+/// Help for the stick begins this many radians outside of the target's outline and is full on the
+/// target.
 const MARGIN: f32 = 0.07;
 /// Share of its speed the stick loses on a target.
 const FRICTION: f32 = 0.42;
@@ -15,10 +19,17 @@ const FRICTION: f32 = 0.42;
 const FOLLOW: f32 = 0.45;
 /// Nothing moves the view faster than this by itself, radians/s.
 const FOLLOW_LIMIT: f32 = 1.2;
-/// The gun turns towards the target by at most this many radians.
-const NUDGE: f32 = 0.022;
 /// Rate at which the help comes and goes.
 const RATE: f32 = 10.0;
+
+/// How much of the way to a rival the gun goes by itself, 0 to 1, when the crosshair is `gap`
+/// radians beside its outline. `help` makes the angles wider or narrower; 0 switches it off.
+pub fn pull(gap: f32, help: f32) -> f32 {
+    if help <= 0.0 {
+        return 0.0;
+    }
+    1.0 - smooth(PULL.0 * help, PULL.1 * help, gap)
+}
 
 /// Something worth hitting, seen from the camera.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -30,7 +41,7 @@ pub struct Mark {
     pub radius: f32,
 }
 
-/// The help that is given right now.
+/// Who is close to the crosshair, and the help for the stick right now.
 #[derive(Resource, Clone, Copy, Debug, Default)]
 pub struct Assist {
     mark: Option<Mark>,
@@ -76,18 +87,9 @@ impl Assist {
         stick * (1.0 - FRICTION * self.grip) + self.drift * FOLLOW * self.grip
     }
 
-    /// Turns the gun a little towards the target. `gun` is where it turns around.
-    pub fn nudge(&self, gun: Vec3, wanted: Vec3) -> Vec3 {
-        let Some(mark) = self.mark else {
-            return wanted;
-        };
-        let to_mark = (mark.point - gun).normalize_or(wanted);
-        let angle = wanted.angle_between(to_mark);
-        let step = NUDGE * self.grip;
-        if angle < 1e-4 || step <= 0.0 {
-            return wanted;
-        }
-        wanted.slerp(to_mark, (step / angle).min(1.0))
+    /// The rival nearest to the crosshair.
+    pub fn marked(&self) -> Option<Entity> {
+        self.mark.map(|mark| mark.entity)
     }
 }
 
@@ -144,15 +146,13 @@ mod tests {
     }
 
     #[test]
-    fn the_gun_is_nudged_by_a_degree_and_never_past_the_target() {
-        let target = Vec3::new(0.0, 0.0, -60.0);
-        let assist = settled(Vec3::NEG_Z, target);
-        let off = direction(0.05, 0.0);
-        let nudged = assist.nudge(Vec3::ZERO, off);
-        let gain = off.angle_between(Vec3::NEG_Z) - nudged.angle_between(Vec3::NEG_Z);
-        assert!((gain - NUDGE).abs() < 2e-3, "{gain}");
-        let close = direction(0.004, 0.0);
-        let nudged = assist.nudge(Vec3::ZERO, close);
-        assert!(nudged.angle_between(Vec3::NEG_Z) < 1e-3);
+    fn close_is_good_enough_for_the_gun() {
+        assert!(pull(0.0, 1.0) == 1.0 && pull(0.07, 1.0) == 1.0);
+        assert!((0.4..0.6).contains(&pull(0.095, 1.0)));
+        assert_eq!(pull(0.12, 1.0), 0.0);
+        // The setting makes the circle wider or smaller, down to nothing.
+        assert!(pull(0.14, 2.0) == 1.0 && pull(0.24, 2.0) == 0.0);
+        assert!(pull(0.07, 0.5) == 0.0 && pull(0.03, 0.5) == 1.0);
+        assert_eq!(pull(0.0, 0.0), 0.0);
     }
 }

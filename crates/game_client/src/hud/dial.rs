@@ -16,6 +16,8 @@ const START: f32 = -135.0;
 const SWEEP: f32 = 270.0;
 /// The dial goes this far beyond the car's own top speed, for boost and downhill runs.
 const HEADROOM: f32 = 1.35;
+/// The scale has a mark every so many km/h.
+const MARK: f32 = 25.0;
 /// Digits change this often per second. Faster is a blur, slower feels late.
 const DIGIT_RATE: f32 = 15.0;
 
@@ -110,17 +112,17 @@ pub fn draw(mut canvas: Canvas, mut needle: Local<Needle>, cars: Query<Car, With
         None,
         paint,
     );
-    // A mark every 50, and the car's own top speed.
+    // The marks along the scale.
     let on = |angle: f32, radius: f32| {
         let angle = angle.to_radians();
         Vec2::new(angle.sin(), -angle.cos()) * radius
     };
-    let mut mark = 50.0;
+    let mut mark = MARK;
     while mark < limit {
         let angle = START + SWEEP * mark / limit;
         let paint = Paint::flat(WHITE.with_alpha(0.55));
         pen.line(on(angle, 72.0), on(angle, 77.0), 3.0, paint);
-        mark += 50.0;
+        mark += MARK;
     }
     let angle = START + SWEEP * share;
     pen.line(

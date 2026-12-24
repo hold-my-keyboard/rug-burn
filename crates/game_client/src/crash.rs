@@ -34,6 +34,10 @@ fn note(what: String) {
 pub fn guard(scripted: bool, game: impl FnOnce() -> AppExit) -> ExitCode {
     let usual = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |panic| {
+        // The game goes on after these.
+        if core_sim::space::asking() {
+            return;
+        }
         usual(panic);
         note(format!("{panic}\n\n{}", Backtrace::force_capture()));
     }));

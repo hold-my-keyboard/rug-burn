@@ -68,11 +68,11 @@ fn feel(cue: &FxCue, body: &Body) -> Option<Buzz> {
             Buzz::new(0.2 + 0.7 * hard, 0.35 + 0.4 * hard, 0.08 + 0.14 * hard)
         }
         FxCue::Ram { a, b, strength, .. } if a == own || b == Some(own) => {
-            let hard = share(2.0, 45.0, strength / body.mass.max(1.0));
+            let hard = share(1.5, 25.0, strength / body.mass.max(1.0));
             Buzz::new(1.0, 0.4, 0.06 + 0.2 * hard).scaled(hard)
         }
         FxCue::Landed { slot, speed, .. } if slot == own => {
-            let hard = share(10.0, 75.0, speed);
+            let hard = share(8.0, 45.0, speed);
             Buzz::new(0.95, 0.25, 0.08 + 0.12 * hard).scaled(hard)
         }
         FxCue::Explosion { point, radius, .. } => {

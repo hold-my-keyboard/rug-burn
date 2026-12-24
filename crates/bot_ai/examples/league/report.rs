@@ -138,6 +138,7 @@ impl<'a> Report<'a> {
         self.wrecks();
         self.roads();
         self.troubles();
+        self.falls();
         self.costs();
     }
 
@@ -274,6 +275,30 @@ impl<'a> Report<'a> {
                 .collect();
             println!(
                 "   ({:4}, {:3}, {:4}) {count:3} s, {flipped:3} flipped: {}",
+                x * 20,
+                y * 12,
+                z * 20,
+                who.join(", ")
+            );
+        }
+    }
+
+    fn falls(&self) {
+        let mut places: BTreeMap<(i32, i32, i32), BTreeMap<&str, u32>> = BTreeMap::new();
+        for (at, shell) in self.logs.iter().flat_map(|l| &l.falls) {
+            let cell = |v: f32, size: f32| (v / size).round() as i32;
+            let place = (cell(at.x, 20.0), cell(at.y, 12.0), cell(at.z, 20.0));
+            let who = places.entry(place).or_default();
+            *who.entry(shell.spec().name).or_default() += 1;
+        }
+        let mut places: Vec<_> = places.into_iter().collect();
+        places.sort_by_key(|(_, who)| std::cmp::Reverse(who.values().sum::<u32>()));
+        println!("-- cars fell off here");
+        for ((x, y, z), who) in places.iter().take(10) {
+            let count: u32 = who.values().sum();
+            let who: Vec<String> = who.iter().map(|(w, c)| format!("{w} {c}")).collect();
+            println!(
+                "   ({:4}, {:3}, {:4}) {count:3} times: {}",
                 x * 20,
                 y * 12,
                 z * 20,

@@ -5,6 +5,7 @@
 //! [`prefs`](crate::prefs), which applies and saves it; there is nothing to confirm.
 
 mod controls;
+mod driving;
 mod picture;
 mod player;
 mod screen_page;
@@ -23,12 +24,13 @@ use bevy::ui_widgets::{Activate, ScrollArea, observe};
 #[derive(Event, Clone, Copy, Debug)]
 pub struct Open;
 
-/// Width of the panel in design pixels.
-const WIDTH: f32 = 1010.0;
+/// Width of the panel in design pixels. The tabs need 1036 of them, and the card has its padding.
+const WIDTH: f32 = 1120.0;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum Page {
     #[default]
+    Driving,
     Picture,
     Screen,
     Sound,
@@ -37,7 +39,8 @@ enum Page {
 }
 
 impl Page {
-    const ALL: [Self; 5] = [
+    const ALL: [Self; 6] = [
+        Self::Driving,
         Self::Picture,
         Self::Screen,
         Self::Sound,
@@ -47,6 +50,7 @@ impl Page {
 
     fn label(self) -> &'static str {
         match self {
+            Self::Driving => "Driving",
             Self::Picture => "Picture",
             Self::Screen => "Screen",
             Self::Sound => "Sound",
@@ -58,12 +62,16 @@ impl Page {
     /// Stands in the line at the bottom until a row has the focus.
     fn about(self) -> &'static str {
         match self {
+            Self::Driving => {
+                "How every car drives, how much the game helps you, and where the camera sits. \
+                 Online all cars drive the usual way."
+            }
             Self::Picture => {
                 "How good the room looks, and how hard the graphics card works for it."
             }
             Self::Screen => "The window, and how many pictures it shows in a second.",
             Self::Sound => "How loud everything is. You hear a change at once.",
-            Self::Controls => "How the car and the view answer, and which key does what.",
+            Self::Controls => "How mouse and gamepad answer, and which key does what.",
             Self::Player => "Your name, and what is on the screen while you drive.",
         }
     }
@@ -242,6 +250,7 @@ fn rebuild(
     };
     refill.empty(list, &mut commands);
     match page.0 {
+        Page::Driving => commands.run_system_cached_with(driving::build, list),
         Page::Picture => commands.run_system_cached_with(picture::build, list),
         Page::Screen => commands.run_system_cached_with(screen_page::build, list),
         Page::Sound => commands.run_system_cached_with(sound::build, list),

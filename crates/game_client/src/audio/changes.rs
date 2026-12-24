@@ -22,15 +22,15 @@ const SNEEZE: f32 = 0.45;
 /// fires in short bursts stays around the first one all the time.
 const WARM: (f32, f32) = (0.8, 0.45);
 /// Speeds in units/s between which a truck counts as having been driven and as standing.
-const DRIVEN: (f32, f32) = (14.0, 1.2);
+const DRIVEN: (f32, f32) = (8.5, 1.0);
 /// Slower than this through a puddle nothing splashes.
-const SPLASH: f32 = 10.0;
+const SPLASH: f32 = 6.0;
 /// Difference in speed between two tracks that makes them squeal, and how often, per second.
-const SQUEAL: (f32, f32) = (16.0, 0.5);
+const SQUEAL: (f32, f32) = (10.0, 0.5);
 /// Slip at which rubber tears loose with a bark, and below which it has a grip again.
 const LETS_GO: (f32, f32) = (0.5, 0.25);
 /// Seconds between two barks, the slowest car that barks, and how loud a bark is, in dB.
-const BARKS: (f32, f32, f32) = (0.55, 9.0, 11.0);
+const BARKS: (f32, f32, f32) = (0.55, 5.5, 11.0);
 /// Sparks per second at a car whose electronics are out.
 const SPARKS: f32 = 5.0;
 

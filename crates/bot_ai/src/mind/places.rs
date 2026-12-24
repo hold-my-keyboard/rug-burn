@@ -6,7 +6,6 @@ use crate::field::Passage;
 use crate::guns;
 use crate::roads::zone_index;
 use crate::utility::{Curve, Score};
-use avian3d::prelude::SpatialQuery;
 use bevy::prelude::*;
 use core_sim::layers::sight_filter;
 use core_sim::prelude::*;
@@ -29,19 +28,19 @@ pub fn away_from(s: &Situation, threat: Vec3) -> Option<NodeId> {
     (0..map.nodes.len() as NodeId)
         .filter_map(|id| {
             let seconds = s.reach.seconds(id);
-            if !(0.4..6.0).contains(&seconds) {
+            if !(0.6..9.0).contains(&seconds) {
                 return None;
             }
             let place = map.node(id);
             let far = place.position.distance(threat).min(140.0);
-            Some((id, far * (0.7 + 0.5 * place.cover) - seconds * 9.0))
+            Some((id, far * (0.7 + 0.5 * place.cover) - seconds * 6.0))
         })
         .max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)))
         .map(|(id, _)| id)
 }
 
 /// Share of the places in range where somebody passed lately that a gun at `from` can see.
-fn view_of(space: &SpatialQuery, from: Vec3, passed: &[Vec3], range: std::ops::Range<f32>) -> f32 {
+fn view_of(space: &Space, from: Vec3, passed: &[Vec3], range: std::ops::Range<f32>) -> f32 {
     let eye = from + Vec3::Y * GUN;
     let near: Vec<Vec3> = passed
         .iter()
@@ -87,7 +86,7 @@ pub fn hold(s: &Situation, current: Goal) -> Option<(NodeId, Score)> {
     }
     let enemy = |p: &&Passage| field.was_enemy(p, s.me);
     passed.extend(field.traffic.iter().filter(enemy).map(|p| p.position));
-    let patience = if tank { 20.0 } else { 14.0 };
+    let patience = if tank { 30.0 } else { 21.0 };
     let value = |id: NodeId| {
         let place = map.node(id);
         let seconds = s.reach.seconds(id);
@@ -102,7 +101,7 @@ pub fn hold(s: &Situation, current: Goal) -> Option<(NodeId, Score)> {
             .count() as f32;
         // Half of all the traffic in range is as good as it gets.
         let busy = (2.0 * near / passed.len() as f32).min(1.0);
-        place.vantage * (1.0 - seconds / (patience + 4.0)) * (0.4 + 0.6 * busy)
+        place.vantage * (1.0 - seconds / (patience + 6.0)) * (0.4 + 0.6 * busy)
     };
     let mut places: Vec<(NodeId, f32)> = (0..map.nodes.len() as NodeId)
         .map(|id| {
@@ -133,7 +132,7 @@ pub fn retreat(s: &Situation, current: Goal) -> Option<(NodeId, Score)> {
         return None;
     }
     let pressure = s.pressure();
-    if pressure < 0.2 && s.senses.since_hurt > 4.0 {
+    if pressure < 0.2 && s.senses.since_hurt > 6.0 {
         return None;
     }
     let threats: Vec<Vec3> = s
@@ -145,7 +144,7 @@ pub fn retreat(s: &Situation, current: Goal) -> Option<(NodeId, Score)> {
     let best = (0..map.nodes.len() as NodeId)
         .filter_map(|id| {
             let seconds = s.reach.seconds(id);
-            if !(0.5..7.0).contains(&seconds) {
+            if !(0.75..10.5).contains(&seconds) {
                 return None;
             }
             let place = map.node(id);
@@ -160,7 +159,7 @@ pub fn retreat(s: &Situation, current: Goal) -> Option<(NodeId, Score)> {
             };
             Some((
                 id,
-                place.cover * 60.0 + nearest * 0.5 - seconds * 8.0 + loyal,
+                place.cover * 60.0 + nearest * 0.5 - seconds * 5.5 + loyal,
             ))
         })
         .max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)))?;
@@ -175,7 +174,7 @@ pub fn retreat(s: &Situation, current: Goal) -> Option<(NodeId, Score)> {
             },
         )
         .when(pressure, Curve::Line { from: 0.0, to: 0.9 })
-        .when(s.senses.since_hurt, Curve::Line { from: 6.0, to: 1.0 });
+        .when(s.senses.since_hurt, Curve::Line { from: 9.0, to: 1.0 });
     Some((best.0, score))
 }
 
@@ -207,8 +206,8 @@ pub fn trap(s: &Situation, current: Goal) -> Option<(NodeId, Score)> {
             let chosen = current == Goal::Trap(id);
             // A place that has been chosen stays one until the car has got there. The nearest ones
             // are left out only for a start, or a slow car would shuttle between two of them.
-            let nearest = if chosen { 0.0 } else { 0.6 };
-            if !(nearest..6.0).contains(&seconds) || already(map.node(id).position) {
+            let nearest = if chosen { 0.0 } else { 0.9 };
+            if !(nearest..9.0).contains(&seconds) || already(map.node(id).position) {
                 return None;
             }
             // Few but narrow ways through: a bottleneck.
@@ -224,7 +223,7 @@ pub fn trap(s: &Situation, current: Goal) -> Option<(NodeId, Score)> {
             .at(narrowest);
             let through = if (2..=4).contains(&ways) { 1.0 } else { 0.3 };
             let loyal = if chosen { 1.6 } else { 1.0 };
-            Some((id, neck * through * loyal * (1.0 - seconds / 9.0)))
+            Some((id, neck * through * loyal * (1.0 - seconds / 13.5)))
         })
         .max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)))?;
     let liking = if s.me.class() == VehicleClass::BigRig {
@@ -247,7 +246,7 @@ pub fn roam(s: &Situation, current: Goal, rng: &mut SimRng) -> Option<(NodeId, S
         return None;
     }
     if let Goal::Roam(node) = current
-        && s.reach.seconds(node) > 1.0
+        && s.reach.seconds(node) > 1.5
         && s.reach.seconds(node).is_finite()
     {
         return Some((node, Score::new(0.2)));
@@ -257,7 +256,7 @@ pub fn roam(s: &Situation, current: Goal, rng: &mut SimRng) -> Option<(NodeId, S
     for _ in 0..12 {
         let id = rng.index(map.nodes.len()) as NodeId;
         let seconds = s.reach.seconds(id);
-        if !(2.0..20.0).contains(&seconds) {
+        if !(3.0..30.0).contains(&seconds) {
             continue;
         }
         let place = map.node(id);
@@ -266,7 +265,7 @@ pub fn roam(s: &Situation, current: Goal, rng: &mut SimRng) -> Option<(NodeId, S
             .iter()
             .map(|f| 1.0 - (f.distance(place.position) / 150.0).min(1.0))
             .fold(0.0, f32::max);
-        let worth = 0.3 + fresh + company * 0.8 - seconds * 0.03;
+        let worth = 0.3 + fresh + company * 0.8 - seconds * 0.02;
         if best.is_none_or(|(_, top)| worth > top) {
             best = Some((id, worth));
         }
@@ -290,7 +289,7 @@ pub fn cover(s: &Situation, current: Goal) -> Option<(NodeId, Score)> {
     let map = s.world.map;
     let mut near: Vec<(NodeId, f32)> = (0..map.nodes.len() as NodeId)
         .map(|id| (id, s.reach.seconds(id)))
-        .filter(|(_, seconds)| *seconds < 2.6)
+        .filter(|(_, seconds)| *seconds < 3.9)
         .collect();
     near.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
     let (node, seconds) = near.into_iter().take(CHECKED).find(|(id, _)| {
@@ -299,7 +298,7 @@ pub fn cover(s: &Situation, current: Goal) -> Option<(NodeId, Score)> {
     })?;
     let score = Score::new(1.25)
         .favour(s.skill.tactical * s.character.care.sqrt())
-        .when(seconds, Curve::Line { from: 3.4, to: 0.4 })
+        .when(seconds, Curve::Line { from: 5.1, to: 0.6 })
         .when(
             threat.distance,
             Curve::Line {

@@ -5,13 +5,14 @@
 //! 3. [`solve::tick`] runs the car through the tick on its springs and tyres.
 //! 4. The result goes to the physics engine, the opposite push to whatever carries the wheels.
 
-use super::assist::Motion;
+use super::assist::{self, Motion};
 use super::car::{Car, Pedals};
 use super::engine::{self, Revs};
-use super::footing::{Footing, Prey, Standing, Support, Surroundings, find_ground};
+use super::footing::{Footing, Prey, Standing, Support, Surroundings, find_ground, find_walls};
 use super::handling::Handling;
 use super::solve::{self, Body, Leg, Rolling};
 use super::suspension::{self, Probe};
+use super::tools::Held;
 use super::trample::Underfoot;
 use super::{DriveInput, Simulated, Vehicle, VehicleState, WheelState, Wheels, hull};
 use crate::combat::{FLAT_FROM, Status};
@@ -27,11 +28,17 @@ use std::f32::consts::TAU;
 
 /// Seconds to full sideways speed on roller wheels and on air.
 const STRAFE_TIME: [f32; 2] = [0.28, 0.55];
+/// The wheels follow the stick quickly up to this much steering, which is what corrections need, and at this
+/// share of the pace from there to full lock. It makes a key as good as a stick.
+const CORRECTION: f32 = 0.5;
+const FULL_LOCK: f32 = 0.4;
 /// How long tyres skate after they rolled over something that rolls itself, and from which speed on.
 const SKATING_TIME: f32 = 0.32;
-const SKATING_SPEED: f32 = 22.0;
+const SKATING_SPEED: f32 = 14.0;
+/// Slower than this, units/s, nobody calls it a slide.
+const SLIDING_SPEED: f32 = 5.0;
 /// A wheel without ground sinks this fast, units/s.
-const SINKING: f32 = 14.0;
+const SINKING: f32 = 10.0;
 /// A jammed wheel goes this much past its travel into the wheel arch.
 const JAMMED: f32 = 1.15;
 /// Hardest push of a wheel on something loose and on a car, in multiples of its own weight.
@@ -39,7 +46,7 @@ const MAX_PRESS_PROP: f32 = 60.0;
 const MAX_PRESS_CAR: f32 = 5.0;
 /// A landing counts from this time in the air and this downward speed.
 const LANDING_AIR: f32 = 0.22;
-const LANDING_SPEED: f32 = 12.0;
+const LANDING_SPEED: f32 = 9.0;
 
 type Drivable<'a> = (
     Entity,
@@ -59,7 +66,9 @@ fn follow(now: f32, wanted: f32, step: f32) -> f32 {
 /// Moves every simulated vehicle, see the top of this file.
 pub fn drive(
     around: Surroundings,
+    collisions: Collisions,
     role: Res<SimRole>,
+    held: Res<Held>,
     mut bodies: ParamSet<(
         (
             Query<Standing, With<Simulated>>,
@@ -77,6 +86,7 @@ pub fn drive(
     {
         let (vehicles, everybody, supports) = bodies.p0();
         find_ground(&around, &vehicles, &everybody, &supports, &mut footings);
+        find_walls(&collisions, &supports, &mut footings);
     }
     reactions.clear();
     for (entity, vehicle, stats, input, status, mut state, mut wheels, mut forces) in
@@ -96,6 +106,14 @@ pub fn drive(
         let dead = status.emp > 0.0 || status.squash >= FLAT_FROM;
         let count = spec.wheels.len();
         let grounded = footing.probes.iter().flatten().count() as u8;
+        let share = velocity.length() / stats.top_speed;
+        let held = held.of(entity);
+        let press = if held.is_some() {
+            1.0
+        } else {
+            assist::press(hand, f32::from(grounded) / count as f32, share)
+        };
+        let gravity = GRAVITY * stats.weight * press;
         state.skate = if footing.rollers && velocity.length() > SKATING_SPEED {
             SKATING_TIME
         } else {
@@ -108,7 +126,7 @@ pub fn drive(
             status,
             input,
             footing,
-            springs: suspension::springs(spec, stats.mass, GRAVITY, hand.damping),
+            springs: suspension::springs(spec, stats.mass, gravity, hand.damping),
             rotation,
             middle: forces.position() + rotation * spec.center_of_mass,
             velocity,
@@ -122,6 +140,7 @@ pub fn drive(
                 hold: 0.0,
             },
             grounded,
+            gravity,
             throttle: if dead {
                 0.0
             } else {
@@ -129,17 +148,23 @@ pub fn drive(
             },
             handbrake: input.handbrake && !dead,
             skating: state.skate > 0.0,
+            held,
         };
         car.motion.hold =
-            (0..count).map(|i| car.friction(i).y).sum::<f32>() / count as f32 * GRAVITY;
+            (0..count).map(|i| car.friction(i).y).sum::<f32>() / count as f32 * gravity;
 
         // Stick and pedals reach the wheels with a little delay.
         let stick = input.steer.clamp(-1.0, 1.0);
         let easing = stick.abs() < state.steer.abs() || stick * state.steer < 0.0;
+        let patience = if easing || car.handbrake || state.steer.abs() < CORRECTION {
+            1.0
+        } else {
+            FULL_LOCK
+        };
         state.steer = follow(
             state.steer,
             stick,
-            hand.steer_rate[usize::from(easing)] * TICK,
+            hand.steer_rate[usize::from(easing)] * stats.quick * patience * TICK,
         );
         let pedals = car.pedals();
         let asked = if pedals == Pedals::Drive {
@@ -306,7 +331,7 @@ fn write_state(
     let each = &wheels.each[..count];
     state.grounded = car.grounded;
     state.speed = car.motion.speed;
-    state.drift = if car.motion.planar() > 8.0 && car.grounded > 0 {
+    state.drift = if car.motion.planar() > SLIDING_SPEED && car.grounded > 0 {
         car.motion.slide()
     } else {
         0.0

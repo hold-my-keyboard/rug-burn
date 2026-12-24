@@ -396,10 +396,10 @@ fn a_race_counts_gates_in_order_and_laps_at_the_line() {
     carry_round(&mut stage, 3, 1.02, 2.01);
     let score = stage.scores()[&SlotId(3)];
     assert_eq!((score.lap, score.finish, score.rank), (2, 1, 1));
-    assert!(stage.state().closing && stage.state().clock <= 10.0);
+    assert!(stage.state().closing && stage.state().clock <= 14.0);
     let car = stage.car(3);
     assert!(stage.app.world().get::<Ghost>(car).is_some());
-    stage.seconds(11.0);
+    stage.seconds(15.0);
     assert_eq!(stage.state().winner, Some(SlotId(3)));
     let results = stage.results();
     assert_eq!(results.seats[0].score.finish, 1);
@@ -473,7 +473,7 @@ fn a_racer_who_leaves_the_room_loses_time_and_not_the_car() {
     assert!(to.distance(Vec3::X * RING) < 30.0, "{to}");
     // Nobody drives, but it came back rolling along the course.
     let on = stage.position(3);
-    assert!(on.z > to.z + 5.0, "from {to} to {on}");
+    assert!(on.z > to.z + 3.0, "from {to} to {on}");
 }
 
 #[test]

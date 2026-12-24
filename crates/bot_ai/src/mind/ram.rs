@@ -13,14 +13,17 @@ use core_sim::combat::ram_damage;
 use core_sim::prelude::*;
 
 /// Runs start no farther away than this, bumper to bumper.
-const LONGEST_RUN: f32 = 110.0;
+const LONGEST_RUN: f32 = 80.0;
 /// Shares of what the other has left that a crash has to cost: the least that is worth the dents,
 /// and what is as good as it gets. Two seconds of gunfire do about a third.
 const PAYS: [f32; 2] = [0.06, 0.45];
 /// Quick cars without a plow only finish off who has less than this share of its health.
 const WEAK: f32 = 0.35;
 /// In the last stretch before the crash nothing makes the driver swerve.
-const LAST_STRETCH: f32 = 30.0;
+const LAST_STRETCH: f32 = 20.0;
+/// Whoever drives at somebody corrects all the way, so even a poor driver meets a moving target with
+/// this share of the right lead. With a gun there is no correcting, see [`SkillProfile::lead`].
+const LEAST_LEAD: f32 = 0.4;
 
 /// What a run would end in.
 #[derive(Clone, Copy, Debug)]
@@ -88,13 +91,13 @@ pub fn worth(s: &Situation, foe: &Foe) -> Score {
     } else {
         0.0
     };
-    let crash = crash(me, car, &s.mobility, toward, run.clamp(0.0, 70.0), boost);
+    let crash = crash(me, car, &s.mobility, toward, run.clamp(0.0, 55.0), boost);
     // Whoever slips away sideways is hard to hit, for a tank most of all.
     let across = car.velocity.with_y(0.0).reject_from(toward).length();
     let (slow, far) = if me.class() == VehicleClass::Tank {
-        (50.0, 80.0)
+        (30.0, 55.0)
     } else {
-        (75.0, LONGEST_RUN * 1.15)
+        (45.0, LONGEST_RUN * 1.15)
     };
     let score = Score::new(1.3)
         .favour(liking * s.character.nerve.sqrt())
@@ -116,7 +119,7 @@ pub fn worth(s: &Situation, foe: &Foe) -> Score {
             across,
             Curve::Line {
                 from: slow,
-                to: 12.0,
+                to: 7.0,
             },
         )
         .when(
@@ -153,8 +156,9 @@ impl Brain {
         let toward = offset / distance;
         // Meet the target where it will be, not where it is.
         let approach = (me.velocity - foe.velocity).dot(toward);
-        let time = (distance / approach.max(22.0)).min(1.6);
-        let meeting = contact.position + foe.velocity.with_y(0.0) * time * skill.lead;
+        let time = (distance / approach.max(13.0)).min(2.0);
+        let lead = LEAST_LEAD + (1.0 - LEAST_LEAD) * skill.lead;
+        let meeting = contact.position + foe.velocity.with_y(0.0) * time * lead;
         let aim = (meeting - me.position).with_y(0.0);
         let beyond = meeting + aim.normalize_or(toward) * 7.0;
         let run = distance - me.reach() - foe.reach();
@@ -165,25 +169,25 @@ impl Brain {
             || wall_between(world.space, meeting + lift, beyond + lift);
         if lost || !safe || !open_way(world.space, me.position, meeting) {
             let boost = BoostWish::Handy;
-            return self.travel(me, motion, contact.position, 40.0, boost, world, skill);
+            return self.travel(me, motion, contact.position, 26.0, boost, world, skill);
         }
         self.heading_for = None;
         let bearing = me.forward().angle_between(aim);
         // Boost takes a car beyond its top speed, and nobody brakes on the way to a crash.
         let mut wish = Wish::go(beyond, me.top_speed * 1.6);
         wish.prey = Some(slot);
-        if run < 8.0 && bearing > 1.0 && me.class() != VehicleClass::Tank {
+        if run < 6.0 && bearing > 1.0 && me.class() != VehicleClass::Tank {
             // Missed. Drive on, turn around with some distance, come back.
-            wish.point = me.position + me.forward() * 30.0 + me.right() * self.side * 12.0;
+            wish.point = me.position + me.forward() * 20.0 + me.right() * self.side * 10.0;
             wish.speed = me.top_speed;
             return wish;
         }
         let tank = if skill.boost > 0.3 { motion.boost } else { 0.0 };
         let mobility = self.mobility().on(me.ground);
-        let crash = crash(me, &foe, &mobility, toward, run.clamp(0.0, 70.0), tank);
+        let crash = crash(me, &foe, &mobility, toward, run.clamp(0.0, 55.0), tank);
         // The more there is to win, the surer the thumb.
         let sure = crash.crush && skill.boost > 0.3 || self.rng.unit() < 0.3 + skill.boost;
-        if bearing < 0.22 && (2.0..95.0).contains(&run) && sure {
+        if bearing < 0.22 && (2.0..65.0).contains(&run) && sure {
             wish.boost = BoostWish::Now;
         }
         wish.straight = bearing < 0.35 && run < LAST_STRETCH;
@@ -229,9 +233,9 @@ mod tests {
             crash(&me, foe, &m, Vec3::NEG_Z, 60.0, 0.0).harm
         };
         let standing = hit(&foe);
-        foe.velocity = Vec3::NEG_Z * 30.0;
+        foe.velocity = Vec3::NEG_Z * 18.0;
         assert!(hit(&foe) < standing * 0.6);
-        foe.velocity = Vec3::Z * 30.0;
+        foe.velocity = Vec3::Z * 18.0;
         assert!(hit(&foe) > standing);
     }
 

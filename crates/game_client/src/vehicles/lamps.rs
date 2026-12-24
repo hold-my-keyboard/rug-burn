@@ -296,7 +296,7 @@ pub fn switch(
 /// Finds out which cars are in the dark: under the bed, in the closet, or anywhere at night.
 pub fn sense_dark(
     time: Res<Time>,
-    space: SpatialQuery,
+    space: Space,
     suns: Query<&DirectionalLight>,
     mut cars: Query<(Entity, &GlobalTransform, &mut Rig), With<Vehicle>>,
 ) {

@@ -387,7 +387,7 @@ fn loose(rest: Transform, motion: &Motion, condition: f32, seed: u32) -> Transfo
         return rest;
     }
     let side = if seed.is_multiple_of(2) { 1.0 } else { -1.0 };
-    let rattle = (motion.speed.abs() / 40.0).min(1.0) + 0.3 * motion.pose.rpm;
+    let rattle = (motion.speed.abs() / 24.0).min(1.0) + 0.3 * motion.pose.rpm;
     let shake = |s: u32| (flicker(motion.clock, 26.0, seed * 13 + s) - 0.5) * 0.5 * rattle;
     let amount = WOBBLE * slack;
     let swing = Vec3::new(

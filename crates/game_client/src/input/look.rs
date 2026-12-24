@@ -18,7 +18,8 @@ pub struct LookInput {
     pub mouse: Vec2,
     /// Radians per second to turn with. The stick says how fast to get there.
     pub stick: Vec2,
-    /// The stick was used last, not the mouse. Only then is there aim assist.
+    /// The stick was used last, not the mouse. The view then swings back sooner. Both get help with
+    /// aiming, but only the stick slows down on a target.
     pub by_stick: bool,
 }
 

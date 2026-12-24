@@ -2,7 +2,7 @@
 //! hand: a volume of 80, or a window without height, must not keep the game from starting. The
 //! ranges are those of the settings screen.
 
-use super::{AudioPrefs, ControlPrefs, GraphicsPrefs, HudPrefs};
+use super::{AudioPrefs, ControlPrefs, DrivePrefs, GraphicsPrefs, HudPrefs};
 use bevy::prelude::*;
 use render_rt::prelude::RenderSettings;
 
@@ -53,6 +53,34 @@ impl ControlPrefs {
             rumble: within(self.rumble, 0.0, 1.0, usual.rumble),
             shake: within(self.shake, 0.0, 1.0, usual.shake),
             ..self
+        }
+    }
+}
+
+impl DrivePrefs {
+    /// Where the sliders of the driving page end. Beyond that the cars leave the tracks at every
+    /// bend, or do not get up a ramp.
+    pub const SPEED: [f32; 2] = [0.6, 1.6];
+    pub const GRIP: [f32; 2] = [0.6, 1.5];
+    pub const STEERING: [f32; 2] = [0.6, 1.6];
+    pub const WEIGHT: [f32; 2] = [0.7, 1.8];
+    pub const BOUNCE: [f32; 2] = [0.0, 2.0];
+    pub const HELP: [f32; 2] = [0.0, 2.0];
+    pub const CAMERA_HEIGHT: [f32; 2] = [0.5, 1.6];
+    pub const CAMERA_DISTANCE: [f32; 2] = [0.7, 1.5];
+
+    pub(super) fn repaired(self) -> Self {
+        let share = |value, [least, most]: [f32; 2]| within(value, least, most, 1.0);
+        Self {
+            speed: share(self.speed, Self::SPEED),
+            grip: share(self.grip, Self::GRIP),
+            steering: share(self.steering, Self::STEERING),
+            weight: share(self.weight, Self::WEIGHT),
+            bounce: share(self.bounce, Self::BOUNCE),
+            lane_help: share(self.lane_help, Self::HELP),
+            aim_help: share(self.aim_help, Self::HELP),
+            camera_height: share(self.camera_height, Self::CAMERA_HEIGHT),
+            camera_distance: share(self.camera_distance, Self::CAMERA_DISTANCE),
         }
     }
 }

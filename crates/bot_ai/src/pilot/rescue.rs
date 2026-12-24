@@ -9,11 +9,11 @@ use core_sim::prelude::*;
 use core_sim::vehicle::Handling;
 
 /// Moving less than this far...
-const PROGRESS: f32 = 3.5;
+const PROGRESS: f32 = 3.0;
 /// ...within this many seconds counts as stuck.
-const PATIENCE: f32 = 0.95;
+const PATIENCE: f32 = 1.1;
 /// A car that gains at least this much speed, in units/s², is not stuck, only slow to start.
-const GAINING: f32 = 2.5;
+const GAINING: f32 = 2.0;
 /// Seconds of good driving after which past trouble is forgotten.
 const FORGIVEN: f32 = 4.0;
 /// Tricks tried before the way itself gets the blame.
@@ -37,7 +37,7 @@ const TAP: f32 = 0.15;
 /// Slower than this with half of its wheels in the air, a car hangs over an edge. After so many
 /// seconds it backs straight off, after as many again it asks for the jump that turns cars over and
 /// tries the other way.
-const HANGING_PACE: f32 = 2.5;
+const HANGING_PACE: f32 = 2.0;
 const BACK_OFF: f32 = 2.0;
 /// Turning on the spot is no standstill, but only for this long.
 const PIVOTING: f32 = 2.5;
@@ -173,7 +173,7 @@ impl Rescue {
             // Free again before the time is up?
             let moved = self.anchor.distance(me.position) > mobility.length * 1.6;
             // Or no use: wheels that only spin will not do better in another second.
-            let futile = escape.age > 0.5 && pace < 1.0;
+            let futile = escape.age > 0.7 && pace < 0.8;
             if escape.left <= 0.0 || moved || futile {
                 self.escape = None;
                 self.anchor = me.position;
@@ -182,7 +182,7 @@ impl Rescue {
             return true;
         }
 
-        let trying = wish.speed > 5.0 && motion.speed.abs() <= 14.0;
+        let trying = wish.speed > 3.0 && motion.speed.abs() <= 8.5;
         let turning = matches!(
             mobility.drive,
             DriveKind::Tracked | DriveKind::Mecanum | DriveKind::Hover
@@ -226,26 +226,26 @@ impl Rescue {
             hop: false,
         };
         match trick % 6 {
-            0 => back(0.75, away),
-            1 => back(1.2, -away),
+            0 => back(0.9, away),
+            1 => back(1.4, -away),
             2 => Escape {
-                left: 0.8,
+                left: 0.9,
                 age: 0.0,
                 throttle: 1.0,
                 steer: freer,
                 boost: true,
                 hop: true,
             },
-            3 => back(1.8, 0.0),
+            3 => back(2.1, 0.0),
             4 => Escape {
-                left: 1.0,
+                left: 1.1,
                 age: 0.0,
                 throttle: 1.0,
                 steer: -freer,
                 boost: true,
                 hop: true,
             },
-            _ => back(1.5, freer),
+            _ => back(1.7, freer),
         }
     }
 
@@ -258,7 +258,7 @@ impl Rescue {
         freer: f32,
         input: &mut DriveInput,
     ) {
-        if me.velocity.length() > 6.0 {
+        if me.velocity.length() > 4.0 {
             self.hanging = 0.0;
             return;
         }

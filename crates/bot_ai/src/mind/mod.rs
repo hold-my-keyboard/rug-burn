@@ -26,7 +26,6 @@ use crate::route::Route;
 use crate::senses::Senses;
 use crate::skill::SkillProfile;
 use crate::temper::{Character, scramble};
-use avian3d::prelude::*;
 use bevy::prelude::*;
 use caution::Dodge;
 use core_sim::prelude::*;
@@ -43,8 +42,9 @@ pub struct Brain {
     pub character: Character,
     /// Its own dice, so one bot's luck never changes another's.
     rng: SimRng,
-    /// The car these memories are about.
+    /// The car these memories are about, and the numbers its driving was worked out for.
     vehicle: Option<Entity>,
+    fitted: Option<VehicleStats>,
     senses: Senses,
     pilot: Pilot,
     gunner: Gunner,
@@ -106,6 +106,7 @@ impl Brain {
             skill,
             character: Character::of(&seat.name, seed),
             vehicle: None,
+            fitted: None,
             senses: Senses::default(),
             pilot: Pilot::default(),
             gunner: Gunner::default(),
@@ -167,7 +168,7 @@ impl Brain {
         let rng = &mut self.rng;
         let mut taste = Taste::plain(mobility);
         taste.whims = std::array::from_fn(|_| rng.range(0.8, 1.3));
-        taste.fear = 2.5 / self.character.nerve.max(0.3) * SkillProfile::of(self.skill).caution;
+        taste.fear = 3.5 / self.character.nerve.max(0.3) * SkillProfile::of(self.skill).caution;
         self.taste = Some(taste);
     }
 }
@@ -223,7 +224,7 @@ pub fn think(
     map: Res<RoadMap>,
     arena: Res<ArenaInfo>,
     state: Res<MatchState>,
-    space: SpatialQuery,
+    space: Space,
 ) {
     seats.par_iter_mut().for_each(|(seat, score, mut brain)| {
         let brain = &mut *brain;
@@ -242,6 +243,13 @@ pub fn think(
         if brain.vehicle != Some(me.entity) || brain.taste.is_none() {
             let mobility = Mobility::of(me.shell, loadout.drivetrain, stats);
             brain.climb_in(&me, mobility);
+            brain.fitted = Some(*stats);
+        } else if brain.fitted != Some(*stats)
+            && let Some(taste) = &mut brain.taste
+        {
+            // Somebody moved a slider: the same car drives differently now.
+            taste.refit(Mobility::of(me.shell, loadout.drivetrain, stats));
+            brain.fitted = Some(*stats);
         }
         if field.phase != MatchPhase::Live {
             // Look around, hands off.
@@ -278,7 +286,7 @@ pub struct World<'a, 'w, 's> {
     pub map: &'a RoadMap,
     pub arena: &'a ArenaInfo,
     pub state: &'a MatchState,
-    pub space: &'a SpatialQuery<'w, 's>,
+    pub space: &'a Space<'w, 's>,
     pub score: &'a Score,
 }
 
@@ -465,7 +473,7 @@ impl Brain {
     fn blame_road(&mut self, now: f32) {
         let road = self.route.ahead().first().and_then(|p| p.road);
         if let (Some(road), Some(taste)) = (road, self.taste.as_mut()) {
-            taste.blame(road, now + 25.0);
+            taste.blame(road, now + 35.0);
         }
         self.heading_for = None;
         self.plan_in = 0.0;

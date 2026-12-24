@@ -17,11 +17,11 @@ const FIGHTING_ROOM: f32 = 9.0;
 /// degrees, the gentlest ramps of the room have ten.
 pub(super) const LEVEL: f32 = 0.988;
 /// Speed at which a buggy circles its prey, units/s.
-const CIRCLING: f32 = 34.0;
+const CIRCLING: f32 = 24.0;
 /// Seconds without a clear shot after which a standing tank looks for a better place.
 pub(super) const NO_SHOT: f32 = 2.5;
 /// Closer than this nobody circles somebody who can flatten them, if the own gun reaches that far.
-const RESPECT: f32 = 22.0;
+const RESPECT: f32 = 18.0;
 
 impl Brain {
     /// Whether there is room around the car to fight in the open.
@@ -75,7 +75,7 @@ impl Brain {
                 me,
                 motion,
                 contact.position,
-                35.0,
+                22.0,
                 BoostWish::Handy,
                 world,
                 skill,
@@ -90,12 +90,8 @@ impl Brain {
                 // quick one always can.
                 let blind = CIRCLING / foe.shell.spec().turret_speed.to_radians().max(0.5);
                 let usual = limits.best * 0.55;
-                let radius = if blind > 13.0 {
-                    usual.min(blind)
-                } else {
-                    usual
-                };
-                radius.clamp(13.0, 34.0)
+                let radius = if blind > 9.0 { usual.min(blind) } else { usual };
+                radius.clamp(11.0, 30.0)
             }
             VehicleClass::Muscle => (limits.best * 0.85).clamp(14.0, 55.0),
             VehicleClass::Crawler => (limits.best * 0.6).clamp(12.0, 60.0),
@@ -104,18 +100,18 @@ impl Brain {
             VehicleClass::Loader => (limits.best * 0.75).clamp(14.0, 55.0),
         };
         // Long cars need the room to turn, and light ones do not graze what can flatten them.
-        let radius = radius.max(mobility.turn_radius(18.0) * 1.25);
+        let radius = radius.max(mobility.turn_radius(11.0) * 1.25);
         let radius = if foe.mass >= me.mass * CRUSH_RATIO {
             radius.max((RESPECT + foe.reach()).min(limits.far * 0.8))
         } else {
             radius
         };
         // Breathing in and out makes a circling car much harder to lead.
-        let phase = world.field.time * 1.1 + f32::from(me.slot.0) * 2.1;
+        let phase = world.field.time * 0.8 + f32::from(me.slot.0) * 2.1;
         let radius = radius * (1.0 + 0.28 * phase.sin() * skill.pace);
         self.pick_side(me, &foe, world);
         let mut wish = self.circle(me, &mobility, contact.position, foe.velocity, radius);
-        let speed = mobility.bend_speed(radius.max(10.0) * 1.15).max(16.0);
+        let speed = mobility.bend_speed(radius.max(10.0) * 1.15).max(10.0);
         wish.speed = if distance > radius * 1.7 {
             mobility.top_speed * skill.pace
         } else {
@@ -139,7 +135,7 @@ impl Brain {
             .normalize_or(Vec3::X);
         let tangent = Vec3::new(-out.z, 0.0, out.x);
         let blocked = |side: f32| {
-            let there = me.position + tangent * side * 26.0;
+            let there = me.position + tangent * side * 20.0;
             !open_way(world.space, me.position, there)
         };
         // Keep the momentum, unless the dice or a wall say otherwise.
@@ -171,10 +167,10 @@ impl Brain {
         let inward = (error * 1.3).clamp(-1.0, 2.5);
         let direction = (tangent - out * inward).normalize_or(tangent);
         // Only the direction counts, so the point stays outside of the turning circle.
-        let ahead = (11.0 + me.speed() * 0.25).max(mobility.turn_radius(me.speed().max(8.0)) * 2.0);
+        let ahead = (9.0 + me.speed() * 0.25).max(mobility.turn_radius(me.speed().max(5.0)) * 2.0);
         Wish::go(
             me.position + direction * ahead + drift.with_y(0.0) * 0.25,
-            30.0,
+            20.0,
         )
     }
 }

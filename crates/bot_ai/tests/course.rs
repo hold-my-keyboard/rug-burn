@@ -15,7 +15,7 @@ use std::time::Duration;
 /// Distance between two lanes; every car has its own.
 const LANE: f32 = 60.0;
 /// Seconds a car may need for the whole course.
-const TIME: f32 = 40.0;
+const TIME: f32 = 60.0;
 
 /// Places of one lane, and how each is reached from the one before.
 const COURSE: [(f32, f32, LinkKind); 10] = [
@@ -23,9 +23,9 @@ const COURSE: [(f32, f32, LinkKind); 10] = [
     (0.0, 0.0, LinkKind::Drive),
     (62.0, 20.0, LinkKind::Ramp),
     (118.0, 20.0, LinkKind::Drive),
-    (160.0, 17.0, LinkKind::Jump { min_speed: 50.0 }),
-    (207.0, 17.0, LinkKind::Drive),
-    (245.0, 0.0, LinkKind::Drop),
+    (154.0, 17.0, LinkKind::Jump { min_speed: 35.0 }),
+    (201.0, 17.0, LinkKind::Drive),
+    (228.0, 0.0, LinkKind::Drop),
     (300.0, 0.0, LinkKind::Drive),
     (380.0, 0.0, LinkKind::Boost),
     (430.0, 0.0, LinkKind::Drive),
@@ -77,14 +77,14 @@ fn build(world: &mut World, lanes: usize) {
         );
         board(
             world,
-            Vec3::new(174.0, 8.5, z),
+            Vec3::new(168.0, 8.5, z),
             Vec3::new(72.0, 17.0, 20.0),
             0.0,
         );
         world.spawn((
             Volume {
                 half: Vec3::new(6.0, 4.0, 8.0),
-                effect: VolumeEffect::Booster { speed: 110.0 },
+                effect: VolumeEffect::Booster { speed: 60.0 },
             },
             Transform::from_xyz(303.0, 3.0, z)
                 .with_rotation(Quat::from_rotation_y(-std::f32::consts::FRAC_PI_2)),

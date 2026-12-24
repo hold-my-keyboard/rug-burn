@@ -99,6 +99,7 @@ fn info(marked: bool) -> ArenaInfo {
                 radius: 22.0,
             })
             .collect(),
+        lanes: Vec::new(),
         checkpoints: (0..GATES)
             .map(|i| {
                 let turn = i as f32 / GATES as f32;

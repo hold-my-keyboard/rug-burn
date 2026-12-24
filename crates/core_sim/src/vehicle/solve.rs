@@ -15,11 +15,11 @@ const DT: f32 = TICK / STEPS as f32;
 /// Damping of a tyre that hardly rolls, in 1/s, and the rolling speed at which it is gone. Without
 /// it a car that stops would wobble on its rubber.
 const SWAY_DAMPING: f32 = 45.0;
-const SWAY_SPEED: f32 = 9.0;
+const SWAY_SPEED: f32 = 6.0;
 /// How quickly a corner reaches its hoisting speed, 1/s, and the hardest pull as an acceleration of
 /// the weight it carries.
-const HOIST_GAIN: f32 = 45.0;
-const HOIST_LIMIT: f32 = 900.0;
+const HOIST_GAIN: f32 = 50.0;
+const HOIST_LIMIT: f32 = 560.0;
 
 /// The rigid body at the start of the tick.
 #[derive(Clone, Copy, Debug)]
@@ -100,6 +100,9 @@ pub struct Outside {
     /// Share of the speed lost to sideways sliding that is given back. A real car drifts to a halt;
     /// this one keeps its speed as long as the driver stays on the throttle.
     pub glide: f32,
+    /// How much of the turning that the tyres cause around this axis is taken out, along it and at most of
+    /// length 1. With all of it gone the car turns the way `torque` says and in no other.
+    pub steady: Vec3,
 }
 
 /// Average force and torque around the centre of mass for this tick, without gravity.
@@ -145,7 +148,9 @@ pub fn tick(body: &Body, legs: &[Leg], wheels: &mut [Rolling], outside: &Outside
             belt.2 += leg.rim_mass;
             if leg.hoist > 0.0 {
                 let rising = (velocity + spin.cross(leg.hub)).dot(leg.up);
-                let pull = ((leg.hoist - rising) * HOIST_GAIN).clamp(0.0, HOIST_LIMIT);
+                // The weight comes on top, or a car that is pressed down hard would rise too slowly.
+                let weight = leg.spring.preload / leg.spring.carried;
+                let pull = ((leg.hoist - rising) * HOIST_GAIN + weight).clamp(0.0, HOIST_LIMIT);
                 let force = leg.up * pull * leg.spring.carried;
                 step.force += force;
                 step.torque += leg.hub.cross(force);
@@ -196,6 +201,8 @@ pub fn tick(body: &Body, legs: &[Leg], wheels: &mut [Rolling], outside: &Outside
             wheel.load += load * share;
             wheel.reaction += reaction * share;
         }
+        let turning = (step.torque - outside.torque).dot(outside.steady);
+        step.torque -= outside.steady.normalize_or_zero() * turning;
         for (leg, wheel) in legs.iter().zip(wheels.iter_mut()) {
             let (push, brake, mass) = belts[leg.belt];
             if leg.floats || mass <= 0.0 {
@@ -224,6 +231,7 @@ mod tests {
         gravity: Vec3::new(0.0, -GRAVITY, 0.0),
         path: Vec3::ZERO,
         glide: 0.0,
+        steady: Vec3::ZERO,
     };
 
     /// Four wheels on a plane with this normal, all pointing along `-Z` of the car.
@@ -367,6 +375,22 @@ mod tests {
         };
         assert!(slide(0.0) < -500.0);
         assert!(slide(0.8) > slide(0.0) * 0.4);
+    }
+
+    #[test]
+    fn a_steady_car_is_not_turned_by_its_tyres() {
+        let turned = |steady| {
+            let (mut body, mut legs, mut wheels) = car(Quat::IDENTITY);
+            body.velocity = Vec3::new(20.0, 0.0, -30.0);
+            // Hardly any hold at the rear.
+            for leg in &mut legs[2..] {
+                leg.friction.y *= 0.2;
+            }
+            let outside = Outside { steady, ..OUTSIDE };
+            tick(&body, &legs, &mut wheels, &outside).torque.y
+        };
+        assert!(turned(Vec3::ZERO).abs() > 100.0);
+        assert!(turned(Vec3::Y).abs() < 1.0);
     }
 
     #[test]

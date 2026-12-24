@@ -12,10 +12,10 @@ use std::collections::{BTreeMap, VecDeque};
 use std::time::Instant;
 
 /// A car that wants to drive but gets no farther than this in [`WINDOW`] seconds is stuck.
-const STUCK_WITHIN: f32 = 5.0;
+const STUCK_WITHIN: f32 = 3.0;
 const WINDOW: f32 = 3.0;
 /// Slower wishes than this are no wish to drive.
-const WANTS_TO_DRIVE: f32 = 8.0;
+const WANTS_TO_DRIVE: f32 = 3.0;
 /// Positions kept per second.
 const SAMPLES: f32 = 10.0;
 
@@ -48,6 +48,8 @@ pub struct CarLog {
     /// Times the game had to put it back on the road, and times it fell out of the course.
     pub resets: u32,
     pub falls: u32,
+    /// Falls that are already on the list of places.
+    fallen: u16,
     recent: VecDeque<(Vec3, bool)>,
     road: Option<(u32, f32)>,
 }
@@ -76,6 +78,7 @@ impl CarLog {
             falls: 0,
             recent: VecDeque::new(),
             road: None,
+            fallen: 0,
         }
     }
 }
@@ -104,6 +107,8 @@ pub struct Log {
     /// Weapon, class of the winner, class of the loser.
     pub wrecks: Vec<(DamageSource, Option<Shell>, Shell)>,
     pub troubles: Vec<Trouble>,
+    /// Where cars fell off the course: the last place where they still were up there.
+    pub falls: Vec<(Vec3, Shell)>,
     pub tracks: Vec<(Vec3, bool)>,
     /// Milliseconds the bots needed per tick.
     pub costs: Vec<f32>,
@@ -166,7 +171,7 @@ pub fn watch(
     state: Res<MatchState>,
     map: Res<RoadMap>,
     field: Res<Field>,
-    seats: Query<(&Combatant, &Brain, &Mood)>,
+    seats: Query<(&Combatant, &Brain, &Mood, Option<&SeatStats>)>,
     vehicles: Query<(
         &Vehicle,
         &Position,
@@ -233,7 +238,7 @@ pub fn watch(
     log.live += TICK;
     log.ticks += 1;
     let sample = log.ticks.is_multiple_of((TICK_HZ as f32 / SAMPLES) as u32);
-    for (seat, brain, mood) in &seats {
+    for (seat, brain, mood, stats) in &seats {
         let slot = seat.slot.0 as usize % MAX_SLOTS;
         let car = vehicles.iter().find(|(v, ..)| v.slot == seat.slot);
         let Some((vehicle, at, turn, velocity, motion, health, input, build)) = car else {
@@ -259,6 +264,17 @@ pub fn watch(
         let flipped = (turn.0 * Vec3::Y).y < 0.25;
         if flipped {
             entry.flipped += TICK;
+        }
+
+        let falls = stats.map_or(0, |s| s.falls);
+        if falls > entry.fallen {
+            entry.fallen = falls;
+            // Newest first. The car lies a good deal below the edge by now, or stands on the course again.
+            let mut before = entry.recent.iter().map(|(p, _)| *p);
+            let low = before.next().map_or(at.0.y, |p| p.y.min(at.0.y));
+            if let Some(edge) = before.find(|p| p.y > low + 5.0) {
+                log.falls.push((edge, vehicle.shell));
+            }
         }
 
         // Did the last road lead where it should?

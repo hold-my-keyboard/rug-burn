@@ -437,7 +437,7 @@ mod tests {
 
     #[test]
     fn nobody_takes_off_at_the_top_of_a_spiral() {
-        const SPEED: f32 = 80.0;
+        const SPEED: f32 = 66.0;
         // The spiral up the bookshelf, and one round of the same.
         for (degrees, rise) in [(540.0, 75.0), (360.0, 50.0), (180.0, 20.0)] {
             let route = Walk::new(Vec3::ZERO, 0.0)

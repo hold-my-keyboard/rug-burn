@@ -12,7 +12,7 @@ use std::collections::VecDeque;
 /// Ticks of movement that are remembered: longer than the slowest reaction.
 const MEMORY: usize = 60;
 /// Slower props are scenery, not danger, in units/s.
-const ROLLING: f32 = 9.0;
+const ROLLING: f32 = 5.5;
 /// Ticks between two notes of where everybody is, and seconds for which these are kept.
 const PASSAGE_TICKS: u32 = 90;
 const PASSAGE_MEMORY: f32 = 30.0;

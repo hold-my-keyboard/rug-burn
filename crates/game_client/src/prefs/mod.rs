@@ -9,6 +9,7 @@
 //! | [`GraphicsPrefs`] | settings screen | [`apply`]: becomes `RenderSettings` and the window |
 //! | [`AudioPrefs`] | settings screen | `audio` |
 //! | [`ControlPrefs`] | settings screen | `camera`, `input` |
+//! | [`DrivePrefs`] | settings screen | [`feel`]: the cars; `camera`, `input` |
 //! | [`HudPrefs`] | settings screen | `hud` |
 //! | [`PlayerBuild`] | `garage` | matches, lobby, menu |
 //! | [`Bindings`](crate::input::Bindings) | settings screen | `input` |
@@ -18,6 +19,7 @@
 //! neither read nor write that file, so they give the same picture on every computer.
 
 mod apply;
+mod feel;
 mod file;
 mod limits;
 
@@ -171,7 +173,7 @@ pub struct ControlPrefs {
     pub invert_y: bool,
     /// Share of a stick's travel that counts as centred.
     pub dead_zone: f32,
-    /// Gentle help with aiming on a gamepad.
+    /// Help with aiming, for the mouse and the stick. `DrivePrefs::aim_help` says how much.
     pub aim_assist: bool,
     /// Rumble strength, 0 = off.
     pub rumble: f32,
@@ -189,6 +191,62 @@ impl Default for ControlPrefs {
             aim_assist: true,
             rumble: 0.8,
             shake: 1.0,
+        }
+    }
+}
+
+/// How the cars drive, how much the game helps with it, and where the camera sits. Every number is
+/// a share of what the game was tuned for: 1 is as designed.
+#[derive(Resource, Clone, Copy, Debug, PartialEq, Reflect, Serialize, Deserialize)]
+#[reflect(Resource)]
+#[serde(default)]
+pub struct DrivePrefs {
+    /// Top speed, pull and boost. This and the next four are for every car in the match, the bots
+    /// too, and only offline: see [`feel`].
+    pub speed: f32,
+    /// How well the tyres hold.
+    pub grip: f32,
+    /// How fast the cars turn and how quickly the wheels follow the keys.
+    pub steering: f32,
+    /// How heavily the cars sit on the ground.
+    pub weight: f32,
+    /// How much crashes, shots and blasts throw them around, 0 = not at all.
+    pub bounce: f32,
+    /// Pull of the steering toward the middle of a track, 0 = off.
+    pub lane_help: f32,
+    /// Pull of the guns toward the car next to the crosshair, 0 = off.
+    pub aim_help: f32,
+    /// How high the camera sits over the car.
+    pub camera_height: f32,
+    /// How far it stays behind.
+    pub camera_distance: f32,
+}
+
+impl Default for DrivePrefs {
+    fn default() -> Self {
+        Self {
+            speed: 1.0,
+            grip: 1.0,
+            steering: 1.0,
+            weight: 1.0,
+            bounce: 1.0,
+            lane_help: 1.0,
+            aim_help: 1.0,
+            camera_height: 1.0,
+            camera_distance: 1.0,
+        }
+    }
+}
+
+impl DrivePrefs {
+    /// The part of it that the simulation knows about.
+    pub fn feel(&self) -> Feel {
+        Feel {
+            speed: self.speed,
+            grip: self.grip,
+            steering: self.steering,
+            weight: self.weight,
+            bounce: self.bounce,
         }
     }
 }
@@ -255,7 +313,8 @@ pub fn plugin(app: &mut App) {
         .register_type::<GraphicsPrefs>()
         .register_type::<AudioPrefs>()
         .register_type::<ControlPrefs>()
+        .register_type::<DrivePrefs>()
         .register_type::<HudPrefs>()
         .register_type::<PlayerBuild>()
-        .add_plugins((file::plugin, apply::plugin));
+        .add_plugins((file::plugin, apply::plugin, feel::plugin));
 }

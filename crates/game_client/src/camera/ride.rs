@@ -5,7 +5,7 @@ use super::math::wrap;
 use super::*;
 use crate::flow::Playing;
 use crate::input::{self, Action, Controls};
-use crate::prefs::ControlPrefs;
+use crate::prefs::{ControlPrefs, DrivePrefs};
 use crate::state::{AppState, LoadPhase, PauseState};
 use avian3d::prelude::*;
 use bevy::input::gamepad::*;
@@ -66,6 +66,7 @@ impl Ride {
         let args = <Args as argh::FromArgs>::from_args(&["game"], &["--offscreen"]).unwrap();
         app.insert_resource(args)
             .init_resource::<ControlPrefs>()
+            .init_resource::<DrivePrefs>()
             .init_resource::<Playing>()
             .init_state::<AppState>()
             .add_sub_state::<MatchView>()
@@ -242,7 +243,7 @@ fn the_car_stands_still_in_the_picture_at_every_frame_rate() {
     let mut ride = Ride::new(Shell::Brickhouse);
     ride.hold(&[KeyCode::KeyW]);
     ride.run(60.0, 6.0);
-    assert!(ride.own::<LinearVelocity>().length() > 50.0);
+    assert!(ride.own::<LinearVelocity>().length() > 28.0);
     for fps in [30.0, 47.0, 60.0, 75.0, 144.0, 240.0] {
         let frames = ride.run(fps, 1.5);
         let jitter = jitter(&frames);
@@ -277,7 +278,7 @@ fn a_slalom_looks_the_same_at_every_frame_rate() {
             let fastest = steps
                 .map(|w| wrap(w[1].yaw - w[0].yaw).abs() / w[1].dt)
                 .fold(0.0, f32::max);
-            assert!(fastest < 5.0, "the view whips around at {fastest} rad/s");
+            assert!(fastest < 4.0, "the view whips around at {fastest} rad/s");
             end.push(*frames.last().unwrap());
         }
         end

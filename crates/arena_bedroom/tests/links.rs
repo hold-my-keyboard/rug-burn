@@ -135,13 +135,10 @@ fn drive_all(level: &Level, shell: Shell) -> (usize, Vec<String>) {
     (total, bad)
 }
 
-/// Ways that are known not to work, see TODO.md. This number may only go down.
-const KNOWN: usize = 1;
-
 #[test]
 fn every_way_can_be_driven() {
     let level = Level::build(Detail::SolidsOnly);
-    // The lowest, a middle one and the biggest. GAME_SHELLS=all takes all twelve, that is seven minutes.
+    // The lowest, a middle one and the biggest. GAME_SHELLS=all takes all twelve, that is four minutes.
     let wanted = std::env::var("GAME_SHELLS").unwrap_or("dustmite,nightshift,longhaul".into());
     let mut bad = Vec::new();
     let mut total = 0;
@@ -165,7 +162,7 @@ fn every_way_can_be_driven() {
         println!("  {line}");
     }
     assert!(
-        bad.len() <= KNOWN,
+        bad.is_empty(),
         "{} of {total} ways cannot be driven",
         bad.len()
     );

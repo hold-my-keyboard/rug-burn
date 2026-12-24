@@ -268,7 +268,7 @@ fn traits(part: Part, build: &Loadout, facts: &mut Facts) {
                     "Anything heavy can drive over it",
                 ),
                 VehicleClass::Muscle => (
-                    "Drifts, and has no real weakness",
+                    "Slides on the handbrake, has no weakness",
                     "Has no real speciality either",
                 ),
                 VehicleClass::Crawler => (
@@ -304,13 +304,13 @@ fn traits(part: Part, build: &Loadout, facts: &mut Facts) {
                     percent(1.0 - rug.grip / wood.grip)
                 ));
             }
-            if rug.drag >= 10.0 {
+            if rug.drag >= 6.5 {
                 con("The rug drags it down".into());
             }
             if tires == Drivetrain::HoverPads {
-                con("Slides a little on everything, always".into());
+                con("Glides a little wide in every corner".into());
             }
-            if wood.drag >= 5.0 {
+            if wood.drag >= 3.5 {
                 con("Rolls heavily on any floor".into());
             }
             let oil = GroundSurface::Oil.contact(tires).grip;

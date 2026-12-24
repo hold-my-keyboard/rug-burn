@@ -158,7 +158,7 @@ pub fn danger(
             fear.iter()
                 .map(|(at, range, weight)| {
                     let share = 1.0 - node.position.distance(*at) / (range + 30.0);
-                    share.max(0.0) * weight * 1.5
+                    share.max(0.0) * weight * 2.2
                 })
                 .sum()
         })
@@ -174,7 +174,7 @@ const LOOK_DOWN: f32 = 14.0;
 
 /// Whether a car can drive straight from one place to another: no furniture in between, and ground
 /// under the wheels all the way.
-pub fn open_way(space: &SpatialQuery, from: Vec3, to: Vec3) -> bool {
+pub fn open_way(space: &Space, from: Vec3, to: Vec3) -> bool {
     let lift = Vec3::Y * LIFT;
     if wall_between(space, from + lift, to + lift) {
         return false;
@@ -184,7 +184,7 @@ pub fn open_way(space: &SpatialQuery, from: Vec3, to: Vec3) -> bool {
 }
 
 /// Whether there is ground at about this height.
-pub fn floor_below(space: &SpatialQuery, spot: Vec3) -> bool {
+pub fn floor_below(space: &Space, spot: Vec3) -> bool {
     let filter = SpatialQueryFilter::from_mask([Layer::World]);
     space
         .cast_ray(
@@ -198,7 +198,7 @@ pub fn floor_below(space: &SpatialQuery, spot: Vec3) -> bool {
 }
 
 /// Furniture between two points. Props do not count, they can be pushed or shot.
-pub fn wall_between(space: &SpatialQuery, a: Vec3, b: Vec3) -> bool {
+pub fn wall_between(space: &Space, a: Vec3, b: Vec3) -> bool {
     let offset = b - a;
     let distance = offset.length();
     let Ok(direction) = Dir3::new(offset) else {

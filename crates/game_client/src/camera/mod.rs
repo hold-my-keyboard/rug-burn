@@ -5,7 +5,8 @@
 //! 1. [`moments`] decides what to show ([`View`]).
 //! 2. [`rig`] follows the car with springs and holds the view of the player.
 //! 3. [`boom`] keeps the lens out of the furniture.
-//! 4. [`aim`] looks along the middle of the picture ([`Aim`], for the crosshair).
+//! 4. [`aim`] looks along the aim line, which meets the picture above its middle ([`Aim`], for the
+//!    crosshair).
 //! 5. [`shake`] adds what the car feels, [`optics`] sets field of view and focus.
 //!
 //! The view itself is turned earlier in the frame, so that the simulation already aims where the

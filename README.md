@@ -56,9 +56,8 @@ A person gave the direction, played, looked at pictures and films, said what was
 **The small print of the test.** In the first 19 minutes a wrong setting sent 28 of the helpers to Sonnet 5.5; Opus 5.6 took
 over their drafts and wrote everything since. The light is computed by a changed copy of Bevy's own ray tracer, Solari. The
 sounds in the film were generated with ElevenLabs and most of its music with Suno, from requests that Opus wrote. The film was
-recorded picture by picture at full 4K; live, the game draws fewer pixels and scales them up ([how fast it runs](#how-fast-it-runs)). And it is a test, not a finished game: fast
-cars still fly off tight curves, and more. [TODO.md](TODO.md) lists what we know, with numbers; [ROADMAP.md](ROADMAP.md)
-says what comes next.
+recorded picture by picture at full 4K; live, the game draws fewer pixels and scales them up ([how fast it runs](#how-fast-it-runs)). And it is a test, not a finished game.
+[TODO.md](TODO.md) lists what we know to be wrong, with numbers; [ROADMAP.md](ROADMAP.md) says what comes next.
 
 ## Since that night
 
@@ -143,7 +142,37 @@ in which somebody shouts.
 The full record has the question word for word, a whole answer, every round of the finals and all 200 verdicts:
 [docs/notes/listening.md](docs/notes/listening.md).
 
-**Next:** cars that stay on the track ([Roadmap](ROADMAP.md)).
+### The third pass: how it drives
+
+The cars of the first night drove like what they are: toys of 1:64 that weigh nothing. They were far too fast for the room,
+bounced off everything, and hardly anybody hit the entrance of a track. The person who plays it asked for the pace of the old
+car combat games instead. So on 23 December 2026 Opus 5.6 rebuilt the driving of all twelve cars. The idea: **heavy, full-size
+cars that were shrunk together with their weight.**
+
+* **Pace**: top speed and boost are about 40 % lower, and every car still gets going quickly.
+* **On the ground**: springs swallow bumps, landings and crashes, a hit pushes a car instead of throwing it, and long jumps
+  begin at ramps only.
+* **Steering** builds up smoothly and the tyres hold. A car slides when you pull the handbrake, and tanks turn on the spot.
+* **Tracks** are wider and open like a funnel, and a light pull leads you to the middle of the lane.
+* **Aim**: the guns lean toward the car nearest to the crosshair, with the mouse too, and the camera stands higher.
+* **Your call**: Settings, Driving has a slider for speed, grip, steering, weight, bounce, lane help and aim help, also in the
+  middle of a match. Online everybody drives with the normal numbers.
+
+Opus cannot play either, so it wrote a stand-in: a driver with a keyboard who sees everything a fifth of a second late and never
+lets go of the gas. All twelve cars, the first night against now:
+
+| | First night | Now |
+| :-- | --: | --: |
+| Gets cleanly onto a track from the side, 96 tries | 2 | 83 |
+| Misses the track altogether | 42 | 0 |
+| Time spent scraping along the rail in a wide bend | 58 % | 0 % |
+| Wheels in the air on a floor full of books | 17 % | 8 % |
+| Falls off the course per car, bots in a race of four minutes | 3.8 | 0.3 |
+
+The film shows the driving of the first night. More in the [notes about the driving](docs/notes/dynamics.md) and
+[about the camera and the aim](docs/notes/camera.md).
+
+**Next:** what the person says after driving it ([Roadmap](ROADMAP.md)).
 
 ## Play it
 
@@ -196,7 +225,7 @@ A file `.dev-env` with the line `GAME_GPU=3090` does it for good.
 <details>
 <summary><b>Controls</b></summary>
 
-Everything can be changed in Settings, Controls.
+Everything can be changed in Settings, Controls. How the cars drive and how much the game helps you is in Settings, Driving.
 
 | | Keyboard and mouse | Gamepad |
 | :-- | :-- | :-- |

@@ -9,8 +9,9 @@ use bevy::math::ops;
 use bevy::prelude::*;
 use std::f32::consts::{PI, TAU};
 
-/// Turrets slow down over this angle in front of their target instead of stopping dead.
-const EASE: f32 = 0.12;
+/// Share of the way to its aim that a turret covers in one tick, up to its speed. It eases into the aim instead of
+/// stopping dead, and stays within a hundredth of a radian of a car that crosses in front of it.
+const CATCH_UP: f32 = 0.6;
 
 type Gunner<'a> = (
     &'a Vehicle,
@@ -37,7 +38,7 @@ pub fn turn_turrets(mut vehicles: Query<Gunner, With<Simulated>>) {
         let pitch = ops::asin(local.y.clamp(-1.0, 1.0)).clamp(-down, up);
         let step = |left: f32| {
             let speed = stats.turret_speed * TICK;
-            (left / EASE).clamp(-1.0, 1.0) * speed.min(left.abs())
+            (left * CATCH_UP).clamp(-speed, speed)
         };
         if swing >= PI {
             turret.yaw = wrap(turret.yaw + step(wrap(yaw - turret.yaw)));

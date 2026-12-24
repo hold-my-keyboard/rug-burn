@@ -7,6 +7,7 @@ use crate::arena::ArenaInfo;
 use crate::combat::{GroundPatch, Health, Projectile, ProjectileKind};
 use crate::layers::{Layer, sight_filter};
 use crate::shells::Shell;
+use crate::space::Space;
 use crate::vehicle::{Vehicle, Wheels};
 use avian3d::prelude::*;
 use bevy::ecs::system::SystemParam;
@@ -34,7 +35,7 @@ const MERCY_AFTER: u8 = 2;
 const MERCY_STEP: f32 = 25.0;
 /// Race: a car comes back rolling at this speed where the road goes straight on, and slower the more
 /// it bends within the next stretch. From this much of a bend on it stands (cosine of the angle).
-const ROLLING_SPEED: f32 = 26.0;
+const ROLLING_SPEED: f32 = 18.0;
 const ROLLING_AHEAD: f32 = 25.0;
 const ROLLING_BEND: f32 = 0.8;
 /// Race: units behind the last gate at which a car comes back the first time.
@@ -129,7 +130,7 @@ impl Footprint {
 #[derive(SystemParam)]
 pub struct Field<'w, 's> {
     pub arena: Res<'w, ArenaInfo>,
-    space: SpatialQuery<'w, 's>,
+    space: Space<'w, 's>,
     pub cars: Query<
         'w,
         's,

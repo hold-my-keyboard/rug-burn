@@ -19,27 +19,27 @@ const COOLED_DOWN: f32 = 0.45;
 /// Leaning more than this (cosine to the vertical) is lying on the side.
 const LYING: f32 = 0.45;
 /// Slower than this, units/s.
-const LYING_SPEED: f32 = 16.0;
+const LYING_SPEED: f32 = 10.0;
 /// Seconds on the side until the car jumps up by itself, and until the flip key works.
 const AUTO_FLIP: f32 = 1.3;
 const KEY_FLIP: f32 = 0.2;
 /// The flip key also frees a car that is stuck on its wheels, below this speed.
-const STUCK_SPEED: f32 = 9.0;
+const STUCK_SPEED: f32 = 6.0;
 /// The jump of a flip: upward speed, seconds in the air, and how hard it turns, 1/s².
-const FLIP_JUMP: f32 = 27.0;
-const FLIP_SECONDS: f32 = 0.95;
-const FLIP_TURN: f32 = 95.0;
-const FLIP_DAMPING: f32 = 15.0;
+const FLIP_JUMP: f32 = 23.0;
+const FLIP_SECONDS: f32 = 1.1;
+const FLIP_TURN: f32 = 80.0;
+const FLIP_DAMPING: f32 = 14.0;
 /// A car that hangs over an edge jumps towards the wheels that still stand: speed per unit between
 /// the middle of the car and the middle of those wheels, 1/s. The jump lasts about a second, so it
 /// lands a little further in than where they stood.
-const FLIP_BACK: f32 = 1.5;
+const FLIP_BACK: f32 = 1.3;
 /// Seconds between two flips.
 const FLIP_REST: f32 = 0.7;
 /// Height the car is set down from when even a flip did not help.
 const RESET_LIFT: f32 = 2.0;
 /// Turn in rad/s² per second on the side that rolls a car back by itself.
-const ROLL_BACK: f32 = 55.0;
+const ROLL_BACK: f32 = 45.0;
 
 /// Seconds between two hops.
 const HOP_REST: f32 = 1.1;

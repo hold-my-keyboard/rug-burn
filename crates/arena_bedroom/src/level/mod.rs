@@ -175,6 +175,7 @@ impl Level {
             pickups: b.pads,
             zones: b.zones,
             checkpoints: b.gates,
+            lanes: lanes.iter().map(kit::Lane::middle).collect(),
             nav,
         };
         Self {

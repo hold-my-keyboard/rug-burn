@@ -14,7 +14,7 @@ use core_sim::prelude::*;
 /// Bots finish what they started unless something is this much better.
 const MOMENTUM: Momentum = Momentum {
     bonus: 0.5,
-    half_life: 4.0,
+    half_life: 6.0,
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Reflect)]
@@ -227,8 +227,8 @@ fn fight(s: &Situation, foe: &Foe) -> Score {
         .when(
             foe.seconds,
             Curve::Bent {
-                from: 16.0,
-                to: 0.5,
+                from: 24.0,
+                to: 0.75,
                 power: 0.8,
             },
         )
@@ -278,7 +278,13 @@ fn flank(s: &Situation, foe: &Foe) -> Option<(NodeId, Score)> {
     let score = Score::new(0.95)
         .favour(quick * s.skill.aggression)
         .when(watched, Curve::Line { from: 0.2, to: 0.9 })
-        .when(s.reach.seconds(node), Curve::Line { from: 9.0, to: 1.0 })
+        .when(
+            s.reach.seconds(node),
+            Curve::Line {
+                from: 13.0,
+                to: 1.5,
+            },
+        )
         .when(
             foe.car.mass,
             Curve::Line {
@@ -294,7 +300,7 @@ fn flank(s: &Situation, foe: &Foe) -> Option<(NodeId, Score)> {
 /// Being run over is the worst way to go.
 fn flee(s: &Situation, foe: &Foe) -> Option<(NodeId, Score)> {
     let ratio = foe.car.mass / s.me.mass;
-    if ratio < CRUSH_RATIO || !foe.contact.clear || foe.distance > 60.0 || s.me.shielded {
+    if ratio < CRUSH_RATIO || !foe.contact.clear || foe.distance > 48.0 || s.me.shielded {
         return None;
     }
     let to_me = (s.me.position - foe.car.position).normalize_or_zero();
@@ -305,16 +311,16 @@ fn flee(s: &Situation, foe: &Foe) -> Option<(NodeId, Score)> {
         .when(
             closing,
             Curve::Line {
-                from: 8.0,
-                to: 45.0,
+                from: 5.0,
+                to: 27.0,
             },
         )
         // A rig starts its run from far away. It is no use to wait until it is here.
         .when(
             foe.distance,
             Curve::Line {
-                from: 60.0,
-                to: 22.0,
+                from: 48.0,
+                to: 17.0,
             },
         );
     Some((node, score))
@@ -368,7 +374,7 @@ fn fetch(s: &Situation, index: u16, kind: PickupKind, at: Vec3, ready_in: f32) -
         _ => 1.0,
     };
     let race = field.mode == GameMode::RaceToKill;
-    let patience = if race { 1.6 } else { 9.0 };
+    let patience = if race { 2.4 } else { 13.5 };
     let care = if kind == PickupKind::Repair {
         s.character.care.sqrt()
     } else {
@@ -419,7 +425,7 @@ fn capture(s: &Situation) -> Score {
         .when(
             seconds,
             Curve::Bent {
-                from: 30.0,
+                from: 45.0,
                 to: 0.0,
                 power: 0.5,
             },
@@ -446,7 +452,13 @@ fn help(s: &Situation) -> Vec<(SlotId, Score)> {
         let seconds = s.seconds_to(foe.position);
         let score = Score::new(1.05)
             .favour(s.skill.aggression)
-            .when(seconds, Curve::Line { from: 8.0, to: 0.5 })
+            .when(
+                seconds,
+                Curve::Line {
+                    from: 12.0,
+                    to: 0.75,
+                },
+            )
             .when(mate.health, Curve::Line { from: 1.3, to: 0.2 })
             .times(fit_to_fight(s));
         found.push((by, score));

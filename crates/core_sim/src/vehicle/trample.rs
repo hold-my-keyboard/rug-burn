@@ -6,7 +6,9 @@
 //! stands in the way. It only lifts the wheels that roll over it.
 
 use super::hull;
-use crate::combat::{CRUSH_RATIO, FLAT_FROM, Roster, Status};
+use crate::combat::{
+    CRUSH_RATIO, CRUSH_ROLLED, DamageSource, DealDamage, FLAT_FROM, Roster, Status, ram_damage,
+};
 use crate::fx::FxCue;
 use crate::layers::{crash_box_layers, flat_crash_box_layers};
 use crate::shells::Shell;
@@ -99,14 +101,16 @@ pub fn sit_on(
 pub fn press_down(
     mut underfoot: ResMut<Underfoot>,
     roster: Roster,
-    mut cars: Query<(&Vehicle, &VehicleStats, &mut Status)>,
+    mut cars: Query<(&Vehicle, &VehicleStats, &LinearVelocity, &mut Status)>,
+    mut damage: MessageWriter<DealDamage>,
     mut fx: MessageWriter<FxCue>,
 ) {
     for p in underfoot.0.drain(..) {
-        let Ok(by) = cars.get(p.by).map(|(vehicle, ..)| vehicle.slot) else {
+        let Ok((by, heavy, came, _)) = cars.get(p.by) else {
             continue;
         };
-        let Ok((victim, stats, mut status)) = cars.get_mut(p.victim) else {
+        let (by, heavy, came) = (by.slot, *heavy, came.0);
+        let Ok((victim, stats, velocity, mut status)) = cars.get_mut(p.victim) else {
             continue;
         };
         // Friends feel each other's weight, but it presses nobody flat.
@@ -121,6 +125,16 @@ pub fn press_down(
                 victim: victim.slot,
                 by: Some(by),
                 point: p.point,
+            });
+            // Whoever ran into him first has pressed him flat in that moment, and this is not reached.
+            let closing = (came - velocity.0).with_y(0.0);
+            damage.write(DealDamage {
+                target: p.victim,
+                from: Some(by),
+                source: DamageSource::Crush,
+                amount: ram_damage(&heavy, stats, closing.length(), 1.0).0 * CRUSH_ROLLED,
+                point: p.point,
+                direction: closing.normalize_or(Vec3::NEG_Y),
             });
         }
     }

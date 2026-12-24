@@ -3,7 +3,6 @@
 
 use crate::field::{Car, Event, Field};
 use crate::skill::SkillProfile;
-use avian3d::prelude::*;
 use bevy::prelude::*;
 use core_sim::layers::sight_filter;
 use core_sim::prelude::*;
@@ -103,7 +102,7 @@ impl Senses {
         focus: Option<SlotId>,
         skill: &SkillProfile,
         field: &Field,
-        space: &SpatialQuery,
+        space: &Space,
         rng: &mut SimRng,
     ) {
         self.since_hurt += TICK;
@@ -193,14 +192,7 @@ impl Senses {
         }
     }
 
-    fn look(
-        &mut self,
-        me: &Car,
-        other: &Car,
-        aim: Vec3,
-        skill: &SkillProfile,
-        space: &SpatialQuery,
-    ) {
+    fn look(&mut self, me: &Car, other: &Car, aim: Vec3, skill: &SkillProfile, space: &Space) {
         let contact = &mut self.contacts[other.slot.0 as usize % MAX_SLOTS];
         // The camera floats behind and above the car, so it looks over low things.
         let eye = me.position + Vec3::Y * (me.shell.spec().size.y + 1.5);

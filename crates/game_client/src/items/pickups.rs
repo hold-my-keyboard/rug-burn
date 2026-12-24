@@ -3,10 +3,10 @@
 
 use super::library::ItemModels;
 use asset_gen::prelude::*;
-use avian3d::prelude::*;
 use bevy::prelude::*;
 use core_sim::layers::ground_filter;
 use core_sim::pickups::{Pickup, PickupKind};
+use core_sim::space::Space;
 use core_sim::surface::GroundSurface;
 use render_rt::prelude::*;
 
@@ -143,7 +143,7 @@ pub fn dress(
 /// Lays new pads flat on the ground. The room must be in the physics world for this, so it takes a
 /// few ticks at the start of a match.
 pub fn settle(
-    space: SpatialQuery,
+    space: Space,
     mut pads: Query<(&GlobalTransform, &mut PadView)>,
     mut plates: Query<(&mut Transform, &mut Visibility)>,
     kinds: Query<&GroundSurface>,

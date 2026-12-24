@@ -14,7 +14,7 @@ use bevy::prelude::*;
 /// A gate counts when the car goes through it or past the post this close by.
 const POST_ROOM: f32 = 4.0;
 /// Slower than this nobody is driving the wrong way, just turning round.
-const WRONG_WAY_SPEED: f32 = 9.0;
+const WRONG_WAY_SPEED: f32 = 5.5;
 /// Seconds against the course until it is called, and seconds with it until that is taken back.
 const WRONG_WAY_AFTER: f32 = 1.1;
 const RIGHT_WAY_AFTER: f32 = 0.35;
@@ -25,9 +25,9 @@ const ON_COURSE: f32 = 10.0;
 /// When the winner is home, the others get this share of an average lap, within these limits: who
 /// is on the last lap can finish it.
 const CLOSING_SHARE: f32 = 1.0;
-const CLOSING_SECONDS: [f32; 2] = [25.0, 80.0];
+const CLOSING_SECONDS: [f32; 2] = [35.0, 110.0];
 /// Nobody wants to watch bots finish for longer than this.
-const CLOSING_BOTS: f32 = 10.0;
+const CLOSING_BOTS: f32 = 14.0;
 
 /// A car that went through a gate in this tick.
 struct Passing {

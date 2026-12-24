@@ -5,13 +5,15 @@ use crate::field::Car;
 use crate::roads::Mobility;
 use bevy::prelude::*;
 use core_sim::prelude::*;
+use std::f32::consts::FRAC_PI_2;
+use std::ops::Range;
 
 /// Steering per radian of course error, on top of what the arc to the point asks for, and how much
 /// turning already under way counts against it.
-const STEER_GAIN: f32 = 0.9;
+const STEER_GAIN: f32 = 0.6;
 const STEER_DAMPING: f32 = 0.10;
 /// Drivers cut the arc a little.
-const ARC_GAIN: f32 = 1.1;
+const ARC_GAIN: f32 = 1.05;
 /// Steering per radian when driving backwards.
 const TAIL_GAIN: f32 = 2.4;
 /// Beyond this angle a wheeled car backs up to turn around, if it is slow.
@@ -20,15 +22,21 @@ const BEHIND: f32 = 2.0;
 const TOO_TIGHT: f32 = 1.2;
 /// Backing up ends when the nose points this well, or after some seconds.
 const TURNED: f32 = 0.85;
-const BACKING_LIMIT: f32 = 2.4;
+const BACKING_LIMIT: f32 = 2.8;
 /// Seconds of driving forwards before backing up again: no rocking on the spot.
 const BACKING_REST: f32 = 1.1;
 /// The same after backing up led nowhere: a wall, or too weak a reverse gear for a deep rug.
 const NO_WAY_BACK: f32 = 5.0;
 /// Speed error at which the pedal is fully down, units/s.
-const PEDAL: f32 = 5.0;
+const PEDAL: f32 = 3.5;
 /// Above the wanted speed by this much the brakes come on.
-const BRAKE_FROM: f32 = 5.0;
+const BRAKE_FROM: f32 = 3.0;
+/// The tight turn, handbrake and gas together, is for places that nothing else gets round: the point
+/// is this far to the side, only a circle of this share of the normal one leads there, and the car
+/// is neither crawling nor flat out.
+const TIGHT_TURN: f32 = 1.3;
+const TIGHTER: f32 = 0.6;
+const TIGHT_SPEED: Range<f32> = 14.0..50.0;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Order {
@@ -58,7 +66,7 @@ impl Turnaround {
     fn update(&mut self, wanted: bool, turned: bool, room: f32, speed: f32) -> bool {
         self.clock += TICK;
         if self.backing {
-            let futile = self.clock > 0.8 && speed > -1.5;
+            let futile = self.clock > 0.8 && speed > -1.0;
             if turned || futile || self.clock > BACKING_LIMIT || room < 1.5 {
                 self.backing = false;
                 self.clock = if futile { -NO_WAY_BACK } else { -BACKING_REST };
@@ -118,12 +126,12 @@ fn wheeled(
     let speed = motion.speed;
     if order.speed <= 0.5 {
         *turnaround = Turnaround::default();
-        input.throttle = if speed.abs() > 3.0 {
+        input.throttle = if speed.abs() > 2.0 {
             -speed.signum()
         } else {
             0.0
         };
-        input.handbrake = speed.abs() < 12.0;
+        input.handbrake = speed.abs() < 7.0;
         return;
     }
     let bearing = order.bearing;
@@ -136,10 +144,10 @@ fn wheeled(
     }
 
     // A point inside the turning circle cannot be reached going forward.
-    let circle = mobility.turn_radius(speed.abs().max(8.0));
+    let circle = mobility.turn_radius(speed.abs().max(5.0));
     let inside =
         order.distance < 2.0 * circle * bearing.abs().sin() * 0.92 && bearing.abs() > TOO_TIGHT;
-    let wanted = (inside || bearing.abs() > BEHIND) && speed < 16.0;
+    let wanted = (inside || bearing.abs() > BEHIND) && speed < 10.0;
     if turnaround.update(wanted, bearing.abs() < TURNED, room, speed) {
         input.steer = -bearing.signum();
         input.throttle = -1.0;
@@ -148,8 +156,8 @@ fn wheeled(
 
     // The circle through the car and the point. Full lock is the tightest circle the tyres hold at
     // this speed, so the share of it that is needed is a matter of the two radii.
-    let arc = order.distance.clamp(6.0, 60.0) / (2.0 * bearing.abs().sin().max(0.02));
-    let share = if bearing.abs() > std::f32::consts::FRAC_PI_2 {
+    let arc = order.distance.clamp(5.0, 40.0) / (2.0 * bearing.abs().sin().max(0.02));
+    let share = if bearing.abs() > FRAC_PI_2 {
         1.0
     } else {
         mobility.turn_radius(speed) / arc
@@ -159,18 +167,31 @@ fn wheeled(
         .clamp(-1.0, 1.0);
     // How fast that circle can be driven.
     let bend = if bearing.abs() > 0.1 {
-        mobility.bend_speed(arc.max(circle * 0.8)).max(12.0)
+        mobility.bend_speed(arc.max(circle * 0.8)).max(8.0)
     } else {
         f32::INFINITY
     };
     let wanted = order.speed.min(bend).max(order.least);
     input.throttle = pedal(speed, wanted);
 
-    // Light cars throw the tail around instead of driving a wide arc.
-    let agile = matches!(mobility.class, VehicleClass::Buggy | VehicleClass::Muscle);
-    if agile && !order.careful && bearing.abs() > 0.85 && speed > 26.0 {
+    // Around a hairpin the tail comes round on the handbrake, with the foot on the gas.
+    let agile = matches!(
+        mobility.class,
+        VehicleClass::Buggy | VehicleClass::Muscle | VehicleClass::Crawler
+    );
+    let needs = if bearing.abs() > FRAC_PI_2 {
+        order.distance * 0.5
+    } else {
+        arc
+    };
+    if agile
+        && !order.careful
+        && bearing.abs() > TIGHT_TURN
+        && needs < circle * TIGHTER
+        && TIGHT_SPEED.contains(&speed)
+    {
         input.handbrake = true;
-        input.throttle = 0.35;
+        input.throttle = 1.0;
         input.steer = bearing.signum();
     }
 }
@@ -192,8 +213,8 @@ fn tracked(me: &Car, motion: &VehicleState, order: &Order, input: &mut DriveInpu
     };
     input.steer = (bearing * 2.2 - turn_rate(me) * 0.22).clamp(-1.0, 1.0);
     if standing {
-        input.throttle = (-motion.speed / 6.0).clamp(-1.0, 1.0);
-        if motion.speed.abs() < 1.5 {
+        input.throttle = (-motion.speed / 4.0).clamp(-1.0, 1.0);
+        if motion.speed.abs() < 1.0 {
             input.throttle = 0.0;
         }
         return;
@@ -234,8 +255,8 @@ fn sliding(me: &Car, mobility: &Mobility, order: &Order, input: &mut DriveInput)
         (missing / (PEDAL * 2.0)).clamp(-1.0, 0.0)
     };
     if order.speed <= 0.5 {
-        input.strafe = (-aside / 10.0).clamp(-1.0, 1.0);
-        input.throttle = (-ahead / 10.0).clamp(-1.0, 1.0);
+        input.strafe = (-aside / 6.0).clamp(-1.0, 1.0);
+        input.throttle = (-ahead / 6.0).clamp(-1.0, 1.0);
     }
 }
 
@@ -252,7 +273,7 @@ pub fn fly(me: &Car, wish: &Wish, input: &mut DriveInput) {
     } else {
         0.0
     };
-    let course = if me.velocity.with_y(0.0).length() > 10.0 {
+    let course = if me.velocity.with_y(0.0).length() > 6.0 {
         me.velocity
     } else {
         wish.point - me.position
@@ -276,17 +297,47 @@ mod tests {
             face: None,
             careful,
         };
+        pressed(shell, 0.0, &order)
+    }
+
+    /// The same at a speed.
+    fn pressed(shell: Shell, speed: f32, order: &Order) -> DriveInput {
+        let motion = VehicleState { speed, ..default() };
         let mut input = DriveInput::default();
         apply(
             &car(shell, Vec3::ZERO),
-            &VehicleState::default(),
+            &motion,
             &mobility(shell),
-            &order,
+            order,
             &mut Turnaround::default(),
             50.0,
             &mut input,
         );
         input
+    }
+
+    #[test]
+    fn the_handbrake_is_for_very_tight_turns_only() {
+        let turn = |bearing, distance, careful| {
+            let order = Order {
+                bearing,
+                distance,
+                speed: 40.0,
+                least: 0.0,
+                reverse: false,
+                face: None,
+                careful,
+            };
+            pressed(Shell::Nightshift, 35.0, &order)
+        };
+        assert!(!turn(0.9, 25.0, false).handbrake, "a normal corner");
+        assert!(
+            !turn(3.0, 90.0, false).handbrake,
+            "there is room to turn round"
+        );
+        let hairpin = turn(2.4, 14.0, false);
+        assert!(hairpin.handbrake && hairpin.throttle > 0.9 && hairpin.steer > 0.9);
+        assert!(!turn(2.4, 14.0, true).handbrake, "next to an edge");
     }
 
     #[test]

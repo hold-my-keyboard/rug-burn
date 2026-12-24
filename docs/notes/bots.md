@@ -8,8 +8,8 @@ This page keeps decisions and measurements.
 - Ramming (`mind/ram.rs`) is worth what the crash really does: `worth` puts the run-up through
   `core_sim::combat::ram_damage`, the formula of the collision itself, and compares the damage with
   what the other has left. Rigs, crawlers and tanks like it most, everybody with a plow does it, and
-  muscle cars finish off whoever has less than a third left. Runs start from up to 110 units, use
-  boost, and in the last 30 units nothing makes the driver swerve.
+  muscle cars finish off whoever has less than a third left. Runs start from up to 80 units, use
+  boost, and in the last 20 units nothing makes the driver swerve.
 - Tanks (`mind/stand.rs`) shift their position after four seconds, or as soon as they are hit. While
   they are far away they stop for one second only and come closer with every move. They only stand on
   level, open ground, never on a road.
@@ -40,8 +40,10 @@ This page keeps decisions and measurements.
   (`Mobility`, from its `VehicleStats`) is the cost, plus danger, whims and recent failures.
   Without a graph bots drive by eye, so any test arena works.
 - `Mobility` repeats the formulas of the wheels in short form: motor, grip and drag per ground,
-  brakes, tightest bend. When the controller changes, this file has to follow; compare it with the
-  example `driving_table` of `core_sim`.
+  brakes, how fast the steering follows. The tightest bend is the rule of the car itself
+  (`core_sim::vehicle::turn_rate`). When the controller changes, this file has to follow; compare it with
+  the example `driving_table` of `core_sim`. When somebody moves a slider of Settings, Driving, every road is
+  worked out again.
 - Goals are scored a few times per second (`mind::options`, `mind::places`), with momentum. `Mood` on
   the seat shows goal, target and road for debugging.
 - Skill (`skill.rs`) only changes what a person could have less or more of: reaction, steadiness, how far
@@ -71,6 +73,8 @@ This page keeps decisions and measurements.
   something to shoot at. Modes had found tanks standing on roads for minutes. Where the
   way ends (`ARRIVED`) and where the goal is content (`has_come_to`) must never disagree: a long car stood
   on a ramp for ever, almost there. On a slope nobody stops to wait.
+- The handbrake is for hairpins that nothing else gets round. Everything else is steered: a bend is driven at the
+  speed at which the tightest circle has 90 % of its radius, the rest is there to correct with.
 - Next to edges and on narrow roads: no handbrake turns, no casual boost, and out of trouble
   straight back the way the car came.
 - The handbrake is never pressed in the air: there it means stunts.

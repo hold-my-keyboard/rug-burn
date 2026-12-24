@@ -5,9 +5,13 @@
 //! in behind the car and *chases* it: the car leads into turns, the view leans towards where a
 //! drifting or flying car is going, tilts with ramps and looks down at the landing.
 //!
+//! Yaw and pitch belong to the *aim line*, which the guns and the crosshair go by. The eye sits a
+//! little higher than straight behind it, and the picture looks a little further down, so that the
+//! driver sees the road: [`CameraRig::arm`] and [`CameraRig::lens`] add that.
+//!
 //! Nothing in here touches the world, so all of it can be tested with numbers.
 
-use super::framing::Framing;
+use super::framing::{Framing, Taste};
 use super::math::*;
 use bevy::prelude::*;
 use core_sim::prelude::*;
@@ -16,15 +20,17 @@ use std::f32::consts::{FRAC_PI_2, PI};
 /// Steepest look down and up, in radians.
 pub const PITCH_DOWN: f32 = -1.25;
 pub const PITCH_UP: f32 = 1.0;
-/// The eye sinks behind the car up to this pitch over the ground; looking further up only turns the
-/// view.
-const ORBIT_UP: f32 = 0.04;
-const ORBIT_KNEE: f32 = 0.10;
+/// The picture and the arm go further down than the aim line, but never past straight down.
+const STEEPEST: f32 = -1.5;
+/// The eye sinks behind the car up to this pitch of its arm over the ground; looking further up only
+/// turns the view.
+const ORBIT_UP: f32 = 0.02;
+const ORBIT_KNEE: f32 = 0.08;
 /// Rate at which the camera learns how steep the ground is.
 const SLOPE_RATE: f32 = 5.0;
 
 /// Speed in units/s from which the view swings back behind the car on its own.
-const SWING_SPEED: f32 = 6.0;
+const SWING_SPEED: f32 = 4.0;
 /// Seconds the swing takes to get up to speed.
 const SWING_TIME: f32 = 0.9;
 /// Spring rate at the start of the swing.
@@ -38,24 +44,28 @@ const LOOSE_LEASH: f32 = 60.0;
 const LEASH_RATE: f32 = 4.0;
 /// The view turns as fast as the car up to the first speed and never faster than the second one,
 /// radians per second. A car that spins does so in the picture: nobody can read a room that whirls.
-const TURN_SPEEDS: (f32, f32) = (2.8, 4.0);
+const TURN_SPEEDS: (f32, f32) = (2.6, 3.6);
 /// What the view owes to the car after a spin is made up for at this rate.
 const CATCH_UP: f32 = 2.6;
 /// How fast the view turns towards where the car slides. A crash changes that from one tick to the
 /// next, and the view must not jump with it.
-const DRIFT_RATE: f32 = 7.0;
+const DRIFT_RATE: f32 = 5.0;
 
 /// How far the view leans from the nose towards the direction of travel: sliding on the ground,
 /// flying, and for shells that slide sideways on purpose.
 const DRIFT_LOOK: f32 = 0.55;
 const FLIGHT_LOOK: f32 = 0.85;
 const STRAFE_LOOK: f32 = 0.15;
+/// Speeds in units/s between which the view begins to lean there: on the ground, and in the air
+/// towards the landing.
+const DRIFT_SPEEDS: (f32, f32) = (6.0, 17.0);
+const FLIGHT_SPEEDS: (f32, f32) = (7.0, 24.0);
 /// Seconds in the air after which a hop counts as a jump.
-const JUMP_TIME: f32 = 0.14;
+const JUMP_TIME: f32 = 0.20;
 /// Share of a slope the view tilts with, and of the flight path in the air.
 const SLOPE_TILT: f32 = 0.72;
 const FLIGHT_TILT: f32 = 0.42;
-const TILT_RATE: f32 = 4.2;
+const TILT_RATE: f32 = 3.6;
 /// Looks down this much more, radians, when it hangs over the car because of a wall behind it.
 const SQUEEZE_TILT: f32 = 0.14;
 /// Share of a banked track the view rolls with, and the most it rolls, radians.
@@ -64,11 +74,11 @@ const BANK_LIMIT: f32 = 0.07;
 
 /// Spring rates of the point the camera circles: along the ground and up and down.
 const ANCHOR_RATE: f32 = 8.5;
-const RISE_RATE: f32 = 12.0;
-const RISE_FEED: f32 = 0.6;
+const RISE_RATE: f32 = 9.0;
+const RISE_FEED: f32 = 0.65;
 /// The car gets away from the camera by at most this share of the distance.
 const ANCHOR_LEASH: f32 = 0.28;
-/// Rate of the changes of distance with speed.
+/// Rate of the changes of distance with speed, and of the framing with the car and the settings.
 const REACH_RATE: f32 = 3.6;
 /// A new picture starts this many times too far away and moves in.
 const START_STRETCH: f32 = 1.35;
@@ -102,18 +112,14 @@ pub struct Subject {
     pub top_speed: f32,
     /// It tows a sentry.
     pub trailer: bool,
+    /// How the player likes to sit behind it.
+    pub taste: Taste,
 }
 
 impl Subject {
     /// Where the camera sits around it.
     pub fn framing(&self) -> Framing {
-        let spec = self.shell.spec();
-        let frame = Framing::of(spec);
-        if self.trailer {
-            frame.with_trailer(spec)
-        } else {
-            frame
-        }
+        Framing::of(self.shell.spec(), self.trailer, self.taste)
     }
 
     pub fn forward(&self) -> Vec3 {
@@ -141,8 +147,8 @@ pub struct Look {
     pub patience: f32,
 }
 
-/// From the pivot to the eye. Looking up steeply does not push the eye into ground that rises by
-/// `slope` radians along the view.
+/// From the pivot to the eye, for an arm with this yaw and pitch. Looking up steeply does not push
+/// the eye into ground that rises by `slope` radians along the view.
 pub fn orbit(yaw: f32, pitch: f32, slope: f32) -> Vec3 {
     let limit = slope + ORBIT_UP;
     let over = (pitch - limit).max(0.0);
@@ -153,11 +159,15 @@ pub fn orbit(yaw: f32, pitch: f32, slope: f32) -> Vec3 {
 #[derive(Resource, Clone, Copy, Debug, Default, Reflect)]
 #[reflect(Resource)]
 pub struct CameraRig {
-    /// View direction in world space, radians, before shake. Yaw 0 looks along `-Z`, positive
+    /// The aim line in world space, radians, before shake. Yaw 0 looks along `-Z`, positive
     /// turns left; positive pitch looks up.
     pub yaw: f32,
     pub pitch: f32,
     pub roll: f32,
+    /// The eye sits higher around the pivot than straight behind the aim line, by this angle.
+    pub lift: f32,
+    /// The picture looks further down than the aim line, by this angle.
+    pub dip: f32,
     /// Position of the lens, before shake.
     pub eye: Vec3,
     /// The point the camera circles, just over the roof.
@@ -201,13 +211,25 @@ pub struct CameraRig {
 }
 
 impl CameraRig {
-    /// Direction the player looks along, before shake.
+    /// Direction the player aims along, before shake. It meets the picture above its middle.
     pub fn view(&self) -> Vec3 {
         direction(self.yaw, self.pitch)
     }
 
+    /// How the lens is turned, before shake.
     pub fn rotation(&self) -> Quat {
-        Quat::from_euler(EulerRot::YXZ, self.yaw, self.pitch, self.roll)
+        self.lens(self.yaw, self.pitch)
+    }
+
+    /// How the lens is turned when the aim line has this yaw and pitch.
+    pub fn lens(&self, yaw: f32, pitch: f32) -> Quat {
+        let down = (pitch - self.dip).max(STEEPEST);
+        Quat::from_euler(EulerRot::YXZ, yaw, down, self.roll)
+    }
+
+    /// From the pivot to the eye when the aim line has this yaw and pitch.
+    pub fn arm(&self, yaw: f32, pitch: f32) -> Vec3 {
+        orbit(yaw, (pitch - self.lift).max(STEEPEST), self.slope)
     }
 
     /// Distance the camera would like to have, before the furniture has its say.
@@ -215,7 +237,7 @@ impl CameraRig {
         self.reach.value
     }
 
-    /// Along the line of sight from the lens to the car. What is nearer is not worth aiming at.
+    /// Along the aim line from the lens to the car. What is nearer is not worth aiming at.
     pub fn length(&self) -> f32 {
         (self.pivot - self.eye).dot(self.view()).max(0.0)
     }
@@ -283,6 +305,8 @@ impl CameraRig {
             .settle(self.roll_goal(subject) * self.chase, TILT_RATE, dt);
         self.roll = self.bank.value;
         self.slope += (self.slope_goal(subject) - self.slope) * ease(SLOPE_RATE, dt);
+        self.lift += (frame.lift - self.lift) * ease(REACH_RATE, dt);
+        self.dip += (frame.dip - self.dip) * ease(REACH_RATE, dt);
 
         let boost = f32::from(u8::from(subject.boosting));
         let reach = frame.distance_at(subject.speed_share(), boost);
@@ -298,7 +322,8 @@ impl CameraRig {
     }
 
     /// Moves on by one frame around a point, slowly, from wherever the camera is now. With `behind`
-    /// it turns until that place is in the picture beyond the point, and stops there.
+    /// it turns until that place is in the picture beyond the point, and stops there. Nobody aims
+    /// here: the point is in the middle of the picture.
     pub fn circle(&mut self, centre: Vec3, distance: f32, behind: Option<Vec3>, dt: f32) {
         let behind = behind
             .map(|place| place - centre)
@@ -333,6 +358,8 @@ impl CameraRig {
         self.bank.settle(0.0, TILT_RATE, dt);
         self.roll = self.bank.value;
         self.slope += (0.0 - self.slope) * ease(SLOPE_RATE, dt);
+        self.lift -= self.lift * ease(CIRCLE_RATE, dt);
+        self.dip -= self.dip * ease(CIRCLE_RATE, dt);
         self.reach.settle(distance, CIRCLE_RATE, dt);
         let (from, rate) = (self.last_anchor, CIRCLE_RATE * 2.0);
         self.anchor.follow(from.xz(), centre.xz(), rate, dt);
@@ -348,6 +375,8 @@ impl CameraRig {
         self.pitch = pitch.clamp(PITCH_DOWN, PITCH_UP);
         self.tilt = Spring::at(self.pitch);
         self.steeper = self.pitch - CIRCLE_PITCH;
+        self.lift = 0.0;
+        self.dip = 0.0;
         self.swing = 0.0;
         self.cut = true;
     }
@@ -363,6 +392,8 @@ impl CameraRig {
             idle: 100.0,
             lean: Vec3::Y,
             heading: yaw_of(subject.forward()),
+            lift: frame.lift,
+            dip: frame.dip,
             back: kept.back,
             eye: kept.eye,
             ..default()
@@ -410,8 +441,8 @@ impl CameraRig {
         }
     }
 
-    /// Point over the roof. Half of the height follows the tilt of the car, so that the line of
-    /// sight stays clear of the roof on ramps and banked track without copying every bump.
+    /// Point over the roof. Half of the height follows the tilt of the car, so that the way to the
+    /// eye stays clear of the roof on ramps and banked track without copying every bump.
     fn anchor_goal(&mut self, subject: &Subject, frame: &Framing, dt: f32) -> Vec3 {
         let up = if subject.flying() {
             Vec3::Y
@@ -455,7 +486,8 @@ impl CameraRig {
         let speed = subject.velocity.xz().length();
         let slip = wrap(yaw_of(subject.velocity) - self.heading);
         // Reversing and spinning out are not directions to look into.
-        let certain = smooth(10.0, 28.0, speed) * (1.0 - smooth(1.15, FRAC_PI_2 + 0.3, slip.abs()));
+        let certain = smooth(DRIFT_SPEEDS.0, DRIFT_SPEEDS.1, speed)
+            * (1.0 - smooth(1.15, FRAC_PI_2 + 0.3, slip.abs()));
         let share = match subject.shell.spec().drive {
             _ if subject.flying() => FLIGHT_LOOK,
             DriveKind::Mecanum | DriveKind::Hover => STRAFE_LOOK,
@@ -468,7 +500,7 @@ impl CameraRig {
 
     fn pitch_goal(&self, subject: &Subject, frame: &Framing) -> f32 {
         let tilt = if subject.flying() {
-            let speed = smooth(12.0, 40.0, subject.velocity.length());
+            let speed = smooth(FLIGHT_SPEEDS.0, FLIGHT_SPEEDS.1, subject.velocity.length());
             pitch_of(subject.velocity) * FLIGHT_TILT * speed
         } else {
             // A car that tumbles or stands on its nose is not on a slope.

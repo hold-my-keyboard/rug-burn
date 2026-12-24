@@ -4,7 +4,9 @@
 //! editing by hand) falls back to its defaults and says so in the log; the others still count.
 //! Numbers that make no sense are brought into range, see `limits.rs`.
 
-use super::{AudioPrefs, ControlPrefs, GraphicsPrefs, HudPrefs, PlayerBuild, Profile, clean_name};
+use super::{
+    AudioPrefs, ControlPrefs, DrivePrefs, GraphicsPrefs, HudPrefs, PlayerBuild, Profile, clean_name,
+};
 use crate::input::Bindings;
 use bevy::app::{AppExit, OnAppExitSystems};
 use bevy::prelude::*;
@@ -26,6 +28,7 @@ pub struct Saved {
     pub graphics: GraphicsPrefs,
     pub audio: AudioPrefs,
     pub controls: ControlPrefs,
+    pub driving: DrivePrefs,
     pub bindings: Bindings,
     pub hud: HudPrefs,
     pub build: PlayerBuild,
@@ -57,6 +60,7 @@ struct Sections {
     graphics: Lenient<GraphicsPrefs>,
     audio: Lenient<AudioPrefs>,
     controls: Lenient<ControlPrefs>,
+    driving: Lenient<DrivePrefs>,
     bindings: Lenient<Bindings>,
     hud: Lenient<HudPrefs>,
     build: Lenient<PlayerBuild>,
@@ -70,6 +74,7 @@ struct Written<'a> {
     graphics: &'a GraphicsPrefs,
     audio: &'a AudioPrefs,
     controls: &'a ControlPrefs,
+    driving: &'a DrivePrefs,
     bindings: &'a Bindings,
     hud: &'a HudPrefs,
     build: &'a PlayerBuild,
@@ -86,6 +91,7 @@ impl Saved {
             graphics: parts.graphics.0.repaired(),
             audio: parts.audio.0.repaired(),
             controls: parts.controls.0.repaired(),
+            driving: parts.driving.0.repaired(),
             bindings: parts.bindings.0.repaired(),
             hud: parts.hud.0.repaired(),
             build: parts.build.0,
@@ -107,6 +113,7 @@ impl Saved {
             graphics: &self.graphics,
             audio: &self.audio,
             controls: &self.controls,
+            driving: &self.driving,
             bindings: &self.bindings,
             hud: &self.hud,
             build: self.profile.kept_build.as_ref().unwrap_or(&self.build),
@@ -139,6 +146,7 @@ impl Saved {
             .insert_resource(self.graphics)
             .insert_resource(self.audio)
             .insert_resource(self.controls)
+            .insert_resource(self.driving)
             .insert_resource(self.bindings)
             .insert_resource(self.hud)
             .insert_resource(self.build);
@@ -170,6 +178,7 @@ fn save(
         Res<GraphicsPrefs>,
         Res<AudioPrefs>,
         Res<ControlPrefs>,
+        Res<DrivePrefs>,
         Res<Bindings>,
         Res<HudPrefs>,
         Res<PlayerBuild>,
@@ -178,11 +187,12 @@ fn save(
     mut wait: Local<Option<Timer>>,
     mut last: Local<Option<String>>,
 ) {
-    let (profile, graphics, audio, controls, bindings, hud, build) = groups;
+    let (profile, graphics, audio, controls, driving, bindings, hud, build) = groups;
     let changed = profile.is_changed()
         || graphics.is_changed()
         || audio.is_changed()
         || controls.is_changed()
+        || driving.is_changed()
         || bindings.is_changed()
         || hud.is_changed()
         || build.is_changed();
@@ -203,6 +213,7 @@ fn save(
         graphics: graphics.clone(),
         audio: *audio,
         controls: *controls,
+        driving: *driving,
         bindings: bindings.clone(),
         hud: *hud,
         build: build.clone(),
@@ -255,6 +266,12 @@ mod tests {
             },
             audio: AudioPrefs {
                 music: 0.0,
+                ..default()
+            },
+            driving: DrivePrefs {
+                speed: 0.85,
+                bounce: 0.0,
+                camera_height: 1.4,
                 ..default()
             },
             build: PlayerBuild(Loadout::stock(Shell::Skiff)),
@@ -313,6 +330,9 @@ mod tests {
         let saved = Saved::parse("(audio: (master: 0.25))").unwrap();
         assert_eq!(saved.audio.master, 0.25);
         assert_eq!(saved.audio.engines, AudioPrefs::default().engines);
+        assert_eq!(saved.driving, DrivePrefs::default(), "from before the page");
+        let saved = Saved::parse("(driving: (lane_help: 0.5))").unwrap();
+        assert_eq!((saved.driving.lane_help, saved.driving.speed), (0.5, 1.0));
         assert!(Saved::parse("not a settings file").is_err());
     }
 
@@ -347,6 +367,13 @@ mod tests {
                 dead_zone: 1.0,
                 ..default()
             },
+            driving: DrivePrefs {
+                speed: 50.0,
+                grip: f32::NAN,
+                bounce: -1.0,
+                camera_distance: 0.0,
+                ..default()
+            },
             hud: HudPrefs {
                 scale: 0.0,
                 opacity: f32::NAN,
@@ -367,6 +394,15 @@ mod tests {
         assert_eq!(saved.controls.mouse_speed, 0.1);
         assert_eq!(saved.controls.dead_zone, 0.5);
         assert_eq!((saved.hud.scale, saved.hud.opacity), (0.6, 1.0));
+        assert_eq!(
+            saved.driving,
+            DrivePrefs {
+                speed: 1.6,
+                bounce: 0.0,
+                camera_distance: 0.7,
+                ..default()
+            }
+        );
     }
 
     #[test]

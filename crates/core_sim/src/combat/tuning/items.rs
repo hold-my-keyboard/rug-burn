@@ -37,8 +37,8 @@ const MISSILES: SecondarySpec = SecondarySpec {
     damage: 10.5,
     radius: 8.0,
     range: 280.0,
-    speed: 150.0,
-    life: 3.4,
+    speed: 108.0,
+    life: 4.6,
 };
 
 const MINES: SecondarySpec = SecondarySpec {
@@ -143,24 +143,24 @@ pub const LOCK_DECAY: f32 = 1.6;
 pub const LOCK_LOST: f32 = 0.5;
 
 /// Missile: speed out of the tube, and seconds until it flies at full speed.
-pub const MISSILE_LAUNCH_SPEED: f32 = 70.0;
+pub const MISSILE_LAUNCH_SPEED: f32 = 52.0;
 pub const MISSILE_BURN_TIME: f32 = 0.5;
 /// Missile: upward slope at launch. The tubes of the rack point up by about 25 degrees.
 pub const MISSILE_CLIMB: f32 = 0.466;
 /// Missile: seconds until the seeker steers.
 pub const MISSILE_ARM_TIME: f32 = 0.18;
 /// Missile: how fast the nose turns, radians/s, and the share left while the target boosts.
-pub const MISSILE_TURN_RATE: f32 = 3.4;
+pub const MISSILE_TURN_RATE: f32 = 2.6;
 pub const MISSILE_BOOST_DODGE: f32 = 0.5;
 /// Missile: gain of the navigation, and of simply turning towards the target.
 pub const MISSILE_NAV_GAIN: f32 = 3.6;
-pub const MISSILE_PURSUIT: f32 = 2.4;
+pub const MISSILE_PURSUIT: f32 = 1.8;
 /// Missile: how high above the target it aims per unit of distance, and at most.
 pub const MISSILE_CRUISE: f32 = 0.10;
 pub const MISSILE_CRUISE_MAX: f32 = 7.0;
 /// Missile: how close to the target it bursts, and how long it keeps chasing without seeing it.
 pub const MISSILE_PROXIMITY: f32 = 1.6;
-pub const MISSILE_BLIND_TIME: f32 = 0.45;
+pub const MISSILE_BLIND_TIME: f32 = 0.6;
 /// Missile: the seeker looks this wide (half-angle, radians) around the flight direction.
 pub const MISSILE_SEEKER_CONE: f32 = 0.95;
 /// Missile: push of its blast.
@@ -177,7 +177,7 @@ pub const MINE_BEEP_PERIOD: f32 = 0.4;
 pub const MINE_LIMIT: usize = 5;
 /// Mines: share of the car's speed a dropped mine keeps, and its own speed backwards.
 pub const MINE_CARRY: f32 = 0.3;
-pub const MINE_TOSS: f32 = 12.0;
+pub const MINE_TOSS: f32 = 9.0;
 /// Mines: push of the blast.
 pub const MINE_KICK: f32 = 1.3;
 /// Mines: a blast sets off mines in this share of its radius, after this fuse.
@@ -217,9 +217,9 @@ pub const EMP_GUARD_SECONDS: f32 = 3.0;
 pub const EMP_BOOST_DRAIN: f32 = 0.5;
 
 /// Plow: speed of the lunge, and the speed kick on whoever is shoved, thrown up at this slope.
-pub const SHOVE_LUNGE: f32 = 16.0;
-pub const SHOVE_KICK: f32 = 38.0;
-pub const SHOVE_LIFT: f32 = 0.35;
+pub const SHOVE_LUNGE: f32 = 11.0;
+pub const SHOVE_KICK: f32 = 22.0;
+pub const SHOVE_LIFT: f32 = 0.20;
 /// Plow: multiplier on ramming with the nose. Part of
 /// [`VehicleStats::ram_power`](crate::stats::VehicleStats::ram_power).
 pub const PLOW_RAM: f32 = 1.2;

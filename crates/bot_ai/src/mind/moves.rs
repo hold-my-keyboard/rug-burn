@@ -53,14 +53,14 @@ impl Brain {
                     .min_by(|a, b| a.distance(me.position).total_cmp(&b.distance(me.position)));
                 match nearest {
                     Some(place) => {
-                        self.travel(me, motion, place, 30.0, BoostWish::No, world, skill)
+                        self.travel(me, motion, place, 20.0, BoostWish::No, world, skill)
                     }
                     None => Wish::stand(me.position),
                 }
             }
             Goal::Roam(node) => {
                 let place = self.place(world, node, me);
-                self.travel(me, motion, place, 40.0, BoostWish::Handy, world, skill)
+                self.travel(me, motion, place, 26.0, BoostWish::Handy, world, skill)
             }
             Goal::Fight(slot) | Goal::Help(slot) => self.duel(me, motion, slot, world, skill),
             Goal::Flank(slot, node) => {
@@ -68,20 +68,20 @@ impl Brain {
                 if place.distance(me.position) < 14.0 {
                     return self.duel(me, motion, slot, world, skill);
                 }
-                self.travel(me, motion, place, 45.0, BoostWish::Handy, world, skill)
+                self.travel(me, motion, place, 28.0, BoostWish::Handy, world, skill)
             }
             Goal::Ram(slot) => self.charge(me, motion, slot, world, skill),
             Goal::Flee(slot, node) => {
                 let place = self.place(world, node, me);
                 let near = field
                     .car(slot)
-                    .is_some_and(|c| c.position.distance(me.position) < 28.0);
+                    .is_some_and(|c| c.position.distance(me.position) < 24.0);
                 let boost = if near && self.rng.unit() < 0.2 + skill.boost {
                     BoostWish::Now
                 } else {
                     BoostWish::Handy
                 };
-                self.travel(me, motion, place, 50.0, boost, world, skill)
+                self.travel(me, motion, place, 32.0, boost, world, skill)
             }
             Goal::Retreat(node) | Goal::Cover(node) => {
                 // Cover hides from an enemy only at the node itself.
@@ -101,7 +101,7 @@ impl Brain {
                     .iter()
                     .find(|p| p.index == pad)
                     .map_or(me.position, |p| p.position);
-                self.travel(me, motion, place, 45.0, BoostWish::Handy, world, skill)
+                self.travel(me, motion, place, 28.0, BoostWish::Handy, world, skill)
             }
             Goal::Hold(node) => {
                 let place = self.lay_by(world, node, me);
@@ -139,7 +139,7 @@ impl Brain {
                     self.bored = 1.0;
                 }
                 let place = self.place(world, node, me);
-                self.travel(me, motion, place, 35.0, BoostWish::No, world, skill)
+                self.travel(me, motion, place, 22.0, BoostWish::No, world, skill)
             }
             Goal::Errand => self.errand(me, motion, world, skill),
         }
@@ -163,10 +163,10 @@ impl Brain {
             && let (Some(roads), Some(taste)) = (&self.errand, &self.taste)
         {
             let mobility = taste.mobility;
-            self.route = Route::along(map, roads, me, end, 30.0, &mobility, skill.cornering);
+            self.route = Route::along(map, roads, me, end, 20.0, &mobility, skill.cornering);
             self.heading_for = Some((end, map.edition));
         }
-        self.follow(me, motion, end, 30.0, BoostWish::Handy, world, skill)
+        self.follow(me, motion, end, 20.0, BoostWish::Handy, world, skill)
     }
 
     /// Whether the car may stop here to wait at a place, or `room` units away from it.
@@ -298,11 +298,11 @@ impl Brain {
                 if arrive <= 0.5 && left < mobility.length * ARRIVED {
                     return Wish::stand(place);
                 }
-                return Wish::go(place, arrive.max(12.0).min(cruise));
+                return Wish::go(place, arrive.max(8.0).min(cruise));
             }
             Progress::Lost(road) => {
                 if let (Some(road), Some(taste)) = (road, self.taste.as_mut()) {
-                    taste.blame(road, world.field.time + 40.0);
+                    taste.blame(road, world.field.time + 55.0);
                 }
                 self.heading_for = None;
                 self.route = Route::default();

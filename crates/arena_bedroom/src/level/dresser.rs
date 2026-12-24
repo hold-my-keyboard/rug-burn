@@ -26,9 +26,11 @@ const SOUTH_COLUMN: (f32, f32) = (1.6, 52.2);
 pub const STEP: f32 = 26.5;
 pub const STAGE: f32 = 63.4;
 pub const MORE: f32 = DECK - 0.04;
+/// The road is narrower than others: there is only so much room between the clothes and the handles.
+const LANE: f32 = 10.0;
 /// East edge of the road where it climbs, and west edge where it comes back from the bend.
-const ROAD_EAST: f32 = CLIMB_X + 6.05;
-const ROAD_WEST: f32 = CLIMB_X + 2.0 * TURN - 6.05;
+const ROAD_EAST: f32 = CLIMB_X + LANE / 2.0 + 1.05;
+const ROAD_WEST: f32 = CLIMB_X + 2.0 * TURN - LANE / 2.0 - 1.05;
 /// Drivable floors inside the drawers of the first and of the third row.
 const LOW_FLOOR: f32 = 11.02;
 const HIGH_FLOOR: f32 = 48.05;
@@ -44,6 +46,8 @@ const TURN: f32 = 11.7;
 /// Radius of the clothes in the crook of the bend. They push a hair below the road's inner edge, so
 /// that no slit is left there.
 const CROOK: f32 = TURN - 5.95;
+/// Middle of the track that leaves the top in the north.
+pub const WINDY_X: f32 = 212.0;
 /// Room on the top between the cap and the audience along the wall.
 const PAST_CAP: f32 = 8.0;
 
@@ -84,6 +88,8 @@ pub fn build(b: &mut Builder) {
     b.kit.keep_free.push(below);
     b.kit.keep_free.push(crook().1);
     let track = Road::track("drawer_road")
+        .wide(LANE)
+        .opens(8.0, 38.0)
         .ends(End::Apron, End::Open)
         // Off to the clothes in the bottom drawer, into the crook of the bend as soon as the road is
         // level with it, onto the top.
@@ -91,8 +97,9 @@ pub fn build(b: &mut Builder) {
         .open(Side::Left, BEND + 2.0, BEND + bend + 4.0)
         .open(Side::Right, end - 11.0, end);
     b.kit.road(&road, &track);
-    // The race comes around a tight turn on the floor to get here.
-    b.kit.mouth(&road);
+    // The race comes around a tight turn on the floor to get here. A board catches those who swing too
+    // wide; on the inside of the turn it would only be in the way.
+    b.kit.mouth(&road, &track, &[Side::Left]);
     let way = Way::both(Z::Drawers, WIDE);
     let marks = [step + 8.0, BEND, APEX, BEND + bend];
     let count = b.nav.along(&road, "dr", way, &marks);
@@ -100,9 +107,14 @@ pub fn build(b: &mut Builder) {
     tunnel(b);
 
     let n = &mut b.nav;
-    n.node("dr_foot", Vec3::new(CLIMB_X, 0.0, -140.0), Z::Floor);
-    n.drive("dr_foot", "dr0", WIDE);
-    b.floor_joints.push(("dr_foot".into(), 60.0));
+    // One comes north along the road and has to turn around in front of the desk. These places lie on the
+    // widest curve that fits in there.
+    n.node("dr_west", Vec3::new(128.0, 0.0, -117.0), Z::Floor);
+    n.node("dr_turn", Vec3::new(143.0, 0.0, -137.0), Z::Floor);
+    n.node("dr_foot", Vec3::new(CLIMB_X - 2.0, 0.0, -133.5), Z::Floor);
+    n.chain(WIDE, &["dr_west", "dr_turn", "dr_foot", "dr0"]);
+    b.floor_joints.push(("dr_west".into(), 48.0));
+    b.floor_joints.push(("dr_foot".into(), 35.0));
 
     let y = DRESSER.max.y;
     n.node("top_nw", Vec3::new(198.0, y, -52.0), Z::DresserTop);
@@ -247,9 +259,15 @@ fn landing(b: &mut Builder) {
     // Closes the slit between the last bit of road and the top.
     let lip = span(ROAD_WEST + 12.1, y - 0.9, z.1, x.1, y + 0.02, z.1 + 11.0);
     b.kit.deck("landing", lip, orange, G::PlasticTrack);
-    let west = span(x.0 - 0.7, y - 0.9, z.0, x.0, y + 1.5, z.1);
-    let north = span(x.0 - 0.7, y - 0.9, z.0 - 0.7, x.1, y + 1.5, z.0);
-    for rail in [west, north] {
+    // Along the open edges, and on over the dresser to both sides of the windy track: whoever comes up here at
+    // speed has to turn into it right away.
+    let top = y + 2.0;
+    let mouth = (WINDY_X - 8.6, WINDY_X + 8.6);
+    let west = span(x.0 - 0.7, y - 0.9, z.0, x.0, top, z.1);
+    let north = span(x.0 - 0.7, y - 0.9, z.0 - 0.7, x.1, top, z.0);
+    let left = span(x.1, y, z.0 - 0.7, mouth.0, top, z.0);
+    let right = span(mouth.1, y, z.0 - 0.7, DRESSER.max.x - 2.0, top, z.0);
+    for rail in [west, north, left, right] {
         b.kit.deck("landing_rail", rail, orange, G::PlasticTrack);
     }
 }
@@ -316,10 +334,12 @@ mod tests {
         let find = |l: &&super::super::kit::Lane| l.name == "drawer_road";
         let road = b.kit.lanes.iter().find(find).map(|l| l.route.clone());
         let road = road.expect("the road out of the drawers");
-        for (planned, built) in plan.fine.iter().zip(&road.fine) {
-            let by = built.pos.y - planned.pos.y;
-            assert!(by.abs() < 0.15, "lifted by {by:.2} at {:.1}", planned.pos);
-        }
+        let lifted = plan.fine.iter().zip(&road.fine).map(|(planned, built)| {
+            let by = (built.pos.y - planned.pos.y).abs();
+            (by, planned.pos)
+        });
+        let (by, at) = lifted.max_by(|a, b| a.0.total_cmp(&b.0)).expect("a road");
+        assert!(by < 0.15, "lifted by {by:.2} at {at:.1}");
         let world = b.kit.world();
         let ground = |p: Vec3| world.ground(p.x, p.z, p.y + 3.0).map_or(f32::MIN, |g| g.0);
         for step in 0..=30 {

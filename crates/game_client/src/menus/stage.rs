@@ -97,7 +97,7 @@ impl Stage {
 }
 
 /// The floor below a spot, whatever the room has there. On the rug it is the top of the pile.
-fn ground(space: &SpatialQuery, kinds: &Query<&GroundSurface>, spot: Vec3) -> Vec3 {
+fn ground(space: &Space, kinds: &Query<&GroundSurface>, spot: Vec3) -> Vec3 {
     const FROM: f32 = 6.0;
     let filter = SpatialQueryFilter::from_mask(Layer::World);
     let from = spot + Vec3::Y * FROM;
@@ -119,7 +119,7 @@ fn around(target: Vec3, angle: f32, distance: f32, height: f32) -> Vec3 {
 
 /// The camera in front of whatever stands between it and its target: the room changes, and nobody
 /// wants to look at the menus from inside a wall.
-fn in_sight(space: &SpatialQuery, pose: Pose) -> Pose {
+fn in_sight(space: &Space, pose: Pose) -> Pose {
     const MARGIN: f32 = 2.0;
     /// What is closer belongs to the target: it stands on it or under it.
     const NEAREST: f32 = 9.0;
@@ -298,7 +298,7 @@ fn film(
     view: Option<Res<State<MatchView>>>,
     cars: Query<(), With<Shown>>,
     spot: Res<Spot>,
-    space: SpatialQuery,
+    space: Space,
     mut stage: ResMut<Stage>,
     mut camera: Query<(&mut Transform, &mut Projection, &mut LensFocus), With<GameCamera>>,
 ) {
@@ -375,7 +375,7 @@ fn cast(
     build: Res<PlayerBuild>,
     net: Res<NetStatus>,
     results: Res<Report>,
-    space: SpatialQuery,
+    space: Space,
     kinds: Query<&GroundSurface>,
     mut spot: ResMut<Spot>,
     mut shown: Query<(Entity, &Shown, &mut VehicleModel, &mut Transform)>,

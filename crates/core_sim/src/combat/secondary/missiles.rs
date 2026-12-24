@@ -184,7 +184,7 @@ mod tests {
     fn closest(path: impl Fn(f32) -> (Vec3, Vec3), turn_rate: f32) -> f32 {
         let mut at = Vec3::new(0.0, 3.0, 0.0);
         let mut nose = Vec3::new(0.0, 0.33, -1.0).normalize();
-        let speed = 150.0;
+        let speed = SecondaryWeapon::HomingMissiles.spec().speed;
         let mut best = f32::INFINITY;
         for tick in 0..240 {
             let (target, velocity) = path(tick as f32 * TICK);
@@ -200,7 +200,7 @@ mod tests {
     fn navigation_meets_a_crossing_car() {
         let miss = closest(
             |t| {
-                let velocity = Vec3::new(70.0, 0.0, 0.0);
+                let velocity = Vec3::new(45.0, 0.0, 0.0);
                 (Vec3::new(-40.0, 1.0, -110.0) + velocity * t, velocity)
             },
             MISSILE_TURN_RATE,
@@ -213,14 +213,14 @@ mod tests {
         let jink = |t: f32| {
             // Straight at first, then a hard turn away just before the hit.
             let start = Vec3::new(0.0, 1.0, -70.0);
-            if t < 0.45 {
+            if t < 0.6 {
                 (
-                    start + Vec3::new(0.0, 0.0, -60.0) * t,
-                    Vec3::new(0.0, 0.0, -60.0),
+                    start + Vec3::new(0.0, 0.0, -40.0) * t,
+                    Vec3::new(0.0, 0.0, -40.0),
                 )
             } else {
-                let side = Vec3::new(100.0, 0.0, 0.0);
-                (start + Vec3::new(0.0, 0.0, -27.0) + side * (t - 0.45), side)
+                let side = Vec3::new(66.0, 0.0, 0.0);
+                (start + Vec3::new(0.0, 0.0, -24.0) + side * (t - 0.6), side)
             }
         };
         let miss = closest(jink, MISSILE_TURN_RATE * MISSILE_BOOST_DODGE);

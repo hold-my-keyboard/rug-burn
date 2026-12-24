@@ -53,7 +53,7 @@ const DRIVER: Role = Role {
     shell: Shell::Nightshift,
     primary: PrimaryWeapon::NailGatling,
     circle: 11.0,
-    speed: 62.0,
+    speed: 37.0,
     drift: 0.0,
     slip: 0.0,
     play: |_, _| {},
@@ -67,7 +67,7 @@ const PARKED: Role = Role {
 
 const BOOSTING: Role = Role {
     shell: Shell::Brickhouse,
-    speed: 80.0,
+    speed: 48.0,
     circle: 13.0,
     play: |car, t| {
         car.state.load = 1.0;
@@ -139,7 +139,7 @@ pub const ACTS: &[Act] = {
             G::Hardwood,
             &Role {
                 shell: Shell::Dustmite,
-                speed: 105.0,
+                speed: 62.0,
                 circle: 13.0,
                 play: |car, t| {
                     car.state.load = 0.8;
@@ -157,7 +157,7 @@ pub const ACTS: &[Act] = {
             G::Hardwood,
             &Role {
                 shell: Shell::Longhaul,
-                speed: 22.0,
+                speed: 13.0,
                 slip: 0.35,
                 play: |car, t| car.state.load = if t < 80 { 1.0 } else { 0.1 },
                 ..DRIVER
@@ -204,7 +204,7 @@ pub const ACTS: &[Act] = {
             G::Hardwood,
             &Role {
                 shell: Shell::BigGulch,
-                speed: 30.0,
+                speed: 18.0,
                 play: |car, _| car.health.current = car.health.max * 0.08,
                 ..DRIVER
             },
@@ -214,7 +214,7 @@ pub const ACTS: &[Act] = {
             G::Hardwood,
             &Role {
                 shell: Shell::Zipline,
-                speed: 45.0,
+                speed: 27.0,
                 play: |car, _| car.status.burning = 1.0,
                 ..DRIVER
             },
@@ -233,7 +233,7 @@ pub const ACTS: &[Act] = {
             G::Hardwood,
             &Role {
                 shell: Shell::Forkful,
-                speed: 20.0,
+                speed: 12.0,
                 play: |car, t| {
                     car.status.shielded = (LOOP - t) as f32 / 60.0;
                     car.status.overcharge = 1.0;
@@ -258,7 +258,7 @@ pub const ACTS: &[Act] = {
             G::Hardwood,
             &Role {
                 shell: Shell::Skiff,
-                speed: 40.0,
+                speed: 24.0,
                 ..DRIVER
             },
         ),
@@ -267,7 +267,7 @@ pub const ACTS: &[Act] = {
             G::Soda,
             &Role {
                 shell: Shell::Ridgeback,
-                speed: 65.0,
+                speed: 38.0,
                 slip: 0.3,
                 ..DRIVER
             },
@@ -277,7 +277,7 @@ pub const ACTS: &[Act] = {
             G::Hardwood,
             &Role {
                 shell: Shell::BigGulch,
-                speed: 55.0,
+                speed: 33.0,
                 play: |car, _| car.status.popped = 0b0101,
                 ..DRIVER
             },
@@ -290,7 +290,7 @@ pub const ACTS: &[Act] = {
             &Role {
                 shell: Shell::Bulwark,
                 primary: PrimaryWeapon::Mortar,
-                speed: 40.0,
+                speed: 24.0,
                 slip: 0.5,
                 play: |car, _| car.state.load = 0.9,
                 ..DRIVER

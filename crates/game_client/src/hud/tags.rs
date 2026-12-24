@@ -7,7 +7,6 @@ use super::stage::Canvas;
 use super::weapons::LEAN;
 use crate::camera::Aim;
 use crate::ui::color::*;
-use avian3d::prelude::*;
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use core_sim::layers::sight_filter;
@@ -43,7 +42,7 @@ pub struct Sighting {
 pub fn draw(
     mut canvas: Canvas,
     mut sightings: Local<HashMap<SlotId, Sighting>>,
-    space: SpatialQuery,
+    space: Space,
     eye: Res<Eye>,
     aim: Res<Aim>,
     roster: Res<Roster>,
@@ -74,8 +73,10 @@ pub fn draw(
         let Some(at) = eye.visible(roof, 0.0) else {
             continue;
         };
-        let looked_at = aim.target == Some(vehicle.slot)
-            || (at.distance(eye.center()) < NEAR_CROSSHAIR * scale && distance < RIVAL_RANGE);
+        // Under the crosshair, or beside it and in the sights of the gun.
+        let aimed_at = [aim.target, aim.held].contains(&Some(vehicle.slot));
+        let looked_at = aimed_at
+            || (at.distance(eye.sight()) < NEAR_CROSSHAIR * scale && distance < RIVAL_RANGE);
         if friend || looked_at {
             sighting.wait -= dt;
             if sighting.wait <= 0.0 {
@@ -87,7 +88,7 @@ pub fn draw(
                 sighting.left = LINGER;
             }
         }
-        if sighting.left <= 0.0 || (minimal && !friend && aim.target != Some(vehicle.slot)) {
+        if sighting.left <= 0.0 || (minimal && !friend && !aimed_at) {
             continue;
         }
         tags.push(Tag {
@@ -195,7 +196,7 @@ impl Tag<'_> {
 }
 
 /// Nothing solid between the camera and the car.
-fn sees(space: &SpatialQuery, from: Vec3, to: Vec3) -> bool {
+fn sees(space: &Space, from: Vec3, to: Vec3) -> bool {
     let along = to - from;
     let Ok(direction) = Dir3::new(along) else {
         return true;

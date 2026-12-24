@@ -57,8 +57,8 @@ pub(super) fn build(
             |ev: On<ValueChange<bool>>, mut prefs: ResMut<ControlPrefs>| prefs.invert_y = ev.value,
         ));
         rows.spawn(switch(
-            "Aim help",
-            "On a gamepad the aim slows down a little over a target.",
+            "Gamepad aim help",
+            "With the stick the view slows down a little over a target.",
             prefs.aim_assist,
             |ev: On<ValueChange<bool>>, mut prefs: ResMut<ControlPrefs>| {
                 prefs.aim_assist = ev.value;

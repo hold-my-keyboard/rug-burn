@@ -12,9 +12,11 @@ use sound_gen::dsp::{clamp01, inverse_lerp, lerp, smoothstep};
 use sound_gen::live::TextureId;
 
 /// Speed at which the wind becomes audible and at which it roars, units/s.
-const WIND: (f32, f32) = (45.0, 150.0);
+const WIND: (f32, f32) = (27.0, 90.0);
 /// Contact strengths from which a car scrapes along something and at which it is as loud as it gets.
-const GRIND: (f32, f32) = (60.0, 2500.0);
+const GRIND: (f32, f32) = (35.0, 1400.0);
+/// Speed at which a scraping body, a plough and an air cushion are as loud as they get.
+const FAST: f32 = 36.0;
 /// Seconds in which the grinding fades after the last contact. A car that bounces along a skirting
 /// board scrapes on instead of starting anew at every touch.
 const GRIND_FADES: f32 = 0.22;
@@ -109,7 +111,7 @@ pub fn conditions(
                 (0.0, 8.0 * left),
             );
         }
-        let on_floor = clamp01(speed / 60.0) * f32::from(u8::from(car.state.grounded > 0));
+        let on_floor = clamp01(speed / FAST) * f32::from(u8::from(car.state.grounded > 0));
         if car.loadout.secondary == SecondaryWeapon::RamPlow && item.active > 0.0 {
             let controls = how(on_floor.sqrt(), lerp(0.8, 1.2, on_floor));
             add(CarSound::Plow, TextureId::PlowScrape, controls, (5.0, 4.0));
@@ -119,7 +121,7 @@ pub fn conditions(
             add(CarSound::Tyres, TextureId::AirCushion, controls, (0.0, 0.0));
         }
         if let Some(rub) = grinding.get(&car.vehicle.slot) {
-            let pace = clamp01(speed / 60.0);
+            let pace = clamp01(speed / FAST);
             if pace > 0.05 {
                 let id = if plastic(car.vehicle.shell) {
                     TextureId::PlasticScrape

@@ -17,6 +17,9 @@ const CROWD: usize = 900;
 /// Free height a spot needs, and the highest level cars get to.
 const HEADROOM: f32 = 5.6;
 const HIGHEST: f32 = 125.0;
+/// Nobody falls straight down: speed over the ground, units/s. Without it cars balance on the collar of a
+/// post, where none would ever come to rest.
+const FALLING: f32 = 5.0;
 /// Ticks to come to rest, and for each attempt to drive away.
 const SETTLE: u32 = 80;
 const ATTEMPT: u32 = 120;
@@ -24,7 +27,7 @@ const ATTEMPT: u32 = 120;
 const AWAY: f32 = 8.0;
 /// Share of spots that may be bad: a car wedged against a table leg the first time. The goal is 0.004;
 /// what is above it is a known fault, see TODO.md. This number may only go down.
-const TOLERATED: f32 = 0.0095;
+const TOLERATED: f32 = 0.005;
 
 /// Spots on every level that a car on the road map can see.
 fn spots(level: &Level, world: &StaticWorld) -> Vec<Vec3> {
@@ -72,18 +75,20 @@ struct Trial {
 fn drop_all(spots: &[Vec3], shell: Shell) -> Vec<String> {
     let name = shell.spec().name;
     let mut crowd = Crowd::new();
-    let mut waiting: Vec<(usize, Vec3)> = spots.iter().copied().enumerate().collect();
+    let mut waiting = spots.to_vec();
     let mut trials: Vec<Trial> = Vec::new();
     let mut bad = Vec::new();
     while !waiting.is_empty() || !trials.is_empty() {
         while trials.len() < CROWD
-            && let Some((i, spot)) = waiting.pop()
+            && let Some(spot) = waiting.pop()
         {
-            // Headings all around, never the same for neighbours.
-            let yaw = i as f32 * 2.399;
+            // Headings all around, never the same for neighbours, and the same again when something changes
+            // elsewhere in the room.
+            let cell = (spot / GRID).round();
+            let yaw = (cell.x * 7.0 + cell.z * 13.0 + cell.y * 29.0) * 2.399;
             let ahead = Vec3::new(yaw.sin(), 0.0, yaw.cos());
             trials.push(Trial {
-                id: crowd.spawn(shell, spot + Vec3::Y * 0.8, ahead, 0.0),
+                id: crowd.spawn(shell, spot + Vec3::Y * 0.8, ahead, FALLING),
                 spot,
                 rest: None,
                 ticks: 0,

@@ -200,11 +200,13 @@ pub struct Slide {
     pub angle: f32,
     pub wobble: f32,
     pub speed: f32,
+    /// How fast it comes round, rad/s.
+    pub turn: f32,
     /// Degrees left 0.8 s after letting go of everything.
     pub after: f32,
 }
 
-/// Handbrake into a turn at 70 % of the top speed, then full throttle with the stick in the turn.
+/// The tight turn: full stick, handbrake and gas from 70 % of the top speed.
 pub fn drift(builds: &[Loadout]) -> Vec<Slide> {
     let mut app = arena();
     let cars = line_up(&mut app, builds, 0.0);
@@ -222,30 +224,24 @@ pub fn drift(builds: &[Loadout]) -> Vec<Slide> {
         set(&mut app, *id, |i| {
             i.steer = 1.0;
             i.handbrake = true;
-            i.throttle = 0.6;
-        });
-    }
-    run(&mut app, 0.35);
-    for id in &cars {
-        set(&mut app, *id, |i| {
-            i.handbrake = false;
             i.throttle = 1.0;
-            i.steer = 0.8;
         });
     }
-    run(&mut app, 0.8);
+    run(&mut app, 0.7);
     let mut out = vec![Slide::default(); cars.len()];
     let mut seen = vec![Vec::new(); cars.len()];
     for _ in 0..72 {
         app.update();
         for (n, id) in cars.iter().enumerate() {
             let now = pose(&app, *id);
+            out[n].turn += now.spin.y.abs() / 72.0;
             seen[n].push(now.state.drift.abs().to_degrees());
             out[n].speed += now.planar_speed() / 72.0;
         }
     }
     for id in &cars {
         set(&mut app, *id, |i| {
+            i.handbrake = false;
             i.throttle = 0.0;
             i.steer = 0.0;
         });
@@ -369,7 +365,7 @@ pub fn ramp(builds: &[Loadout]) -> Vec<Ramp> {
     }
     let mut before = vec![0.0f32; cars.len()];
     let mut out = vec![Ramp::default(); cars.len()];
-    for _ in 0..840 {
+    for _ in 0..1400 {
         for (n, id) in cars.iter().enumerate() {
             let now = pose(&app, *id);
             let top = stats(&app, *id).top_speed;

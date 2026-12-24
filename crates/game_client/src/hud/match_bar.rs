@@ -14,8 +14,9 @@ use core_sim::prelude::*;
 const HURRY: f32 = 30.0;
 /// Middle of the row below the top edge.
 const ROW: f32 = 18.0;
-/// The wrong-way sign hangs this far below the bar, clear of both lines of the announcer.
-const SIGN: f32 = 290.0;
+/// The wrong-way sign hangs this far below the bar, clear of both lines of the announcer and of the
+/// crosshair.
+const SIGN: f32 = 245.0;
 const CLOCK: Vec2 = Vec2::new(150.0, 56.0);
 const SIDE_HEIGHT: f32 = 46.0;
 /// The plates at both sides begin here, measured from the middle.

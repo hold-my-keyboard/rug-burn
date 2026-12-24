@@ -14,8 +14,8 @@ mod pads;
 mod rumble;
 
 use crate::camera::Sights;
-use crate::prefs::ControlPrefs;
-use avian3d::prelude::{Position, Rotation};
+use crate::prefs::{ControlPrefs, DrivePrefs};
+use avian3d::prelude::{LinearVelocity, Position, Rotation};
 use bevy::input::InputSystems;
 use bevy::prelude::*;
 use core_sim::prelude::*;
@@ -112,23 +112,37 @@ fn pedals(
     input
 }
 
+type Driven<'a> = (
+    Entity,
+    &'a Vehicle,
+    &'a Position,
+    &'a Rotation,
+    &'a LinearVelocity,
+    &'a mut DriveInput,
+);
+
+/// The help along the tracks, and the car it belongs to.
+#[derive(Default)]
+struct Helped {
+    car: Option<Entity>,
+    lanes: LaneHelp,
+}
+
 /// Writes the player's wishes into the car every tick.
 fn drive(
     controls: Query<&ActionState<Action>, With<Controls>>,
     grip: Res<Grip>,
-    prefs: Res<ControlPrefs>,
-    state: Res<MatchState>,
+    (prefs, help): (Res<ControlPrefs>, Res<DrivePrefs>),
+    (state, arena): (Res<MatchState>, Res<ArenaInfo>),
     sights: Sights,
-    mut vehicles: Query<
-        (Entity, &Vehicle, &Position, &Rotation, &mut DriveInput),
-        With<LocalVehicle>,
-    >,
+    mut vehicles: Query<Driven, With<LocalVehicle>>,
     piloted: Query<&Combatant, With<bot_ai::Autopilot>>,
+    mut helped: Local<Helped>,
 ) {
     let Ok(actions) = controls.single() else {
         return;
     };
-    for (entity, vehicle, position, rotation, mut input) in &mut vehicles {
+    for (entity, vehicle, position, rotation, velocity, mut input) in &mut vehicles {
         if piloted.iter().any(|c| c.slot == vehicle.slot) {
             continue;
         }
@@ -139,6 +153,25 @@ fn drive(
         } else {
             DriveInput::default()
         };
+        if !driving || helped.car != Some(entity) {
+            *helped = Helped {
+                car: Some(entity),
+                ..default()
+            };
+        }
+        if driving {
+            // Whoever pulls the handbrake or drives sideways has plans of their own.
+            let free = next.handbrake || next.strafe != 0.0;
+            let going = Going {
+                at: position.0,
+                forward: rotation.0 * Vec3::NEG_Z,
+                velocity: velocity.0,
+            };
+            let strength = if free { 0.0 } else { help.lane_help };
+            next.steer = helped
+                .lanes
+                .steer(&arena.lanes, &going, next.steer, strength, TICK);
+        }
         match sights.gun_direction(entity, vehicle.shell, position.0, rotation.0) {
             Some(direction) => next.look_along(direction),
             None => (next.aim_yaw, next.aim_pitch) = (input.aim_yaw, input.aim_pitch),

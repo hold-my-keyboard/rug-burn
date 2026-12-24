@@ -10,7 +10,6 @@ pub use avoid::{Feelers, Obstacle};
 use crate::field::{Car, Field};
 use crate::roads::Mobility;
 use crate::skill::SkillProfile;
-use avian3d::prelude::*;
 use bevy::prelude::*;
 use core_sim::prelude::*;
 use core_sim::vehicle::Handling;
@@ -110,7 +109,7 @@ impl Pilot {
         obstacles: &[Obstacle],
         skill: &SkillProfile,
         field: &Field,
-        space: &SpatialQuery,
+        space: &Space,
         input: &mut DriveInput,
     ) {
         input.throttle = 0.0;
@@ -204,14 +203,14 @@ impl Pilot {
         skill: &SkillProfile,
     ) -> bool {
         let up = Handling::of(mobility.class).hop;
-        if up <= 0.0 || motion.hop > 0.0 || motion.speed < 20.0 || skill.hazard_sense < 0.5 {
+        if up <= 0.0 || motion.hop > 0.0 || motion.speed < 12.0 || skill.hazard_sense < 0.5 {
             return false;
         }
         let flat = me.velocity.with_y(0.0);
         let speed = flat.length().max(1.0);
         let course = flat / speed;
         // Seconds and distance in the air.
-        let flight = 2.0 * up / GRAVITY;
+        let flight = 2.0 * up / mobility.fall();
         let leap = speed * flight;
         obstacles.iter().any(|obstacle| {
             let offset = (obstacle.position - me.position).with_y(0.0);

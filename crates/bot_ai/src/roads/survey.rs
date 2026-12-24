@@ -15,7 +15,7 @@ const SAMPLES: [f32; 3] = [0.25, 0.5, 0.75];
 pub fn survey(
     arena: Res<ArenaInfo>,
     mut map: ResMut<RoadMap>,
-    space: SpatialQuery,
+    space: Space,
     surfaces: Query<&GroundSurface>,
 ) {
     if arena.is_changed() {

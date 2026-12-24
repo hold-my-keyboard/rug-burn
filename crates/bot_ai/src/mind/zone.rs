@@ -14,8 +14,8 @@ use core_sim::prelude::*;
 const RING: f32 = 0.45;
 const OUTER_RING: f32 = 0.6;
 /// The turning circle counts at this speed, and nobody goes round faster than the second one.
-const RING_SPEED: f32 = 8.0;
-const RING_LIMIT: f32 = 26.0;
+const RING_SPEED: f32 = 5.0;
+const RING_LIMIT: f32 = 17.0;
 
 /// How far from the middle of a zone a car goes round.
 fn ring(zone_radius: f32, mobility: &Mobility) -> f32 {
@@ -60,11 +60,11 @@ impl Brain {
             return self.travel(me, motion, zone.position, 0.0, boost, world, skill);
         }
         let radius = ring(zone.radius, &mobility);
-        let pace = (mobility.bend_speed(radius) * 0.8).clamp(9.0, RING_LIMIT) * skill.pace;
+        let pace = (mobility.bend_speed(radius) * 0.8).clamp(6.0, RING_LIMIT) * skill.pace;
         let edge = away - zone.radius * 0.75;
         if edge > 0.0 || !level {
             let boost = BoostWish::Handy;
-            let mut wish = self.travel(me, motion, zone.position, 20.0, boost, world, skill);
+            let mut wish = self.travel(me, motion, zone.position, 13.0, boost, world, skill);
             if level {
                 // Slow enough to stay in once there.
                 let brakes = mobility.usable_braking();

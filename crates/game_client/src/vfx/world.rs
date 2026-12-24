@@ -9,7 +9,7 @@ use core_sim::prelude::*;
 use render_rt::prelude::*;
 
 /// Contact impulse of a hit that makes a spectacular shower of sparks.
-const HARD_RAM: f32 = 6000.0;
+const HARD_RAM: f32 = 3400.0;
 /// Most seconds a sparkle lives.
 const SPARKLE_LIFE: f32 = 0.4;
 
@@ -134,7 +134,7 @@ pub fn crushed(fx: &mut Fx, point: Vec3) {
 
 /// Tyres thump down. `speed` is the downward speed.
 pub fn landed(fx: &mut Fx, point: Vec3, speed: f32) {
-    let power = ((speed - 8.0) / 40.0).clamp(0.0, 1.3);
+    let power = ((speed - 6.0) / 28.0).clamp(0.0, 1.3);
     if power <= 0.0 {
         return;
     }

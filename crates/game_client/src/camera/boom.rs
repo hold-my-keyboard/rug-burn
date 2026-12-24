@@ -43,11 +43,12 @@ const FEELERS: [(f32, f32, f32); 5] = [
     (-0.20, 0.0, 0.70),
     (0.42, 0.0, 0.35),
     (-0.42, 0.0, 0.35),
-    (0.0, 0.22, 0.45),
+    (0.0, 0.16, 0.45),
 ];
 /// How much lower the arm lies to get out from under something, radians; the first one that helps is
-/// taken. The view keeps its direction, so the car only moves up in the picture a little.
-const DUCKS: [f32; 3] = [0.05, 0.10, 0.16];
+/// taken, and the last one lays it flat. The view keeps its direction, so the car only moves up in
+/// the picture.
+const DUCKS: [f32; 4] = [0.08, 0.16, 0.25, 0.34];
 /// It ducks when it has less than this share of its length, and when that wins so many units.
 const LONG_ENOUGH: f32 = 0.9;
 const WORTH_DUCKING: f32 = 1.5;
@@ -78,7 +79,7 @@ impl Sight {
 /// The world as the camera sees it.
 #[derive(Clone, Copy)]
 pub struct Surroundings<'a, 'w, 's> {
-    pub space: &'a SpatialQuery<'w, 's>,
+    pub space: &'a Space<'w, 's>,
 }
 
 impl Surroundings<'_, '_, '_> {
@@ -423,7 +424,7 @@ pub(super) mod tests {
 
     fn arm(app: &mut App, pivot: Vec3, back: Vec3, frames: usize) -> (f32, Vec3) {
         app.world_mut()
-            .run_system_once(move |space: SpatialQuery| {
+            .run_system_once(move |space: Space| {
                 let world = Surroundings { space: &space };
                 let mut boom = Boom::default();
                 let points = [pivot];
@@ -457,7 +458,7 @@ pub(super) mod tests {
     #[test]
     fn the_arm_ducks_under_a_strap_overhead() {
         let floor = (Vec3::new(0.0, -5.0, 0.0), Vec3::new(400.0, 10.0, 400.0));
-        let back = Vec3::new(0.0, 0.085, 1.0).normalize();
+        let back = Vec3::new(0.0, 0.25, 1.0).normalize();
         // The strap of a slipper, and a shelf without an end.
         let strap = (Vec3::new(0.0, 8.0, 0.0), Vec3::new(30.0, 8.0, 14.0));
         let shelf = (Vec3::new(0.0, 14.0, 0.0), Vec3::new(200.0, 20.0, 200.0));
@@ -465,7 +466,7 @@ pub(super) mod tests {
             let mut app = world(&[floor, above]);
             let pivot = app
                 .world_mut()
-                .run_system_once(|space: SpatialQuery| {
+                .run_system_once(|space: Space| {
                     let world = Surroundings { space: &space };
                     world.clear_pivot(Vec3::Y * 1.5, Vec3::Y * 5.0)
                 })
@@ -486,7 +487,7 @@ pub(super) mod tests {
     fn pivot_from(middle: f32, boxes: &[(Vec3, Vec3)]) -> f32 {
         let mut app = world(boxes);
         app.world_mut()
-            .run_system_once(move |space: SpatialQuery| {
+            .run_system_once(move |space: Space| {
                 let world = Surroundings { space: &space };
                 world.clear_pivot(Vec3::Y * middle, Vec3::Y * 6.0).y
             })

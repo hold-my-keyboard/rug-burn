@@ -7,7 +7,9 @@
 pub mod arena;
 pub mod brand;
 pub mod combat;
+pub mod feel;
 pub mod fx;
+pub mod lanes;
 pub mod layers;
 pub mod loadout;
 pub mod modes;
@@ -16,6 +18,7 @@ pub mod pickups;
 pub mod rng;
 pub mod schedule;
 pub mod shells;
+pub mod space;
 pub mod stats;
 pub mod surface;
 pub mod units;
@@ -31,7 +34,9 @@ pub mod prelude {
         DamageSource, DealDamage, GroundPatch, Health, PartId, Parts, PrimarySpec, PrimaryState,
         Projectile, ProjectileKind, SecondarySpec, SecondaryState, Sentry, Status,
     };
+    pub use crate::feel::Feel;
     pub use crate::fx::{Announcement, FxCue, HitMaterial, ToolAct};
+    pub use crate::lanes::{Going, Lane, LaneHelp};
     pub use crate::loadout::{
         Drivetrain, Loadout, PaintJob, PowerCore, PrimaryWeapon, SecondaryWeapon,
     };
@@ -45,6 +50,7 @@ pub mod prelude {
     pub use crate::rng::SimRng;
     pub use crate::schedule::{SimActive, SimPostSet, SimRole, SimSet, is_authority, sim_active};
     pub use crate::shells::{DriveKind, Shell, ShellSpec, VehicleClass};
+    pub use crate::space::Space;
     pub use crate::stats::VehicleStats;
     pub use crate::surface::GroundSurface;
     pub use crate::units::*;
@@ -70,6 +76,7 @@ impl Plugin for CoreSimPlugin {
             .init_resource::<rng::SimRng>()
             .add_plugins((
                 schedule::plugin,
+                feel::plugin,
                 vehicle::plugin,
                 combat::plugin,
                 pickups::plugin,

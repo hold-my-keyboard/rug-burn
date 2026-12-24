@@ -15,9 +15,11 @@ use crate::fx::{FxCue, ToolAct};
 use crate::layers::Layer;
 use crate::schedule::SimRole;
 use crate::shells::Shell;
+use crate::space::Space;
 use crate::stats::VehicleStats;
 use crate::units::{GRAVITY, TICK};
 use avian3d::prelude::*;
+use bevy::ecs::entity::EntityHashMap;
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -48,6 +50,24 @@ pub struct Tool {
     pub pressed: bool,
 }
 
+/// How a car hangs on somebody's tool.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hold {
+    Fork,
+    Line,
+}
+
+/// The cars that somebody holds in this tick, found anew before the cars drive. Their tyres have little
+/// to say, and nothing presses them to the ground.
+#[derive(Resource, Default)]
+pub struct Held(EntityHashMap<Hold>);
+
+impl Held {
+    pub fn of(&self, car: Entity) -> Option<Hold> {
+        self.0.get(&car).copied()
+    }
+}
+
 /// The heaviest thing a loader can lift or drag to itself, as a share of its own weight.
 const LIFTS: f32 = 0.95;
 
@@ -67,14 +87,14 @@ const SCOOP_REST: f32 = 0.35;
 const CARRY_CAR: f32 = 2.6;
 /// How hard the cargo is held in place: 1/s, and the most it is pulled, units/s².
 const HOLD: f32 = 16.0;
-const HOLD_PULL: f32 = 800.0;
+const HOLD_PULL: f32 = 640.0;
 /// Cargo this far off its place has slipped off: on the server, and on a client, where other people's
 /// cars are drawn where they were a moment ago.
 const SLIPPED: [f32; 2] = [5.0, 20.0];
 /// Share of the cargo's weight and pull that the loader feels.
 const BURDEN: f32 = 0.6;
 /// Throwing: speed of something weightless, angle above the fork, rest, and what it costs a car.
-const THROW: f32 = 74.0;
+const THROW: f32 = 68.0;
 const THROW_ANGLE: f32 = 0.46;
 const THROW_REST: f32 = 0.6;
 const THROW_DAMAGE: f32 = 6.0;
@@ -85,11 +105,11 @@ const REACH: f32 = 62.0;
 const SIGHT: f32 = 75.0;
 const CLAW: f32 = 0.9;
 /// The line shortens by this much per second, down to this length.
-const REEL: f32 = 46.0;
+const REEL: f32 = 32.0;
 const SHORT: f32 = 4.0;
 /// How hard it pulls, units/s² of the loader, and the closing speed it aims for at most.
-const PULL: f32 = 420.0;
-const PULL_SPEED: f32 = 78.0;
+const PULL: f32 = 270.0;
+const PULL_SPEED: f32 = 52.0;
 /// Seconds until the claw lets go of a car and of anything else, and until it can be shot again.
 const CLAW_CAR: f32 = 2.4;
 const CLAW_REST_OF_IT: f32 = 5.0;
@@ -98,7 +118,7 @@ const CLAW_MISS: f32 = 0.45;
 /// Close to where the claw bit into the furniture it lets go with a jump that carries the loader this
 /// far above that point, and this fast towards it.
 const VAULT: f32 = 3.5;
-const VAULT_SPEED: f32 = 17.0;
+const VAULT_SPEED: f32 = 13.0;
 const VAULT_DISTANCE: f32 = 6.5;
 /// On the way up it is kept this far in front of the wall, or it would end up below the shelf.
 const WALL_GAP: f32 = 5.2;
@@ -194,10 +214,6 @@ struct Hands<'a> {
 }
 
 impl Hands<'_> {
-    fn speed_at(&self, point: Vec3) -> Vec3 {
-        self.velocity + self.spin.cross(point - self.middle)
-    }
-
     /// Holds the cargo on the tines. Returns how far it is off its place.
     fn carry(&self, cargo: &Grabbed, shape: &Collider, lift: f32, tugs: &mut Vec<Tug>) -> f32 {
         let upright = matches!(cargo.cargo, Cargo::Car(_));
@@ -210,13 +226,18 @@ impl Hands<'_> {
         );
         let place = self.at + self.turn * seat;
         let off = place - cargo.at;
-        let wish = self.speed_at(place) + (off * HOLD).clamp_length_max(60.0);
+        // The nodding of the loader is left out: the cargo would answer it, and both would shake.
+        let up = self.turn * Vec3::Y;
+        let turning = up * self.spin.dot(up);
+        let wish = self.velocity
+            + turning.cross(place - self.middle)
+            + (off * HOLD).clamp_length_max(60.0);
         let change = (wish - cargo.velocity).clamp_length_max(HOLD_PULL * TICK);
         let impulse = (change + Vec3::Y * GRAVITY * TICK) * cargo.mass;
         let twist = self.turn * rest * cargo.turn.inverse();
         let twist = if twist.w < 0.0 { -twist } else { twist };
         tugs.push(Tug {
-            spin: Some(self.spin + twist.to_scaled_axis() * 10.0),
+            spin: Some(turning + twist.to_scaled_axis() * 10.0),
             ..Tug::on(cargo.entity, impulse)
         });
         // The weight sits over the front axle, where it cannot tip the loader over.
@@ -295,7 +316,7 @@ impl Hands<'_> {
 pub fn work_tools(
     mut commands: Commands,
     role: Res<SimRole>,
-    space: SpatialQuery,
+    space: Space,
     crash_boxes: Query<&ColliderOf>,
     simulated: Query<(), With<Simulated>>,
     mut bodies: ParamSet<(
@@ -308,9 +329,11 @@ pub fn work_tools(
     mut flung: Query<&mut Flung>,
     mut damage: MessageWriter<DealDamage>,
     mut fx: MessageWriter<FxCue>,
+    mut on_hold: ResMut<Held>,
     mut tugs: Local<Vec<Tug>>,
 ) {
     let authority = *role == SimRole::Authority;
+    on_hold.0.clear();
     let (mut loaders, things) = bodies.p0();
     for ((entity, vehicle, stats, input), status, at, turn, velocity, spin, mut state) in
         &mut loaders
@@ -576,6 +599,11 @@ pub fn work_tools(
         }
         state.carrying = tool.cargo != Cargo::Nothing;
         state.tool = tool;
+        if let (Cargo::Car(_), Some(car)) = (tool.cargo, &held) {
+            on_hold
+                .0
+                .insert(car.entity, if fork { Hold::Fork } else { Hold::Line });
+        }
     }
 
     let mut forces = bodies.p1();

@@ -23,6 +23,10 @@ const DETAIL: f32 = 30.0;
 const DETAIL_BELOW: f32 = 24.0;
 /// The line about the player's own wreck, below the crosshair.
 const CONFIRM_TIME: f32 = 1.7;
+/// Where it says so, below the middle of the screen: between the crosshair and the car.
+const CONFIRM: f32 = -50.0;
+/// The numbers before the start and the GO! stand above the crosshair, clear of the cars ahead.
+const START: f32 = -330.0;
 
 #[derive(Clone, Debug, PartialEq)]
 struct Shout {
@@ -328,7 +332,7 @@ pub fn draw(
         let number = state.clock.ceil();
         let age = number - state.clock;
         let mut middle = canvas.hung(Anchor::Center);
-        let mut pen = middle.at(Vec2::new(0.0, -176.0));
+        let mut pen = middle.at(Vec2::new(0.0, START));
         let paint = Paint::sticker(YELLOW, 12.0).to(ORANGE);
         let mut pen = pen.faded((1.0 - age) * 5.0);
         let text = format!("{number:.0}");
@@ -344,7 +348,7 @@ pub fn draw(
     if announcer.go > 0.0 {
         let age = GO_TIME - announcer.go;
         let mut middle = canvas.hung(Anchor::Center);
-        let mut pen = middle.at(Vec2::new(0.0, -176.0));
+        let mut pen = middle.at(Vec2::new(0.0, START));
         let mut pen = pen.faded(announcer.go * 4.0);
         let paint = Paint::sticker(MINT, 12.0);
         let size = punch(age) + age * 0.25;
@@ -388,7 +392,7 @@ pub fn draw(
     }
     if let Some(confirm) = &announcer.confirm {
         let mut middle = canvas.hung(Anchor::Center);
-        let mut spot = middle.at(Vec2::new(0.0, 124.0));
+        let mut spot = middle.at(Vec2::new(0.0, CONFIRM));
         let mut faded = spot.faded((CONFIRM_TIME - confirm.age) * 5.0);
         let mut pen = faded.sized(punch(confirm.age));
         let size = 32.0;

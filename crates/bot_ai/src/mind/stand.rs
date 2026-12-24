@@ -14,7 +14,7 @@ use core_sim::prelude::*;
 const SCOOT: f32 = 4.0;
 /// Length of such a move, and the longest time it may take.
 const SHIFT: f32 = 22.0;
-const SHIFT_SECONDS: f32 = 3.0;
+const SHIFT_SECONDS: f32 = 3.5;
 /// Farther away than this share of the best distance, a tank comes closer with every move.
 const CLOSER: f32 = 0.6;
 
@@ -34,9 +34,9 @@ impl Brain {
         let toward = offset.with_y(0.0).normalize_or(me.forward());
         self.heading_for = None;
         let behind = me.position - toward * 18.0;
-        if distance < 26.0 && foe.speed() > 15.0 && open_way(world.space, me.position, behind) {
+        if distance < 26.0 && foe.speed() > 9.0 && open_way(world.space, me.position, behind) {
             // Somebody circles inside the turret's reach: back off to keep them in front.
-            let mut wish = Wish::go(behind, 30.0);
+            let mut wish = Wish::go(behind, 20.0);
             wish.reverse = true;
             return wish;
         }

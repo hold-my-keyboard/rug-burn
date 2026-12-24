@@ -3,6 +3,7 @@
 //! The arena crate fills in [`ArenaInfo`] and spawns the colliders and volumes; the systems that act
 //! on volumes live here because client prediction needs them too.
 
+use crate::lanes::Lane;
 use crate::nav::NavGraph;
 use crate::pickups::{Pickup, PickupKind};
 use crate::schedule::SimSet;
@@ -24,6 +25,8 @@ pub struct ArenaInfo {
     pub zones: Vec<ZoneSpot>,
     /// Race gates in driving order. The first one is the start and finish line.
     pub checkpoints: Vec<Checkpoint>,
+    /// The middle of every track, ramp and bridge, for whoever wants to stay on it.
+    pub lanes: Vec<Lane>,
     pub nav: NavGraph,
 }
 
@@ -185,7 +188,7 @@ fn act_on_vehicles(
                     let direction = rotation * Vec3::NEG_Z;
                     let missing = speed - forces.linear_velocity().dot(direction);
                     if missing > 0.0 {
-                        forces.apply_force(direction * missing * mass * 14.0);
+                        forces.apply_force(direction * missing * mass * 9.0);
                     }
                 }
                 VolumeEffect::Drag { amount } => {

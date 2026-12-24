@@ -4,13 +4,15 @@
 use super::eye::{Eye, compass};
 use super::ink::{Align, Face, Icon, Paint};
 use super::roster::Roster;
-use super::stage::{Anchor, Canvas};
+use super::stage::Canvas;
 use crate::ui::color::*;
 use bevy::prelude::*;
 use core_sim::prelude::*;
 
-/// The arrows sit on a circle of this size around the middle of the picture.
-const RADIUS: f32 = 232.0;
+/// The arrows sit on a circle of this size around the crosshair, below the clock.
+const RADIUS: f32 = 215.0;
+/// How far below the crosshair the words stand, over the roof of the own car.
+const WORDS: f32 = 178.0;
 /// Seconds the warning of a new lock stays.
 const WARNING: f32 = 1.4;
 
@@ -71,7 +73,7 @@ pub fn draw(
             );
         }
         let angle = eye.bearing(me, at);
-        let mut pen = canvas.spot(eye.center());
+        let mut pen = canvas.spot(eye.sight());
         let paint = Paint::sticker(color, 4.0);
         pen.icon(
             Icon::Missile,
@@ -94,11 +96,10 @@ pub fn draw(
         } else {
             "LOCKED ON"
         };
-        let mut middle = canvas.hung(Anchor::Center);
-        let mut pen = middle.at(Vec2::new(0.0, 178.0));
+        let mut pen = canvas.spot(eye.sight());
         if (now * 5.0).fract() < 0.7 {
-            let paint = Paint::sticker(RED_LIT, 5.0);
-            pen.text(text, Vec2::ZERO, 34.0, Face::Display, Align::Center, paint);
+            let (at, paint) = (Vec2::new(0.0, WORDS), Paint::sticker(RED_LIT, 5.0));
+            pen.text(text, at, 34.0, Face::Display, Align::Center, paint);
         }
     }
 }

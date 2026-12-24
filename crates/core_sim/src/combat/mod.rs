@@ -33,6 +33,7 @@ pub use blast::{Blast, Knock, kick, mark_flung};
 pub use damage::armor_factor;
 pub use effects::{Afflict, Affliction};
 pub use field::{Field, Machine, Strike, Struck};
+pub(crate) use impacts::Approach;
 pub use impacts::{ram_damage, rolls_over};
 pub use parts::{part_at, primary_condition, repair_parts, secondary_works};
 pub use primary::{Pull, muzzle, pull_trigger};
@@ -102,8 +103,12 @@ pub(crate) fn plugin(app: &mut App) {
         )
         .add_systems(
             FixedPostUpdate,
+            // On every computer: what a crash does to a car depends on it.
+            impacts::remember_speeds.before(PhysicsSystems::First),
+        )
+        .add_systems(
+            FixedPostUpdate,
             (
-                impacts::remember_speeds.before(PhysicsSystems::First),
                 rewind::record_trails
                     .before(SimPostSet::Impacts)
                     .after(PhysicsSystems::Last),

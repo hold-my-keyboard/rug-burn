@@ -7,6 +7,7 @@
 //! it is an ordinary ray cast.
 
 use super::Health;
+use crate::space::{Space, cast_ray_at};
 use crate::units::TICK;
 use crate::vehicle::Vehicle;
 use avian3d::prelude::*;
@@ -87,14 +88,14 @@ type Target<'a> = (
 /// Ray casts for weapons that hit at once.
 #[derive(SystemParam)]
 pub struct ShotSpace<'w, 's> {
-    space: SpatialQuery<'w, 's>,
+    space: Space<'w, 's>,
     targets: Query<'w, 's, Target<'static>, With<Vehicle>>,
     delays: Query<'w, 's, &'static ViewDelay>,
 }
 
 impl ShotSpace<'_, '_> {
     /// Plain spatial queries, for everything that needs no rewinding.
-    pub fn space(&self) -> &SpatialQuery<'_, '_> {
+    pub fn space(&self) -> &Space<'_, '_> {
         &self.space
     }
 
@@ -152,9 +153,16 @@ impl ShotSpace<'_, '_> {
                 continue;
             };
             let limit = best.map_or(range, |b| b.distance);
-            let Some((distance, normal)) =
-                collider.cast_ray(then_position, then_rotation, from, *direction, limit, true)
-            else {
+            let hit = cast_ray_at(
+                collider,
+                then_position,
+                then_rotation,
+                from,
+                *direction,
+                limit,
+                true,
+            );
+            let Some((distance, normal)) = hit else {
                 continue;
             };
             let point = from + direction * distance;

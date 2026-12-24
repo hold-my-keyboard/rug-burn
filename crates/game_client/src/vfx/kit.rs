@@ -46,7 +46,7 @@ pub struct Fx<'w, 's> {
     pub flashes: ResMut<'w, Flashes>,
     pub marks: ResMut<'w, Marks>,
     pub dice: ResMut<'w, FxDice>,
-    space: SpatialQuery<'w, 's>,
+    space: Space<'w, 's>,
     grounds: Query<'w, 's, &'static GroundSurface>,
     suns: Query<'w, 's, &'static GlobalTransform, With<DirectionalLight>>,
 }

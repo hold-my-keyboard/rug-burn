@@ -1,6 +1,7 @@
 //! Vehicles as the simulation sees them: one rigid body, a handful of small state components, and
 //! no meshes. What a vehicle looks like lives in the client.
 
+mod absorb;
 mod assist;
 mod car;
 mod controller;
@@ -16,6 +17,8 @@ mod trample;
 mod turret;
 mod tyre;
 
+pub(crate) use absorb::Tripped;
+pub use assist::{pivot_rate, turn_rate};
 pub use handling::{Air, Axle, Drift, Gearbox, Handling};
 pub use hull::{hull_collider, hull_shapes};
 pub use tools::{Cargo, Tool};
@@ -306,6 +309,8 @@ pub(crate) fn plugin(app: &mut App) {
                     .in_set(SimSet::Control),
             ),
         )
+        .add_plugins(absorb::plugin)
+        .init_resource::<tools::Held>()
         .init_resource::<trample::Underfoot>()
         .add_systems(
             FixedPostUpdate,

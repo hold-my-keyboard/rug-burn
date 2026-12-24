@@ -25,13 +25,13 @@ Files: `core_sim/src/modes/`. The code is the truth, this is the map.
 * In a race driving has to pay more than shooting. Weapons and items are locked for the first 8 seconds
   (`MatchState::RACE_TRUCE`, `weapons_locked_for` for the HUD), damage counts half (`MatchConfig::damage_share`, used
   by `combat`), a new car has a shield for 3.5 seconds and one that was put back for 2.
-* Cars come back in a race rolling at 26 units/s with their wheels turning, if the next 25 units of the course are
+* Cars come back in a race rolling at 18 units/s with their wheels turning, if the next 25 units of the course are
   straight and free (`ground::Start`). Otherwise they stand.
 * Who comes to grief on the same leg of a race again gets a longer run-up, and from the third time on continues
   a little beyond where the car had come to, further each time. Without this, bots spent whole races falling off
   the same track.
-* Once the first is home, the others have the time of one good lap to finish, 25 to 80 seconds. If only bots
-  drive, 10.
+* Once the first is home, the others have the time of one good lap to finish, 35 to 110 seconds. If only bots
+  drive, 14.
 * A car is put back when it fell (half a second below the course or the room is enough, it does not have to land),
   when it lies on its side, or after 6 seconds of trying without moving. A car that hangs with half of its wheels in
   the air counts as stuck without anybody pressing a pedal.

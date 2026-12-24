@@ -1,5 +1,6 @@
 //! The camera of this frame, for marks that belong to a place in the world.
 
+use crate::camera::Aim;
 use crate::ui::ViewMetrics;
 use bevy::prelude::*;
 use render_rt::prelude::GameCamera;
@@ -18,6 +19,8 @@ pub struct Eye {
     pub size: Vec2,
     /// Design pixels per radian in the middle of the picture.
     pub focal: f32,
+    /// Where the crosshair is.
+    sight: Vec2,
 }
 
 impl Eye {
@@ -33,6 +36,15 @@ impl Eye {
             right: Vec2::new(-ahead.y, ahead.x),
             size,
             focal: clip_from_view.y_axis.y * size.y / 2.0,
+            sight: size / 2.0,
+        }
+    }
+
+    /// With the crosshair at a place in the picture, given as [`Aim::sight`].
+    fn aiming(self, sight: Vec2) -> Self {
+        Self {
+            sight: self.center() + Vec2::new(sight.x, -sight.y) * self.focal,
+            ..self
         }
     }
 
@@ -51,6 +63,12 @@ impl Eye {
 
     pub fn center(&self) -> Vec2 {
         self.size / 2.0
+    }
+
+    /// Where the crosshair is, in design pixels: above the middle, so that there is room for the
+    /// car and the road below it. The middle while nobody aims.
+    pub fn sight(&self) -> Vec2 {
+        self.sight
     }
 
     /// Where a point of the world is on the screen, in design pixels. `None` behind the camera.
@@ -109,10 +127,16 @@ pub fn compass(degrees: f32) -> Vec2 {
 pub fn open(
     cameras: Query<(&GlobalTransform, &Projection), With<GameCamera>>,
     metrics: Res<ViewMetrics>,
+    aim: Res<Aim>,
     mut eye: ResMut<Eye>,
 ) {
     if let Some((transform, projection)) = cameras.iter().next() {
-        *eye = Eye::new(transform, projection, metrics.size.max(Vec2::ONE));
+        let now = Eye::new(transform, projection, metrics.size.max(Vec2::ONE));
+        *eye = if aim.active {
+            now.aiming(aim.sight)
+        } else {
+            now
+        };
     }
 }
 
@@ -140,6 +164,20 @@ mod tests {
             0.0,
         ));
         assert!((540.0 - off.unwrap().y - eye.focal * 1f32.to_radians()).abs() < 0.1);
+    }
+
+    #[test]
+    fn the_crosshair_is_where_the_aim_line_meets_the_picture() {
+        // The lens looks further down than the driver aims, and a little to the left.
+        let (at, dip) = (Vec3::Y * 10.0, 0.12f32);
+        let lens = Transform::from_translation(at).looking_to(Vec3::new(1.0, -dip, -0.05), Vec3::Y);
+        let aimed = lens.rotation.inverse() * Vec3::X;
+        let sight = aimed.xy() / -aimed.z;
+        let eye = Eye::looking(at, lens.forward().into()).aiming(sight);
+        let there = eye.project(at + Vec3::X * 80.0).unwrap();
+        assert!(there.distance(eye.sight()) < 0.1, "{there}");
+        let off = eye.sight() - eye.center();
+        assert!(off.x > 20.0 && off.y < -100.0, "{off}");
     }
 
     #[test]

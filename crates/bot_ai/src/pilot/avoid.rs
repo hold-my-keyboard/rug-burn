@@ -7,6 +7,7 @@ use crate::roads::Mobility;
 use avian3d::prelude::*;
 use bevy::prelude::*;
 use core_sim::layers::ground_filter;
+use core_sim::space::Space;
 
 /// Directions of the feelers in the car's plane, radians, right is positive.
 const ANGLES: [f32; COUNT] = [
@@ -24,7 +25,7 @@ const CLIFF_MEMORY: u8 = 24;
 /// Below this height above the room's floor there are no edges to fall off.
 const LOW_GROUND: f32 = 4.0;
 /// Other cars farther away than this do not matter for steering.
-const CAR_RANGE: f32 = 55.0;
+const CAR_RANGE: f32 = 42.0;
 /// Extra worth of staying on the side picked before.
 const HABIT: f32 = 0.12;
 
@@ -108,9 +109,9 @@ impl Feelers {
         wish: &Wish,
         obstacles: &[Obstacle],
         field: &Field,
-        space: &SpatialQuery,
+        space: &Space,
     ) {
-        self.range = (12.0 + speed.abs() * 0.8 + mobility.length).clamp(16.0, 85.0);
+        self.range = (12.0 + speed.abs() * 0.8 + mobility.length).clamp(16.0, 65.0);
         let filter = ground_filter();
         // Rays start at the height the wheels cannot climb.
         let foot = me.position + me.up() * (mobility.step() + 0.25);
@@ -131,7 +132,7 @@ impl Feelers {
         let corner = self.ray(me, foot, 0.0, side, space, &filter);
         self.reach[middle] = self.reach[middle].min(corner);
 
-        if speed < 16.0 && field.tick.is_multiple_of(3) {
+        if speed < 12.0 && field.tick.is_multiple_of(3) {
             self.behind = self.look_back(me, foot, mobility, space, &filter);
         }
 
@@ -161,7 +162,7 @@ impl Feelers {
         foot: Vec3,
         angle: f32,
         aside: f32,
-        space: &SpatialQuery,
+        space: &Space,
         filter: &SpatialQueryFilter,
     ) -> f32 {
         let local = Vec3::new(angle.sin(), 0.0, -angle.cos());
@@ -183,7 +184,7 @@ impl Feelers {
         me: &Car,
         foot: Vec3,
         mobility: &Mobility,
-        space: &SpatialQuery,
+        space: &Space,
         filter: &SpatialQueryFilter,
     ) -> f32 {
         const RANGE: f32 = 22.0;
@@ -199,13 +200,7 @@ impl Feelers {
     }
 
     /// Looks down a little ahead, one direction per tick, and treats a missing floor as a wall.
-    fn feel_edges(
-        &mut self,
-        me: &Car,
-        speed: f32,
-        space: &SpatialQuery,
-        filter: &SpatialQueryFilter,
-    ) {
+    fn feel_edges(&mut self, me: &Car, speed: f32, space: &Space, filter: &SpatialQueryFilter) {
         let ahead = me.reach() + 4.0 + speed.abs() * 0.4;
         for index in [
             COUNT / 2,
@@ -299,13 +294,13 @@ impl Feelers {
             .min(distance + 1.0)
             .min(self.range * 0.95);
         let brakes = mobility.usable_braking();
-        let stop_within = |free: f32| (2.0 * brakes * (free - 1.5).max(0.0)).sqrt().max(9.0);
+        let stop_within = |free: f32| (2.0 * brakes * (free - 1.5).max(0.0)).sqrt().max(6.0);
         let ahead = self.free_at(bearing.clamp(-1.9, 1.9));
         if ahead >= need || bearing.abs() > 1.9 {
             self.side *= 0.97;
             return Path {
                 bearing,
-                speed: stop_within(self.free[COUNT / 2].max(ahead * 0.5)).max(12.0),
+                speed: stop_within(self.free[COUNT / 2].max(ahead * 0.5)).max(8.0),
                 boxed_in: false,
             };
         }
@@ -353,7 +348,7 @@ mod tests {
     #[test]
     fn a_free_way_is_taken_as_it_is() {
         let mut feelers = Feelers::default();
-        let path = feelers.choose(0.3, 40.0, 40.0, &mobility());
+        let path = feelers.choose(0.3, 40.0, 30.0, &mobility());
         assert_eq!(path.bearing, 0.3);
         assert!(!path.boxed_in);
     }
@@ -364,9 +359,9 @@ mod tests {
         for (angle, free) in ANGLES.into_iter().zip(&mut feelers.free) {
             *free = if angle > 0.6 { 60.0 } else { 6.0 };
         }
-        let path = feelers.choose(0.0, 60.0, 50.0, &mobility());
+        let path = feelers.choose(0.0, 60.0, 36.0, &mobility());
         assert!(path.bearing > 0.6, "turned to {}", path.bearing);
-        assert!(path.speed < 45.0, "still at {}", path.speed);
+        assert!(path.speed < 33.0, "still at {}", path.speed);
         assert!(!path.boxed_in);
     }
 

@@ -17,11 +17,11 @@ use sound_gen::mix::Group;
 const EARSHOT: f32 = 150.0;
 /// Change of speed in one tick, in units/s, that makes a tick and that makes a crash. Lying still
 /// costs about one, because gravity has to be held up.
-const KNOCK: (f32, f32) = (4.0, 70.0);
+const KNOCK: (f32, f32) = (3.0, 45.0);
 /// Seconds a knock keeps weaker ones of the same toy quiet.
 const REST: f32 = 0.25;
 /// Rolling speeds in units/s that begin to be heard and that are as loud as it gets.
-const ROLL: (f32, f32) = (6.0, 90.0);
+const ROLL: (f32, f32) = (4.0, 55.0);
 /// Masses of a domino and of a heavy book.
 const MASS: (f32, f32) = (0.5, 40.0);
 

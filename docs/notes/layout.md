@@ -10,11 +10,23 @@ Files: `crates/arena_bedroom` and `core_sim/src/{arena,nav}.rs`.
   towers, clamps and boosters (`asset_gen::toys::track`), `Road::{ruler, steel, notebook, cardboard}` = one long thing
   bent over the edges it leans on (`asset_gen::sweep::bend`). Distances of `open`, `clamped`, `booster` are measured on
   the plan. A route comes from `route::Draft` (go, left, right, shift, finish); crests are rounded over 6 units.
-* `Kit::mouth(&Route)` puts two flared boards in front of a track that one has to hit at speed (drawer road, orange track).
+* Tracks are 12 wide (the drawer road 10, there is no more room between the clothes and the handles) and **open like a
+  funnel** toward an end with an apron: 5 wider at the lip, over 15 units (`Road::opens` for another funnel). `Kit::mouth` puts
+  flared boards in front of a track that one has to hit at speed (both sides of the orange track, the outside of the turn at
+  the drawer road).
+* **The turn onto the drawer road** is a hairpin on the floor in front of the desk. The funnel there is 18 wide and 38 long,
+  the gate before it lies far to the left so that one swings wide, and one more gate stands in the mouth itself. The places
+  `dr_west`, `dr_turn` and `dr_foot` lead bots along the widest curve that fits in. In four races of four minutes eight
+  bots used to lose 71 s there, and every fifth try missed the road; now they lose 9 s, and every eleventh try misses it.
+* **Where cars used to fall**: `league --mode race` lists it (`cars fell off here`). Three places made up most of it. The
+  inner side of the windy track was open where the fan blows; it has a rail now and the fan is a push, not a throw. The north
+  edge of the dresser has a rail up to the mouth of that track. And the two lines down the quilt were not joined, so bots
+  turned off to the side in the middle of the slope. From 1.2 falls per car and race to 0.3; the first version had 3.8.
+* `Lane::middle` hands the middle of every road to the game (`ArenaInfo::lanes`) for the lane help in the steering.
   `Road::filled_to(base)` closes the space below a road for the physics; `skirt` in the same file shows it as walls of
   cardboard, 1.4 behind the edges, so that nobody stops in front of nothing.
-* **A track lifts itself** wherever something solid is less than 6.5 above the foot of its edge (5 + 1 beside the middle, 0.78
-  below the road), and its towers stand on whatever they find. `Kit::keep_free` lists the boxes in which nothing counts as
+* **A track lifts itself** wherever something solid is less than 6.5 above the foot of its edge (half its width + 1 beside the
+  middle, 0.78 below the road), and its towers stand on whatever they find. `Kit::keep_free` lists the boxes in which nothing counts as
   ground for either: the clothes beside the drawer road, the crook of its bend, the east door of the closet, the strip north
   of the dresser. Whoever puts something next to a road adds a box or looks at the unit test in `level/dresser.rs`.
 * `level/stacks.rs`: piles of books, shirts, a towel and shoeboxes that end exactly at a height. `level/props.rs`: loose

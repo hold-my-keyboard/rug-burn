@@ -4,7 +4,6 @@
 use crate::field::{Car, Field, Puddle};
 use crate::senses::Senses;
 use crate::skill::SkillProfile;
-use avian3d::prelude::*;
 use bevy::prelude::*;
 use core_sim::combat::MISSILE_CLIMB;
 use core_sim::layers::ground_filter;
@@ -22,7 +21,7 @@ const MISSILE_RANGE: std::ops::Range<f32> = 28.0..210.0;
 const LAST_MOMENT: f32 = 0.9;
 /// Seconds before a crash at which the plow has to come out, and the farthest that may be.
 const PLOW_OUT: f32 = 0.22;
-const PLOW_EARLY: f32 = 10.0;
+const PLOW_EARLY: f32 = 7.0;
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Tactical {
@@ -49,7 +48,7 @@ pub fn tactical(
     senses: &Senses,
     skill: &SkillProfile,
     field: &Field,
-    space: &SpatialQuery,
+    space: &Space,
     rng: &mut SimRng,
 ) -> bool {
     if state.press > 0.0 {
@@ -70,12 +69,12 @@ pub fn tactical(
     let good = match me.secondary {
         SecondaryWeapon::HomingMissiles => missiles(moment, senses, skill, field, space),
         SecondaryWeapon::CapMines => {
-            behind_me(moment, senses, field, 45.0)
+            behind_me(moment, senses, field, 34.0)
                 || moment.trap_here
                 || moment.on_prized_ground && item.ammo > 1 && !mined(field, me)
         }
         SecondaryWeapon::GlueDispenser | SecondaryWeapon::OilDispenser => {
-            behind_me(moment, senses, field, 38.0)
+            behind_me(moment, senses, field, 28.0)
                 || moment.trap_here && item.ammo > 1
                 || lights_up(moment, senses, field)
         }
@@ -95,7 +94,7 @@ fn missiles(
     senses: &Senses,
     skill: &SkillProfile,
     field: &Field,
-    space: &SpatialQuery,
+    space: &Space,
 ) -> bool {
     let me = moment.me;
     let Some(locked) = moment.item.lock.and_then(|slot| field.car(slot)) else {
@@ -115,7 +114,7 @@ fn missiles(
 }
 
 /// Below a shelf or the bed a missile climbs straight into the ceiling.
-fn room_to_launch(me: &Car, toward: Vec3, space: &SpatialQuery) -> bool {
+fn room_to_launch(me: &Car, toward: Vec3, space: &Space) -> bool {
     let level = toward.with_y(0.0).normalize_or(me.forward());
     let rack = me.position + me.rotation * (me.shell.spec().rack_mount + Vec3::Y * 0.8);
     let Ok(climb) = Dir3::new(level + Vec3::Y * MISSILE_CLIMB) else {
@@ -130,7 +129,7 @@ fn room_to_launch(me: &Car, toward: Vec3, space: &SpatialQuery) -> bool {
 /// Somebody is chasing: they are behind, near, and coming.
 fn behind_me(moment: &Moment, senses: &Senses, field: &Field, range: f32) -> bool {
     let me = moment.me;
-    if me.speed() < 12.0 {
+    if me.speed() < 7.0 {
         return false;
     }
     field.cars.iter().any(|car| {
@@ -226,7 +225,7 @@ fn shove(moment: &Moment, field: &Field) -> bool {
             && !car.shielded
             && distance < reach + early + car.reach() * 0.7
             && offset.dot(me.forward()) > 0.85 * distance
-            && (moment.ramming || me.speed() > 8.0 || car.speed() < 10.0)
+            && (moment.ramming || me.speed() > 5.0 || car.speed() < 6.0)
     })
 }
 

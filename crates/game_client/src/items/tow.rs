@@ -7,11 +7,11 @@
 
 use crate::vehicles::{VehicleModel, visible_rate};
 use asset_gen::weapons::Tow;
-use avian3d::prelude::*;
 use bevy::prelude::*;
 use core_sim::layers::ground_filter;
 use core_sim::loadout::SecondaryWeapon;
 use core_sim::shells::Shell;
+use core_sim::space::Space;
 use core_sim::vehicle::Vehicle;
 use std::f32::consts::TAU;
 
@@ -117,7 +117,7 @@ pub fn hitch(
 
 pub fn pull(
     time: Res<Time>,
-    space: SpatialQuery,
+    space: Space,
     mut trucks: Query<(&VehicleModel, &Transform, &mut Towed)>,
 ) {
     let dt = time.delta_secs().min(0.1);

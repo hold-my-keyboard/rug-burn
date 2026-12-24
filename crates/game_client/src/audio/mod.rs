@@ -34,12 +34,12 @@ mod world;
 use crate::cli::Args;
 use crate::prefs::AudioPrefs;
 use crate::state::{AppState, MatchView, PauseState};
-use avian3d::prelude::*;
 pub use bank::Bank;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use commentator::Commentator;
 use core_sim::layers::sight_filter;
+use core_sim::space::Space;
 use ears::Ears;
 use sound_gen::mix::{Command, Group, OPEN};
 use stage::Stage;
@@ -175,7 +175,7 @@ fn settle(
     mut stage: ResMut<Stage>,
     ears: Res<Ears>,
     bank: Res<Bank>,
-    space: SpatialQuery,
+    space: Space,
 ) {
     let filter = sight_filter();
     let from = ears.point;

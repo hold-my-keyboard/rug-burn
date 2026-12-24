@@ -9,7 +9,7 @@ use bevy::prelude::*;
 use core_sim::prelude::*;
 
 /// Slower than this, metal only scratches.
-const SPARKING_SPEED: f32 = 18.0;
+const SPARKING_SPEED: f32 = 11.0;
 /// Sparks per second at full speed from one contact.
 const RATE: f32 = 160.0;
 
@@ -68,7 +68,7 @@ pub fn grind(
             ground,
             ..memory.spot(point)
         };
-        let amount = (speed / 90.0).min(1.5) * step;
+        let amount = (speed / 54.0).min(1.5) * step;
         let along = rubbing / speed;
         if is_hard(ground) {
             fx.spark_burst(
@@ -77,7 +77,7 @@ pub fn grind(
                     count: RATE * amount,
                     axis: along + Vec3::Y * 0.35,
                     angle: 0.45,
-                    speed: [speed * 0.3, speed * 1.1],
+                    speed: [speed * 0.4, speed * 1.5],
                     life: [0.12, 0.45],
                     size: 0.034,
                     kelvin: 2450.0,

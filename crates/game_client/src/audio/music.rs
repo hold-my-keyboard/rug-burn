@@ -629,7 +629,7 @@ fn weight(cue: &FxCue, me: Option<SlotId>) -> f32 {
         FxCue::Fired { slot, .. } if mine(*slot) => 0.03,
         FxCue::Hit { victim, by, .. } if mine(*victim) || by.is_some_and(mine) => 0.05,
         FxCue::Ram { a, b, strength, .. } if mine(*a) || b.is_some_and(mine) => {
-            (strength / 30_000.0).min(0.2)
+            (strength / 17_000.0).min(0.2)
         }
         FxCue::LockOn { target, .. } if mine(*target) => 0.3,
         FxCue::Wrecked { slot, by, .. } if mine(*slot) || by.is_some_and(mine) => 0.6,

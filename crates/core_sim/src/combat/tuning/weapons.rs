@@ -1,7 +1,6 @@
 //! Numbers of the five main weapons.
 
 use crate::loadout::PrimaryWeapon;
-use crate::units::GRAVITY;
 
 /// What a main weapon does, as far as bots, the HUD and the tests need to know.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -40,8 +39,8 @@ const GATLING: PrimarySpec = PrimarySpec {
     spread: 0.014,
     spread_growth: 0.032,
     warm_up: 0.6,
-    recoil: 0.25,
-    knock: 0.25,
+    recoil: 0.08,
+    knock: 0.1,
 };
 
 // One big thump every two seconds. It reaches several cars at once, so in a crowd it does far more
@@ -56,8 +55,8 @@ const CANNON: PrimarySpec = PrimarySpec {
     spread: 0.004,
     spread_growth: 0.006,
     warm_up: 0.0,
-    recoil: 17.0,
-    knock: 10.0,
+    recoil: 6.0,
+    knock: 4.5,
 };
 
 const RAIL: PrimarySpec = PrimarySpec {
@@ -70,8 +69,8 @@ const RAIL: PrimarySpec = PrimarySpec {
     spread: 0.0,
     spread_growth: 0.0,
     warm_up: 1.0,
-    recoil: 9.0,
-    knock: 7.0,
+    recoil: 3.5,
+    knock: 3.0,
 };
 
 const TORCH: PrimarySpec = PrimarySpec {
@@ -98,8 +97,8 @@ const SAW: PrimarySpec = PrimarySpec {
     spread: 0.006,
     spread_growth: 0.01,
     warm_up: 0.0,
-    recoil: 3.0,
-    knock: 6.0,
+    recoil: 1.2,
+    knock: 2.4,
 };
 
 impl PrimaryWeapon {
@@ -143,8 +142,9 @@ pub const CANNON_SPEED_MIDDLE: f32 = 170.0;
 pub const CANNON_SPEED_TANK: f32 = 240.0;
 /// Cannon: extra damage a tank gun does over the same shell from a mortar.
 pub const CANNON_TANK_BONUS: f32 = 1.25;
-/// Shells, blades, mines and globs fall with the world's gravity.
-pub const SHELL_GRAVITY: f32 = GRAVITY;
+/// How shells, blades, mines and globs fall, units/s². A little harder than cars do, which keeps the
+/// arcs flat and quick.
+pub const SHELL_GRAVITY: f32 = 55.0;
 /// A shell that has flown this long without hitting anything bursts.
 pub const SHELL_LIFE: f32 = 6.0;
 

@@ -12,10 +12,10 @@ use super::moments::View;
 use crate::flow::Playing;
 use crate::input::{Action, Controls, Grip, LookInput};
 use arena_bedroom::plan::ROOM;
-use avian3d::prelude::*;
 use bevy::input::mouse::AccumulatedMouseScroll;
 use bevy::prelude::*;
 use core_sim::layers::shot_filter;
+use core_sim::space::Space;
 use leafwing_input_manager::prelude::*;
 use render_rt::prelude::*;
 
@@ -160,7 +160,7 @@ pub(super) fn fly(
     grip: Res<Grip>,
     look: Res<LookInput>,
     wheel: Res<AccumulatedMouseScroll>,
-    space: SpatialQuery,
+    space: Space,
     controls: Query<&ActionState<Action>, With<Controls>>,
     mut free: ResMut<FreeCamera>,
     mut camera: Query<(&mut Transform, &mut Projection, &mut LensFocus), With<GameCamera>>,

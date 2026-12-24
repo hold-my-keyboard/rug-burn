@@ -59,7 +59,7 @@ impl Tv {
 
     /// A place beside the way of the car with free sight to where it is and where it will be. Low and
     /// near ones look best.
-    fn find(&self, space: &SpatialQuery, car: Vec3, velocity: Vec3, ahead: Vec3) -> Option<Vec3> {
+    fn find(&self, space: &Space, car: Vec3, velocity: Vec3, ahead: Vec3) -> Option<Vec3> {
         let speed = velocity.length();
         let way = if speed > 4.0 { velocity } else { ahead }
             .with_y(0.0)
@@ -92,7 +92,7 @@ impl Tv {
 }
 
 /// Nothing solid is between the lens and the car, up to its bumper.
-fn sees(space: &SpatialQuery, eye: Vec3, car: Vec3) -> bool {
+fn sees(space: &Space, eye: Vec3, car: Vec3) -> bool {
     let way = car - eye;
     let length = way.length() - 1.4;
     match Dir3::new(way) {
@@ -120,7 +120,7 @@ fn lens_for(distance: f32) -> f32 {
 
 pub(super) fn film(
     time: Res<Time>,
-    space: SpatialQuery,
+    space: Space,
     mut tv: ResMut<Tv>,
     car: Query<(&Transform, &LinearVelocity), (With<LocalVehicle>, Without<GameCamera>)>,
     mut camera: Query<

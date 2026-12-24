@@ -321,7 +321,7 @@ pub mod tests {
         }
         graph
             .links
-            .push(link(1, 2, LinkKind::Jump { min_speed: 55.0 }, 12.0));
+            .push(link(1, 2, LinkKind::Jump { min_speed: 40.0 }, 12.0));
         graph
     }
 

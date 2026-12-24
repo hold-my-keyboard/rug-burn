@@ -307,7 +307,7 @@ fn on_floor(route: &track::Route, detail: Detail) -> Piece {
 fn track_tour(detail: Detail) -> Piece {
     let route = Walk::new(Vec3::new(20.0, DECK, 80.0), 0.0)
         .straight(20.0)
-        .booster(110.0)
+        .booster(70.0)
         .straight(12.0)
         .hump(5.0, 40.0)
         .left(32.0, 180.0)
@@ -337,7 +337,7 @@ fn track_spiral(detail: Detail) -> Piece {
 fn track_loop(detail: Detail) -> Piece {
     let route = Walk::new(Vec3::new(0.0, DECK, 60.0), 0.0)
         .straight(12.0)
-        .booster(110.0)
+        .booster(70.0)
         .straight(14.0)
         .loop_the_loop(14.0, 1.0)
         .straight(26.0)

@@ -157,6 +157,12 @@ fn top_ways(b: &mut Builder) {
             n.drive_one_way(&format!("{name}{}", i - 1), &format!("{name}{i}"), WIDE);
         }
     }
+    // From one line to the other, so that nobody has to turn off to the side to get to a place on the other.
+    for i in 1..SLIDE.len() - 1 {
+        for (from, to) in [("qa", "qb"), ("qb", "qa")] {
+            n.drive_one_way(&format!("{from}{i}"), &format!("{to}{}", i + 1), WIDE);
+        }
+    }
     n.drive("bed_e2", "qa0", WIDE);
     n.drive("bed_se", "qb0", WIDE);
     n.node("slide_foot", Vec3::new(-20.0, 0.0, 165.0), Z::Floor);

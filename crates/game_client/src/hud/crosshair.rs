@@ -1,7 +1,8 @@
 //! What the player looks at most: where shots go, how ready the gun is, what the seeker sees.
 //!
-//! The middle of the crosshair is the middle of the picture. A small ring runs after it: that is
-//! where the gun points while the turret still turns.
+//! The crosshair stands where the aim line meets the picture, above its middle. A small ring runs
+//! after it: that is where the gun points while the turret still turns. It stays on a rival beside
+//! the crosshair when the gun goes there by itself, and both take the colour of that rival.
 
 use super::eye::{Eye, compass};
 use super::ink::{Align, Cells, Face, Icon, Paint, Pen};
@@ -21,7 +22,7 @@ const GAUGE_WIDTH: f32 = 6.0;
 const GAUGE_SWEEP: f32 = 76.0;
 /// Smallest and largest lock box, half its width.
 const BOX: (f32, f32) = (26.0, 150.0);
-/// How far below the middle it says how long weapons stay locked.
+/// How far below the crosshair it says how long weapons stay locked.
 const TRUCE: f32 = 90.0;
 
 type Shooter<'a> = (
@@ -73,10 +74,13 @@ pub fn draw(
     if !aim.active {
         return;
     }
-    if !aim.settled
+    // For shots that take their time the ring ahead of the rival says it already.
+    let held = aim.held.filter(|_| aim.lead.is_none());
+    if (held.is_some() || !aim.settled)
         && let Some(at) = eye.visible(aim.gun_point, 20.0)
     {
-        let paint = mark(WHITE.with_alpha(0.75));
+        let color = held.map_or(WHITE, |slot| roster.color(slot));
+        let paint = mark(color.with_alpha(0.75));
         canvas
             .spot(at)
             .arc(Vec2::ZERO, 7.0, 3.0, 0.0, 360.0, None, paint);
@@ -84,7 +88,8 @@ pub fn draw(
     if let Some(lead) = aim.lead {
         let target = others.iter().find(|(other, _)| other.slot == lead.slot);
         if let Some((other, place)) = target {
-            lead_mark(&mut canvas, &eye, other, place, lead.point);
+            let held = aim.held == Some(lead.slot);
+            lead_mark(&mut canvas, &eye, other, place, lead.point, held);
         }
     }
     let locked = state.weapons_locked_for(&config) > 0.0;
@@ -92,11 +97,14 @@ pub fn draw(
     let color = if weak {
         GREY
     } else {
-        aim.target.map_or(WHITE, |slot| roster.color(slot))
+        let rival = aim.held.or(aim.target);
+        rival.map_or(WHITE, |slot| roster.color(slot))
     };
-    let mut pen = canvas.spot(eye.center());
+    let mut pen = canvas.spot(eye.sight());
     let blocked = aim.blocked.is_some();
-    let reach = aim.distance <= effective_range(loadout.primary, loadout.shell);
+    // The gun only goes to rivals it can reach.
+    let reach =
+        aim.held.is_some() || aim.distance <= effective_range(loadout.primary, loadout.shell);
     let strength = match (blocked || weak, reach) {
         (true, _) => 0.55,
         (_, false) => 0.75,
@@ -300,13 +308,14 @@ fn gauges(pen: &mut Pen, vehicle: &VehicleState, item: &SecondaryState, minimal:
 }
 
 /// Where to aim at somebody who moves: a ring ahead of the car, tied to it by a line. Lights up
-/// when the crosshair is in it.
+/// when the crosshair is in it, or close enough for the gun to go there by itself (`held`).
 fn lead_mark(
     canvas: &mut Canvas,
     eye: &Eye,
     target: &Vehicle,
     place: &GlobalTransform,
     point: Vec3,
+    held: bool,
 ) {
     const RING: f32 = 11.0;
     const LONG: f32 = 600.0;
@@ -315,7 +324,7 @@ fn lead_mark(
         return;
     };
     let scale = canvas.stage.scale;
-    let hit = at.distance(eye.center()) < RING * scale;
+    let hit = held || at.distance(eye.sight()) < RING * scale;
     let mut pen = canvas.spot(at);
     let car = (car - at) / scale;
     // Somebody who stands still needs no lead.
@@ -360,7 +369,7 @@ fn lock_box(
     let turn = Vec2::from_angle(open * 90f32.to_radians());
     let arm = half * 0.42;
     // On the side that is away from the crosshair, or the word would cover it.
-    let side = if at.x < eye.center().x { -1.0 } else { 1.0 };
+    let side = if at.x < eye.sight().x { -1.0 } else { 1.0 };
     let mut pen = canvas.spot(at);
     // All rims first, so that the two lines of a corner melt into one.
     for (width, paint) in [

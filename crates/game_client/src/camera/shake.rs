@@ -19,7 +19,7 @@ const WOBBLE_RATE: f32 = 9.0;
 /// How stiff the camera is against kicks. Higher swings back sooner.
 const KICK_RATE: f32 = 13.0;
 /// Trauma while the boost burns.
-const BOOST_RATTLE: f32 = 0.26;
+const BOOST_RATTLE: f32 = 0.15;
 /// Kicks never turn the camera further than this, in radians.
 const KICK_TURN: f32 = 0.055;
 /// The lens never moves further than this from its place, so that it cannot be shaken into a wall:
@@ -160,12 +160,13 @@ impl Witness {
                 ..default()
             }),
             FxCue::Landed { slot, speed, .. } if slot == own => {
-                let hard = smooth(10.0, 75.0, speed);
+                // The springs take a curb. A fall off the bed is felt, and one off a table more.
+                let hard = smooth(14.0, 62.0, speed);
                 Some(Shock {
-                    trauma: 0.55 * hard,
-                    limit: 0.7,
-                    turn: Vec3::X * -1.6 * hard,
-                    push: Vec3::Y * -0.4 * hard,
+                    trauma: 0.35 * hard,
+                    limit: 0.5,
+                    turn: Vec3::X * -1.0 * hard,
+                    push: Vec3::Y * -0.25 * hard,
                 })
             }
             FxCue::Ram {
@@ -176,12 +177,12 @@ impl Witness {
                 ..
             } if a == own || b == Some(own) => {
                 // The change of speed is what counts: a buggy flies where a tank only shudders.
-                let hard = smooth(3.0, 45.0, strength / self.mass.max(1.0));
+                let hard = smooth(3.0, 28.0, strength / self.mass.max(1.0));
                 let away = if a == own { normal } else { -normal };
-                let (turn, push) = self.blow(away, 0.35 * hard, 2.0 * hard);
+                let (turn, push) = self.blow(away, 0.22 * hard, 1.2 * hard);
                 Some(Shock {
-                    trauma: 0.6 * hard,
-                    limit: 0.7,
+                    trauma: 0.4 * hard,
+                    limit: 0.55,
                     turn,
                     push,
                 })
@@ -212,26 +213,27 @@ impl Witness {
                 ..default()
             }),
             FxCue::Boosted { slot, .. } if slot == own => Some(Shock {
-                trauma: 0.2,
-                limit: 0.4,
-                push: Vec3::Z * 0.3,
+                trauma: 0.12,
+                limit: 0.3,
+                push: Vec3::Z * 0.18,
                 ..default()
             }),
             _ => None,
         }
     }
 
-    /// The kick of the own gun: against the shot, and the picture tips up.
+    /// The kick of the own gun: against the shot, and the picture tips up. Little, because whoever
+    /// shoots is aiming.
     fn recoil(&self, weapon: DamageSource, direction: Vec3) -> Shock {
         // Trauma, its limit, units of push and degrees of tip.
         let [trauma, limit, push, degrees] = match weapon {
-            DamageSource::Primary(PrimaryWeapon::Mortar) => [0.30, 0.45, 0.32, 1.9],
-            DamageSource::Primary(PrimaryWeapon::RailZapper) => [0.22, 0.40, 0.22, 1.5],
-            DamageSource::Primary(PrimaryWeapon::SawLauncher) => [0.12, 0.30, 0.12, 0.7],
+            DamageSource::Primary(PrimaryWeapon::Mortar) => [0.16, 0.28, 0.18, 1.0],
+            DamageSource::Primary(PrimaryWeapon::RailZapper) => [0.13, 0.25, 0.13, 0.8],
+            DamageSource::Primary(PrimaryWeapon::SawLauncher) => [0.07, 0.18, 0.07, 0.4],
             // Many small ones: a steady tremble.
-            DamageSource::Primary(PrimaryWeapon::NailGatling) => [0.12, 0.24, 0.02, 0.08],
-            DamageSource::Primary(PrimaryWeapon::Torch) => [0.10, 0.16, 0.0, 0.0],
-            _ => [0.10, 0.25, 0.08, 0.4],
+            DamageSource::Primary(PrimaryWeapon::NailGatling) => [0.07, 0.15, 0.012, 0.04],
+            DamageSource::Primary(PrimaryWeapon::Torch) => [0.06, 0.10, 0.0, 0.0],
+            _ => [0.06, 0.16, 0.05, 0.25],
         };
         let (turn, push) = self.blow(-direction, push, degrees);
         Shock {
@@ -289,9 +291,9 @@ mod tests {
     #[test]
     fn a_cannon_kicks_the_picture_up_and_others_do_not() {
         let shock = witness().feel(&shot(1, PrimaryWeapon::Mortar)).unwrap();
-        assert!(shock.turn.x > 1.0 && shock.push.z > 0.2, "{shock:?}");
+        assert!(shock.turn.x > 0.4 && shock.push.z > 0.1, "{shock:?}");
         let (turn, _) = worst(&shock, 1.0);
-        assert!((0.8..3.0).contains(&turn), "{turn} degrees");
+        assert!((0.3..2.0).contains(&turn), "{turn} degrees");
         assert_eq!(witness().feel(&shot(2, PrimaryWeapon::Mortar)), None);
     }
 
@@ -307,9 +309,27 @@ mod tests {
             }
             shake.update(DT);
             let (shift, twist) = shake.offset(1.0);
-            assert!(twist.to_axis_angle().1.to_degrees() < 0.6);
-            assert!(shift.length() < 0.1);
+            assert!(twist.to_axis_angle().1.to_degrees() < 0.3);
+            assert!(shift.length() < 0.06);
         }
+    }
+
+    #[test]
+    fn only_a_real_fall_shakes_the_picture() {
+        let landed = |speed: f32| {
+            let cue = FxCue::Landed {
+                slot: SlotId(1),
+                point: Vec3::ZERO,
+                speed,
+            };
+            worst(&witness().feel(&cue).unwrap(), 1.0).0
+        };
+        // A step of two units, the bed, a table.
+        let fall = |height: f32| (2.0 * GRAVITY * height).sqrt();
+        let (curb, bed, table) = (fall(2.0), fall(26.0), fall(48.0));
+        assert_eq!(landed(curb), 0.0);
+        assert!(landed(bed) > 0.3 && landed(table) > landed(bed));
+        assert!(landed(table) < 2.0, "{} degrees", landed(table));
     }
 
     #[test]

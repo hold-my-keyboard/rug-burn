@@ -122,14 +122,14 @@ fn chair(b: &mut Builder) {
         .go(104.0, prop - RUG.max.y)
         .go(10.0, 0.0)
         .finish();
-    b.kit.road(&long, &Road::ruler("yardstick", 10.0));
+    b.kit.road(&long, &Road::ruler("yardstick", 12.0));
     let short = Draft::new(Vec3::new(x, prop + 0.06, -95.0), NORTH)
         .go(4.0, 0.0)
         .go(43.0, DESK.max.y - prop)
         .go(13.0, 0.0)
         .ease(4.0)
         .finish();
-    b.kit.road(&short, &Road::ruler("school_ruler", 6.4));
+    b.kit.road(&short, &Road::ruler("school_ruler", 9.0));
     let a = b.nav.along(&long, "ca", Way::both(Z::Desk, WIDE), &[]);
     let s = b.nav.along(&short, "cb", Way::both(Z::Desk, NARROW), &[]);
     let n = &mut b.nav;

@@ -135,7 +135,7 @@ pub fn turn(time: Res<Time>, mut commands: Commands, mut cars: Query<Driven>) {
         let load = if here {
             state.load
         } else {
-            0.35 + 0.4 * ((speed - 2.0) / 18.0).clamp(0.0, 1.0)
+            0.35 + 0.4 * ((speed - 1.2) / 11.0).clamp(0.0, 1.0)
         };
         let spec = vehicle.spec();
         let rim = if here && spec.drive != DriveKind::Hover {

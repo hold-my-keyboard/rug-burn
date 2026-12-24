@@ -407,7 +407,7 @@ fn rolling_toys_make_a_car_slide_but_not_stop() {
             }
         }
         let mut worst = vec![[0.0f32; 2]; ids.len()];
-        for _ in 0..240 {
+        for _ in 0..400 {
             for (n, (id, row)) in ids.iter().zip(&mut worst).enumerate() {
                 let now = pose(&app, *id);
                 let inside = (-125.0..-60.0).contains(&now.at.z);

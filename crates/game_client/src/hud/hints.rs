@@ -15,7 +15,7 @@ use leafwing_input_manager::prelude::*;
 /// The car lies on its side or roof below this share of "upright".
 const TIPPED: f32 = 0.35;
 /// Slower than this with the throttle down counts as stuck.
-const STUCK_SPEED: f32 = 2.5;
+const STUCK_SPEED: f32 = 1.5;
 /// Seconds of trouble before the hint appears. Most cars get out by themselves.
 const PATIENCE: f32 = 1.6;
 /// Below the crosshair, under the line that confirms a wreck and the missile warning.

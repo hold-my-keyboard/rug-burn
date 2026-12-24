@@ -17,7 +17,7 @@ const WORRY: f32 = 0.25;
 const PULSE: (f32, f32) = (0.9, 2.2);
 
 /// Seconds in the air that are worth a remark.
-const BIG_JUMP: f32 = 1.3;
+const BIG_JUMP: f32 = 1.1;
 /// The clock ticks through the last seconds of a match.
 const LAST_SECONDS: f32 = 10.0;
 

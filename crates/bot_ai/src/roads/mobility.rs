@@ -3,24 +3,27 @@
 //! for choosing ways and for braking in time.
 
 use core_sim::prelude::*;
-use core_sim::vehicle::Handling;
+use core_sim::vehicle::{Handling, pivot_rate, turn_rate};
 
-/// Share of the hold that is counted on in corners, on wheels and on an air cushion. Weight moving
-/// to the outer wheels and bumps in the road cost the rest. Measured with the example
-/// `driving_table` of `core_sim`.
-const CORNER_TRUST: f32 = 0.74;
-const GLIDE_TRUST: f32 = 0.58;
-/// The same for the brakes.
+/// Share of the hold that is counted on in corners, on tracks and rollers and on an air cushion.
+/// Weight moving to the outer wheels and bumps in the road cost the rest. Steered wheels keep their
+/// own reserve, see [`turn_rate`].
+const PIVOT_TRUST: f32 = 0.80;
+const GLIDE_TRUST: f32 = 0.60;
+/// A bend is driven at the speed at which the tightest circle has this share of its radius. The rest
+/// of the steering is there to correct with.
+const BEND_SHARE: f32 = 0.90;
+/// Share of the brakes that is counted on.
 const BRAKE_TRUST: f32 = 0.70;
 /// Hold of an air cushion across and along its way, compared to the table of its class.
 const CUSHION: [f32; 2] = [1.25, 1.4];
 /// Pull that has to be left over to count as getting up a slope, units/s².
-const SPARE_PULL: f32 = 3.0;
+const SPARE_PULL: f32 = 2.5;
 /// How the wheels feel soft ground: this share of the drag at a crawl, all of it at this speed, for
 /// a motor of this strength.
 const DRAG_AT_REST: f32 = 0.35;
-const DRAG_SPEED: f32 = 60.0;
-const DRAG_MOTOR: f32 = 60.0;
+const DRAG_SPEED: f32 = 36.0;
+const DRAG_MOTOR: f32 = 42.0;
 /// The extra push of a torque motor is gone at this share of the top speed.
 const STALL: f32 = 0.45;
 
@@ -37,6 +40,8 @@ pub struct Mobility {
     pub top_speed: f32,
     pub acceleration: f32,
     pub boost_seconds: f32,
+    /// How long the steering takes to follow the stick, seconds.
+    pub steer_lag: f32,
     /// The ground all answers are about, see [`Mobility::on`].
     pub ground: GroundSurface,
     torque_fall: f32,
@@ -51,17 +56,22 @@ pub struct Mobility {
     stop: f32,
     /// How far the wheels are helped up a step.
     climb: f32,
-    /// Distance between front and rear axle.
+    /// What it weighs on the ground and what pulls it down in the air, units/s², and how much harder
+    /// it sits on the ground at top speed, in g.
+    gravity: f32,
+    fall: f32,
+    downforce: f32,
+    /// How long the car is for its steering.
     wheelbase: f32,
     /// Steering lock, or pivot speed for shells that turn without steering.
     steer: f32,
+    /// How fast it turns on wheels at full stick, rolling slowly and at top speed, radians/s.
+    turn: [f32; 2],
 }
 
 impl Mobility {
     pub fn of(shell: Shell, tires: Drivetrain, stats: &VehicleStats) -> Self {
         let spec = shell.spec();
-        let front = spec.wheels.iter().map(|w| w.pos.z).fold(0.0, f32::min);
-        let rear = spec.wheels.iter().map(|w| w.pos.z).fold(0.0, f32::max);
         let hand = Handling::of(spec.class);
         let hovers = stats.drive == DriveKind::Hover;
         let count = spec.wheels.len().max(1) as f32;
@@ -79,7 +89,8 @@ impl Mobility {
                 traction += bite / count;
             }
         }
-        let peak = stats.grip * GRAVITY;
+        let gravity = GRAVITY * stats.weight;
+        let peak = stats.grip * gravity;
         Self {
             shell,
             class: spec.class,
@@ -91,6 +102,7 @@ impl Mobility {
             top_speed: stats.top_speed,
             acceleration: stats.acceleration,
             boost_seconds: stats.boost_seconds,
+            steer_lag: 1.0 / (hand.steer_rate[0] * stats.quick).max(0.5),
             ground: GroundSurface::Hardwood,
             torque_fall: stats.torque_fall,
             stall_push: stats.stall_push,
@@ -101,8 +113,12 @@ impl Mobility {
             traction: traction * peak,
             stop: stop * peak,
             climb: stats.climb,
-            wheelbase: (rear - front).max(1.0),
+            gravity,
+            fall: gravity * (1.0 - hand.air.float),
+            downforce: hand.downforce,
+            wheelbase: spec.wheelbase(),
             steer: stats.steer.max(0.05),
+            turn: stats.turn,
         }
     }
 
@@ -115,14 +131,26 @@ impl Mobility {
         self.ground.contact(self.tires)
     }
 
-    /// Sideways hold that can be relied on here, units/s².
-    fn corner_hold(&self) -> f32 {
+    /// How fast it turns at full stick, radians/s. The same rule as in the car itself.
+    fn turning(&self, speed: f32) -> f32 {
+        let share = (speed / self.top_speed).min(1.2);
+        let hold = self.hold * self.contact().grip * (1.0 + self.downforce * share * share);
+        if self.drive == DriveKind::Wheeled {
+            return turn_rate(
+                self.turn,
+                self.top_speed,
+                self.steer,
+                self.wheelbase,
+                hold,
+                speed,
+            );
+        }
         let trust = if self.drive == DriveKind::Hover {
             GLIDE_TRUST
         } else {
-            CORNER_TRUST
+            PIVOT_TRUST
         };
-        self.hold * self.contact().grip * trust
+        pivot_rate(self.steer, self.top_speed, speed).min(trust * hold / speed.max(1.0))
     }
 
     /// Highest edge the wheels climb without being stopped.
@@ -136,6 +164,11 @@ impl Mobility {
         rolls.min(1.5) + self.climb * 0.8
     }
 
+    /// How hard it falls, units/s².
+    pub fn fall(&self) -> f32 {
+        self.fall
+    }
+
     /// Acceleration on full throttle in units/s². `slope` is its sine, up is positive.
     pub fn pull(&self, speed: f32, slope: f32) -> f32 {
         let contact = self.contact();
@@ -145,7 +178,7 @@ impl Mobility {
         // The driven wheels push no harder than they grip.
         let flat = (1.0 - slope * slope).max(0.0).sqrt();
         let push = motor.min(self.traction * contact.grip * flat);
-        push - self.resistance(speed) - GRAVITY * slope
+        push - self.resistance(speed) - self.gravity * slope
     }
 
     /// Rolling resistance of the ground, units/s².
@@ -174,28 +207,32 @@ impl Mobility {
         low.max(3.0)
     }
 
-    /// Radius of the tightest circle at this speed.
+    /// Radius of the tightest circle at this speed: the one at full stick.
     pub fn turn_radius(&self, speed: f32) -> f32 {
-        let speed = speed.abs();
-        let slide = speed * speed / self.corner_hold().max(1.0);
-        match self.drive {
-            DriveKind::Wheeled => (self.wheelbase / self.steer.tan()).max(slide),
-            // Turning in place, the circle is as wide as the speed makes it.
-            _ => (speed / self.steer).max(slide),
-        }
+        let speed = speed.abs().max(1.0);
+        speed / self.turning(speed).max(0.01)
     }
 
     /// Fastest speed that still follows a bend of this radius. 0 if it is too tight at any speed.
     pub fn bend_speed(&self, radius: f32) -> f32 {
-        let by_steering = match self.drive {
-            DriveKind::Wheeled if radius < self.wheelbase / self.steer.tan() => 0.0,
-            DriveKind::Wheeled => f32::INFINITY,
-            _ => radius * self.steer,
-        };
-        (radius.max(0.0) * self.corner_hold())
-            .sqrt()
-            .min(by_steering)
-            .min(self.top_speed)
+        let tightest = radius * BEND_SHARE;
+        if self.turn_radius(self.top_speed) <= tightest {
+            return self.top_speed;
+        }
+        if self.turn_radius(0.0) > tightest {
+            return 0.0;
+        }
+        // The circle only gets wider with speed.
+        let (mut low, mut high) = (0.0, self.top_speed);
+        for _ in 0..10 {
+            let middle = (low + high) * 0.5;
+            if self.turn_radius(middle) <= tightest {
+                low = middle;
+            } else {
+                high = middle;
+            }
+        }
+        low
     }
 
     /// Speed after flooring it for `distance`, starting at `speed`. `boost` is the tank, 0..1.
@@ -223,7 +260,7 @@ impl Mobility {
     /// Seconds to drive a road, or nothing if this build cannot.
     pub fn seconds(&self, road: &super::Road) -> Option<f32> {
         // Boosters throw a car down the track at about this speed.
-        const BOOSTED: f32 = 95.0;
+        const BOOSTED: f32 = 60.0;
         let link = NavLink {
             from: road.from,
             to: road.to,
@@ -257,14 +294,14 @@ impl Mobility {
                     return None;
                 }
                 let trouble = if speed < min_speed * 1.1 { 1.5 } else { 0.0 };
-                road.length / min_speed.max(20.0) + 0.6 + trouble
+                road.length / min_speed.max(15.0) + 0.6 + trouble
             }
             LinkKind::Drop => {
                 let fall = (-road.rise).max(0.0);
                 // A long fall hurts heavy cars and everybody loses the way for a moment.
                 let ache = (fall / 45.0) * (self.mass / 90.0).clamp(0.6, 2.0);
                 // Nothing in the room is quicker than a booster, or the search would guess wrong.
-                ((2.0 * fall / GRAVITY).sqrt() + 0.4 + ache).max(road.length / BOOSTED)
+                ((2.0 * fall / self.fall).sqrt() + 0.4 + ache).max(road.length / BOOSTED)
             }
             LinkKind::Boost => road.length / BOOSTED + 0.2,
         })
@@ -307,8 +344,26 @@ mod tests {
     }
 
     #[test]
+    fn a_bend_leaves_some_steering_to_correct_with() {
+        for shell in Shell::ALL {
+            let m = mobility(shell);
+            for radius in [20.0, 35.0] {
+                let speed = m.bend_speed(radius);
+                assert!(speed > 12.0, "{shell:?} creeps around {radius}: {speed}");
+                let used = m.turn_radius(speed) / radius;
+                assert!(used < 0.92, "{shell:?} runs wide in {radius}: {used}");
+                let flat_out = speed > m.top_speed - 0.5;
+                assert!(flat_out || used > 0.85, "{shell:?} dawdles: {used}");
+            }
+        }
+        // Too tight for a long truck at any speed.
+        assert_eq!(mobility(Shell::Longhaul).bend_speed(5.0), 0.0);
+    }
+
+    #[test]
     fn classes_take_different_ways() {
-        let jump = road(LinkKind::Jump { min_speed: 64.0 }, 14.0, 60.0, -5.0);
+        // Far enough to need the boost.
+        let jump = road(LinkKind::Jump { min_speed: 70.0 }, 14.0, 60.0, -5.0);
         assert!(mobility(Shell::Zipline).seconds(&jump).is_some());
         assert!(mobility(Shell::Bulwark).seconds(&jump).is_none());
         assert!(mobility(Shell::Longhaul).seconds(&jump).is_none());

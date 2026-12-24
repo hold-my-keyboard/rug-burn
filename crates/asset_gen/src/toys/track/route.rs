@@ -11,8 +11,8 @@ use core_sim::units::GRAVITY;
 /// Distance between the fine samples of a run. Meshes use far fewer, picked by how much the road turns.
 pub const STEP: f32 = 0.25;
 /// Narrowest and widest lane the generator builds.
-pub const LANE_RANGE: (f32, f32) = (6.0, 14.0);
-pub const DEFAULT_LANE: f32 = 10.0;
+pub const LANE_RANGE: (f32, f32) = (6.0, 18.0);
+pub const DEFAULT_LANE: f32 = 12.0;
 /// How far the guard rails stand above the road on straights and on the inside of curves; outside they grow. The
 /// climbing help of the cars leaves everything alone that is made of
 /// [`PlasticTrack`](core_sim::surface::GroundSurface::PlasticTrack), or it would hoist them over every rail.
@@ -457,7 +457,7 @@ pub enum Bank {
 }
 
 /// Speed that automatic banks and rail heights are made for.
-const DESIGN_SPEED: f32 = 62.0;
+const DESIGN_SPEED: f32 = 53.0;
 /// Part of the ideal lean that is built; the rest is left to the tyres.
 const LEAN_SHARE: f32 = 0.52;
 const MAX_LEAN: f32 = 0.66;

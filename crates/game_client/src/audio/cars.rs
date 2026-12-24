@@ -14,6 +14,9 @@ use sound_gen::mix::Group;
 
 /// Units per metre of the fiction: a toy is driven at 1:64.
 const UNITS_PER_METRE: f32 = 1.5625;
+/// The motors and tyres were recorded for cars that went faster than ours do. This share of their
+/// speed sounds like all of it, or nobody would ever hear a car at full speed.
+const PACE: f32 = 0.6;
 /// The player's own motor stands in front of everything that goes on all the time, in dB...
 const OWN: f32 = 1.5;
 /// ...and those of the others behind it.
@@ -23,7 +26,7 @@ const OTHERS: f32 = -5.0;
 const MOTOR_REACH: f32 = 20.0;
 const TYRE_REACH: f32 = 16.0;
 /// Suspension speed in units/s that makes it squeak.
-const SQUEAK_AT: f32 = 26.0;
+const SQUEAK_AT: f32 = 16.0;
 
 /// What a vehicle looks like to the ear.
 #[derive(QueryData)]
@@ -197,7 +200,7 @@ pub fn engines(cars: Query<Heard>, mut stage: ResMut<Stage>) {
             },
             damage: smoothstep(0.45, 0.95, car.hurt()),
             spark: if car.status.emp > 0.0 { 0.0 } else { 1.0 },
-            speed: car.velocity.length() / UNITS_PER_METRE,
+            speed: car.velocity.length() / UNITS_PER_METRE / PACE,
             servo: clamp01(3.0 * (car.input.steer - car.state.steer).abs()),
         };
         let mut hold = Hold::new(
@@ -237,19 +240,20 @@ pub fn tyres(cars: Query<Heard>, mut stage: ResMut<Stage>) {
         // Spinning or locked wheels scrub at the speed of the rubber, not of the car.
         let rolling = 0.5 * (left + right).abs();
         let slip = if touching > 0.0 { car.state.skid } else { 0.0 };
+        let speed = if tyre == Tyre::Treads {
+            rolling.max(over_ground * 0.6)
+        } else {
+            over_ground.max(rolling * slip)
+        };
         let controls = GroundControls {
-            speed: if tyre == Tyre::Treads {
-                rolling.max(over_ground * 0.6)
-            } else {
-                over_ground.max(rolling * slip)
-            },
+            speed: speed / PACE,
             slip,
             press: touching / count,
             floor: floor_of(floor),
             weight: weight_of(car.stats.mass),
             wheelbase: (rear - front).max(1.0),
             flat: car.status.popped.count_ones() as f32 / count,
-            turn: right - left,
+            turn: (right - left) / PACE,
         };
         let mut hold = Hold::new(
             LoopKey::Car(car.vehicle.slot, CarSound::Tyres),

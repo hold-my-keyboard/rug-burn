@@ -21,7 +21,7 @@ const VANISH: f32 = 0.45;
 /// Parts smoke this long after they came off.
 const SMOKES: f32 = 1.1;
 /// A change of speed that sounds and looks like a hit.
-const BUMP: f32 = 14.0;
+const BUMP: f32 = 11.0;
 /// Faster than this nothing flies, however hard it was hit.
 const FASTEST: f32 = 150.0;
 
@@ -169,7 +169,7 @@ fn live(
         part.velocity = velocity.0;
         if hit > BUMP {
             let spot = fx.spot(at.translation);
-            touch_down(&mut fx, spot, velocity.0, (hit / 50.0).min(1.0), part.size);
+            touch_down(&mut fx, spot, velocity.0, (hit / 38.0).min(1.0), part.size);
         }
         if part.age < part.smokes {
             smoke(&mut fx, &mut part, at.translation, step);

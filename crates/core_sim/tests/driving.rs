@@ -80,13 +80,13 @@ fn classes_differ_in_speed_and_braking() {
     let speed = |c| range(&builds, c, &rows, |r| r.top);
     let time = |c| range(&builds, c, &rows, |r| r.to_90);
     let brake = |c| range(&builds, c, &rows, |r| r.brake);
-    // The fast ones cross the room, 480 units, in about five seconds.
-    assert!(speed(Muscle)[0] > 90.0 && speed(Buggy)[0] > 75.0);
+    // The fast ones cross the room, 480 units, in eight or nine seconds.
+    assert!(speed(Muscle)[0] > 54.0 && speed(Buggy)[0] > 45.0);
     assert!(speed(Tank)[1] < speed(Crawler)[0] && speed(Crawler)[1] < speed(Muscle)[0]);
     assert!(time(Buggy)[1] < time(Muscle)[0] && time(Muscle)[1] < time(BigRig)[0]);
     // A big rig cannot stop, a tank just does.
     assert!(
-        brake(BigRig)[0] > 1.4 * brake(Muscle)[1],
+        brake(BigRig)[0] > 1.3 * brake(Muscle)[1],
         "{:?}",
         brake(BigRig)
     );
@@ -192,7 +192,7 @@ fn jumps_end_on_the_wheels() {
     }
     let far = |c| range(&builds, c, &rows, |r| r.length);
     assert!(
-        far(VehicleClass::Buggy)[0] > 60.0,
+        far(VehicleClass::Buggy)[0] > 40.0,
         "{:?}",
         far(VehicleClass::Buggy)
     );
@@ -253,7 +253,7 @@ fn everybody_fits_through_a_gap_that_looks_wide_enough() {
     let (free, between) = (covered(false), covered(true));
     for ((build, free), between) in builds.iter().zip(free).zip(between) {
         assert!(
-            free > 60.0 && between > 0.97 * free,
+            free > 40.0 && between > 0.97 * free,
             "{}: {between} instead of {free}",
             title(build)
         );
@@ -406,7 +406,6 @@ fn cars_that_crash_do_not_merge_or_fly_away() {
 
 /// One minute in a messy room with somebody at the wheel who does not look.
 #[test]
-#[ignore = "known fault: a Ridgeback on slicks wedges itself in, see TODO.md"]
 fn nobody_gets_lost_in_a_messy_room() {
     let builds: Vec<Loadout> = builds();
     // ROOMS=20 tries that many different rooms.

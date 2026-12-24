@@ -3,12 +3,16 @@
 //! The shell table says what a body is (size, weight, wheels); this says how its tyres, springs and
 //! helpers behave. The six rows are meant to feel like six different games:
 //!
-//! * Buggy: grips hard, turns on a coin, lives in the air. It rarely lets go.
-//! * Muscle: loose at the back. It breaks away under power and on the handbrake, and holds the angle.
+//! * Buggy: grips hard and turns on a coin. It rarely lets go.
+//! * Muscle: long nose, loose tail. On the handbrake it swings out and holds the angle.
 //! * Crawler: soft and tall. Rolls over things instead of stopping for them.
 //! * Big rig: a lot of weight and weak brakes. It leans, it ploughs, it does not stop.
 //! * Tank: sits on its tracks, turns on the spot and shrugs.
 //! * Loader: strafes on roller wheels or glides on air, and always faces where it wants.
+//!
+//! What they share: they go where they are pointed. The steering asks for a turn the tyres can hold, the
+//! body follows it, and only the handbrake lets the tail go. Weight, momentum and how long the steering
+//! takes are what sets them apart, not how hard they are to keep on the road.
 
 use super::tyre::TyreShape;
 use crate::shells::VehicleClass;
@@ -32,17 +36,15 @@ pub enum Gearbox {
     Geared(u8),
 }
 
-/// The invisible hand on the steering wheel.
+/// What the handbrake does. Without it nobody slides.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Drift {
-    /// Slide angle in radians held with the stick into the turn.
+    /// Slide angle in radians at which the tail stops coming round.
     pub angle: f32,
-    /// How strongly the angle is held, 1/s².
-    pub hold: f32,
     /// How much of the slide the front wheels steer against by themselves, 0..1.
     pub counter: f32,
-    /// Turn in rad/s² the handbrake adds to swing the back out.
-    pub kick: f32,
+    /// How fast the car turns at full stick in rad/s: the tight turn.
+    pub tight: f32,
     /// Share of the speed a slide would cost that is given back on the throttle, 0..1.
     pub glide: f32,
 }
@@ -81,13 +83,18 @@ pub struct Handling {
     /// Braking and coasting in units/s².
     pub brake: f32,
     pub coast: f32,
-    /// How fast the steering follows the stick in and out, 1/s.
+    /// How fast the steering follows the stick in and out, 1/s. A key is down or up; this is what makes a
+    /// tap a small correction and a held key a full turn.
     pub steer_rate: [f32; 2],
+    /// How fast the car turns at full stick in rad/s, rolling slowly and at top speed. The tyres and the
+    /// steering lock may allow less, see [`turn_rate`](super::turn_rate).
+    pub turn: [f32; 2],
     pub drift: Drift,
     pub air: Air,
     /// Multiplier on the turning inertia of the body box.
     pub swing: f32,
-    /// Push into the ground at top speed, in g.
+    /// Push into the ground at top speed, in g. The springs know about it, so the body stays at its
+    /// height; what it changes is how well the tyres hold and how soon a car takes off over a crest.
     pub downforce: f32,
     /// How far the wheels are helped up a step, in units on top of what they roll over by
     /// themselves.
@@ -125,132 +132,132 @@ impl Handling {
 static HANDLING: [Handling; 6] = [
     // Buggy
     Handling {
-        front: axle(1.10, 1.1, tyre(0.13, 0.17, 0.90, 1.0, 0.45)),
-        rear: axle(1.13, 1.1, tyre(0.13, 0.18, 0.86, 1.0, 0.45)),
+        front: axle(1.10, 1.1, tyre(0.13, 0.17, 0.92, 0.8, 0.45)),
+        rear: axle(1.14, 1.1, tyre(0.13, 0.18, 0.90, 0.8, 0.45)),
         load_exponent: 0.92,
-        damping: [0.45, 0.75],
+        damping: [0.6, 0.9],
         roll_bar: [0.25, 0.25],
-        lean: 0.30,
-        squat: 0.30,
-        wheel_weight: 0.10,
-        wheelspin: 1.15,
+        lean: 0.3,
+        squat: 0.3,
+        wheel_weight: 0.1,
+        wheelspin: 1.08,
         locked_rear: false,
-        brake: 130.0,
-        coast: 9.0,
-        steer_rate: [9.0, 13.0],
+        brake: 78.0,
+        coast: 7.0,
+        steer_rate: [5.5, 8.0],
+        turn: [2.7, 1.8],
         drift: Drift {
-            angle: 0.42,
-            hold: 60.0,
-            counter: 0.6,
-            kick: 26.0,
-            glide: 0.70,
+            angle: 0.36,
+            counter: 0.5,
+            tight: 3.5,
+            glide: 0.75,
         },
         air: Air {
-            control: 11.0,
-            level: 34.0,
-            float: 0.22,
+            control: 6.0,
+            level: 22.0,
+            float: -0.05,
         },
         swing: 0.8,
-        downforce: 0.35,
+        downforce: 0.8,
         climb: 1.3,
-        hop: 24.0,
+        hop: 18.0,
         gearbox: Gearbox::Electric,
     },
     // Muscle
     Handling {
-        front: axle(1.05, 1.0, tyre(0.12, 0.15, 0.86, 1.2, 0.45)),
-        rear: axle(0.88, 1.35, tyre(0.15, 0.15, 0.72, 1.6, 0.50)),
-        load_exponent: 0.86,
-        damping: [0.40, 0.70],
-        roll_bar: [0.30, 0.45],
+        front: axle(1.05, 1.0, tyre(0.12, 0.15, 0.88, 1.0, 0.45)),
+        rear: axle(1.00, 1.25, tyre(0.15, 0.16, 0.80, 1.1, 0.50)),
+        load_exponent: 0.88,
+        damping: [0.58, 0.9],
+        roll_bar: [0.3, 0.45],
         lean: 0.42,
         squat: 0.55,
         wheel_weight: 0.13,
-        wheelspin: 1.35,
+        wheelspin: 1.18,
         locked_rear: true,
-        brake: 105.0,
-        coast: 9.0,
-        steer_rate: [6.5, 10.0],
+        brake: 64.0,
+        coast: 6.5,
+        steer_rate: [4.6, 7.0],
+        turn: [2.4, 1.65],
         drift: Drift {
             angle: 0.72,
-            hold: 48.0,
             counter: 0.9,
-            kick: 20.0,
+            tight: 3.3,
             glide: 0.85,
         },
         air: Air {
-            control: 5.0,
-            level: 24.0,
-            float: 0.05,
+            control: 3.5,
+            level: 16.0,
+            float: -0.12,
         },
         swing: 0.95,
-        downforce: 0.35,
-        climb: 1.0,
-        hop: 13.0,
+        downforce: 0.8,
+        climb: 1.2,
+        hop: 11.0,
         gearbox: Gearbox::Geared(5),
     },
     // Crawler
     Handling {
-        front: axle(0.95, 1.25, tyre(0.16, 0.22, 0.92, 0.8, 0.70)),
-        rear: axle(0.97, 1.25, tyre(0.16, 0.22, 0.92, 0.8, 0.70)),
+        front: axle(0.95, 1.25, tyre(0.16, 0.22, 0.93, 0.7, 0.70)),
+        rear: axle(0.97, 1.25, tyre(0.16, 0.22, 0.93, 0.7, 0.70)),
         load_exponent: 0.94,
-        damping: [0.45, 0.70],
-        roll_bar: [0.10, 0.10],
-        lean: 0.32,
-        squat: 0.45,
-        wheel_weight: 0.20,
-        wheelspin: 1.1,
+        damping: [0.62, 0.92],
+        roll_bar: [0.14, 0.14],
+        lean: 0.3,
+        squat: 0.42,
+        wheel_weight: 0.2,
+        wheelspin: 1.06,
         locked_rear: false,
-        brake: 90.0,
-        coast: 14.0,
-        steer_rate: [4.6, 7.0],
+        brake: 58.0,
+        coast: 9.0,
+        steer_rate: [3.9, 6.0],
+        turn: [2.2, 1.6],
         drift: Drift {
-            angle: 0.32,
-            hold: 30.0,
-            counter: 0.3,
-            kick: 10.0,
-            glide: 0.65,
+            angle: 0.3,
+            counter: 0.4,
+            tight: 3.0,
+            glide: 0.7,
         },
         air: Air {
-            control: 3.0,
-            level: 14.0,
-            float: 0.0,
+            control: 2.0,
+            level: 11.0,
+            float: -0.15,
         },
         swing: 1.0,
-        downforce: 0.10,
+        downforce: 0.5,
         climb: 2.6,
         hop: 0.0,
         gearbox: Gearbox::Geared(3),
     },
     // Big rig
     Handling {
-        front: axle(0.72, 0.8, tyre(0.12, 0.19, 0.84, 1.0, 0.60)),
-        rear: axle(0.80, 0.8, tyre(0.13, 0.17, 0.82, 1.0, 0.60)),
-        load_exponent: 0.88,
-        damping: [0.50, 0.80],
-        roll_bar: [0.60, 0.60],
-        lean: 0.30,
-        squat: 0.40,
+        front: axle(0.80, 0.8, tyre(0.12, 0.19, 0.86, 1.0, 0.60)),
+        rear: axle(0.86, 0.8, tyre(0.13, 0.17, 0.84, 1.0, 0.60)),
+        load_exponent: 0.9,
+        damping: [0.62, 0.92],
+        roll_bar: [0.6, 0.6],
+        lean: 0.28,
+        squat: 0.38,
         wheel_weight: 0.16,
-        wheelspin: 1.1,
+        wheelspin: 1.05,
         locked_rear: false,
-        brake: 38.0,
-        coast: 4.0,
-        steer_rate: [3.0, 4.5],
+        brake: 26.0,
+        coast: 3.0,
+        steer_rate: [2.8, 4.2],
+        turn: [1.65, 1.2],
         drift: Drift {
-            angle: 0.25,
-            hold: 16.0,
-            counter: 0.2,
-            kick: 7.0,
-            glide: 0.45,
+            angle: 0.24,
+            counter: 0.3,
+            tight: 2.3,
+            glide: 0.55,
         },
         air: Air {
-            control: 1.0,
-            level: 8.0,
-            float: -0.10,
+            control: 0.8,
+            level: 7.0,
+            float: -0.25,
         },
         swing: 1.1,
-        downforce: 0.10,
+        downforce: 0.4,
         climb: 1.5,
         hop: 0.0,
         gearbox: Gearbox::Geared(6),
@@ -260,63 +267,63 @@ static HANDLING: [Handling; 6] = [
         front: axle(0.85, 1.0, tyre(0.18, 0.26, 0.95, 0.8, 0.60)),
         rear: axle(0.85, 1.0, tyre(0.18, 0.26, 0.95, 0.8, 0.60)),
         load_exponent: 0.96,
-        damping: [0.65, 0.90],
-        roll_bar: [0.20, 0.20],
-        lean: 0.35,
-        squat: 0.55,
+        damping: [0.7, 0.95],
+        roll_bar: [0.2, 0.2],
+        lean: 0.32,
+        squat: 0.5,
         wheel_weight: 0.22,
         wheelspin: 1.05,
         locked_rear: false,
-        brake: 95.0,
-        coast: 30.0,
-        steer_rate: [5.0, 8.0],
+        brake: 62.0,
+        coast: 19.0,
+        steer_rate: [3.8, 6.0],
+        turn: [1.8, 1.6],
         drift: Drift {
             angle: 0.0,
-            hold: 0.0,
             counter: 0.0,
-            kick: 0.0,
-            glide: 0.60,
+            tight: 0.0,
+            glide: 0.6,
         },
         air: Air {
-            control: 0.5,
-            level: 7.0,
-            float: -0.15,
+            control: 0.4,
+            level: 6.0,
+            float: -0.25,
         },
         swing: 1.0,
-        downforce: 0.0,
+        downforce: 0.3,
         climb: 2.0,
         hop: 0.0,
         gearbox: Gearbox::Geared(2),
     },
     // Loader
     Handling {
-        front: axle(0.90, 1.0, tyre(0.14, 0.16, 0.92, 0.9, 0.45)),
-        rear: axle(0.90, 1.0, tyre(0.14, 0.16, 0.92, 0.9, 0.45)),
+        front: axle(0.90, 1.0, tyre(0.14, 0.16, 0.93, 0.8, 0.45)),
+        rear: axle(0.90, 1.0, tyre(0.14, 0.16, 0.93, 0.8, 0.45)),
         load_exponent: 0.94,
-        damping: [0.50, 0.80],
-        roll_bar: [0.30, 0.30],
-        lean: 0.35,
-        squat: 0.40,
+        damping: [0.62, 0.9],
+        roll_bar: [0.3, 0.3],
+        lean: 0.32,
+        squat: 0.38,
         wheel_weight: 0.12,
         wheelspin: 1.05,
         locked_rear: false,
-        brake: 95.0,
-        coast: 40.0,
-        steer_rate: [7.0, 11.0],
+        brake: 62.0,
+        coast: 24.0,
+        steer_rate: [5.0, 8.0],
+        turn: [2.2, 1.8],
         drift: Drift {
             angle: 0.0,
-            hold: 0.0,
             counter: 0.0,
-            kick: 0.0,
-            glide: 0.60,
+            tight: 0.0,
+            glide: 0.6,
         },
         air: Air {
-            control: 4.0,
-            level: 18.0,
-            float: 0.05,
+            control: 2.5,
+            level: 12.0,
+            float: -0.1,
         },
         swing: 0.9,
-        downforce: 0.10,
+        downforce: 0.4,
         climb: 1.2,
         hop: 0.0,
         gearbox: Gearbox::Electric,
@@ -324,7 +331,7 @@ static HANDLING: [Handling; 6] = [
 ];
 
 /// The air cushion under a hover shell: a wide, lazy "tyre" that lets it glide around corners.
-pub static CUSHION: Axle = axle(1.25, 1.4, tyre(0.60, 0.70, 0.98, 0.5, 1.20));
+pub static CUSHION: Axle = axle(1.25, 1.4, tyre(0.32, 0.26, 0.98, 0.5, 0.70));
 
 #[cfg(test)]
 mod tests {
@@ -340,6 +347,9 @@ mod tests {
                 assert!(a.tyre.slide > 0.4 && a.tyre.slide < 1.0);
             }
             assert!((0.0..=1.0).contains(&h.lean) && (0.0..=1.0).contains(&h.squat));
+            // Tame at speed, and the handbrake is the way to turn faster.
+            assert!(h.turn[0] > h.turn[1] && h.turn[1] > 1.0, "{class:?}");
+            assert!(h.drift.angle == 0.0 || h.drift.tight > h.turn[0] * 1.2);
         }
         assert_eq!(
             Handling::of(VehicleClass::Tank).drift.angle,

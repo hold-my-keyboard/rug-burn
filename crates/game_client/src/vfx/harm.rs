@@ -110,7 +110,7 @@ fn flames(
     step: f32,
     place: impl Fn(&mut Fx) -> Vec3,
 ) {
-    let wind = (Vec3::Y * 26.0 - velocity * 0.6).normalize_or(Vec3::Y);
+    let wind = (Vec3::Y * 26.0 - velocity).normalize_or(Vec3::Y);
     for _ in 0..fx.count(spot.at, rate * step) {
         let at = place(fx);
         let puff = Puff {

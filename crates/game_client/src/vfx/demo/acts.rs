@@ -2,6 +2,7 @@
 
 use super::{Act, ME, Play, Stage};
 use bevy::prelude::*;
+use core_sim::combat::SHELL_GRAVITY;
 use core_sim::prelude::*;
 
 const GATLING: DamageSource = DamageSource::Primary(PrimaryWeapon::NailGatling);
@@ -31,7 +32,7 @@ fn cannon(s: &mut Stage, t: u32) {
     let (from, velocity) = (s.at(-12.0, 2.4, 9.0), Vec3::new(98.0, 14.0, -66.0));
     if t == 0 {
         s.fire(CANNON, from, from + velocity);
-        s.throw(ProjectileKind::Shell, from, velocity, GRAVITY, 0.2);
+        s.throw(ProjectileKind::Shell, from, velocity, SHELL_GRAVITY, 0.2);
     }
     if t == 12 {
         let at = s.at(7.0, 0.3, -4.0);
@@ -117,7 +118,7 @@ fn glob(
         let from = s.at(-10.0, 2.0, 5.0);
         let velocity = Vec3::new(34.0, 14.0, -17.0);
         s.fire(DamageSource::Secondary(weapon), from, from + velocity);
-        s.throw(kind, from, velocity, GRAVITY, 0.6);
+        s.throw(kind, from, velocity, SHELL_GRAVITY, 0.6);
     }
     if t == 36 {
         let point = s.at(8.0, 0.1, -4.0);
@@ -205,7 +206,7 @@ fn hits_on_cars(s: &mut Stage, t: u32) {
 }
 
 fn ram(s: &mut Stage, t: u32) {
-    for (tick, x, strength) in [(0, -9.0, 1200.0), (30, 0.0, 4000.0), (60, 9.0, 9000.0)] {
+    for (tick, x, strength) in [(0, -9.0, 700.0), (30, 0.0, 2300.0), (60, 9.0, 5000.0)] {
         if t == tick {
             let point = s.at(x, 1.4, 0.0);
             s.cue(FxCue::Ram {
@@ -243,7 +244,7 @@ fn wreck(s: &mut Stage, t: u32) {
 }
 
 fn landing(s: &mut Stage, t: u32) {
-    for (tick, x, speed) in [(0, -9.0, 18.0), (30, 0.0, 32.0), (60, 9.0, 55.0)] {
+    for (tick, x, speed) in [(0, -9.0, 12.0), (30, 0.0, 20.0), (60, 9.0, 36.0)] {
         if t == tick {
             let point = s.at(x, 0.0, 0.0);
             s.cue(FxCue::Landed {

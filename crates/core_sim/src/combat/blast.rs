@@ -6,6 +6,7 @@ use super::tuning::*;
 use super::types::*;
 use crate::arena::PropId;
 use crate::fx::FxCue;
+use crate::stats::VehicleStats;
 use crate::surface::GroundSurface;
 use crate::units::TICK;
 use crate::vehicle::SlotId;
@@ -48,21 +49,25 @@ pub fn kick(speed: f32, mass: f32) -> f32 {
 }
 
 /// Turns [`Knock`]s into speed. Limits keep a pile-up of explosions from launching anybody into
-/// orbit.
-pub fn apply_knocks(mut knocks: MessageReader<Knock>, mut bodies: Query<(Forces, &ComputedMass)>) {
+/// orbit, and a car that is shot at on the road.
+pub fn apply_knocks(
+    mut knocks: MessageReader<Knock>,
+    mut bodies: Query<(Forces, &ComputedMass, Option<&VehicleStats>)>,
+) {
     for knock in knocks.read() {
         if !knock.impulse.is_finite() || !knock.point.is_finite() {
             continue;
         }
-        let Ok((mut forces, mass)) = bodies.get_mut(knock.target) else {
+        let Ok((mut forces, mass, car)) = bodies.get_mut(knock.target) else {
             continue;
         };
-        let limit = KNOCK_MAX_SPEED * mass.value();
-        let impulse = knock.impulse.clamp_length_max(limit);
+        let (kind, bounce) = car.map_or((1, 1.0), |car| (0, car.bounce));
+        let limit = KNOCK_MAX_SPEED[kind] * mass.value();
+        let impulse = (knock.impulse * bounce).clamp_length_max(limit);
         let before = forces.angular_velocity();
         forces.apply_linear_impulse_at_point(impulse, knock.point);
-        let spin = (forces.angular_velocity() - before) * KNOCK_LEVER;
-        *forces.angular_velocity_mut() = before + spin.clamp_length_max(KNOCK_MAX_SPIN);
+        let spin = (forces.angular_velocity() - before) * KNOCK_LEVER[kind];
+        *forces.angular_velocity_mut() = before + spin.clamp_length_max(KNOCK_MAX_SPIN[kind]);
     }
 }
 
@@ -139,7 +144,7 @@ pub fn explode(
             }
             out.knocks.write(Knock {
                 target: entity,
-                impulse: lifted(away) * kick(BLAST_KICK * share * blast.kick, mass),
+                impulse: lifted(away) * kick(BLAST_TOSS * share * blast.kick, mass),
                 point: at,
             });
             if let Some(by) = blast.from {

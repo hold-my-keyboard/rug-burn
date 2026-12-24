@@ -8,13 +8,13 @@ use sound_gen::bank::Sfx;
 use sound_gen::dsp::{Rng, inverse_lerp, lerp};
 
 /// Contact strengths (mass times speed) of a nudge and of a head-on crash of two heavy cars.
-const RAM: (f32, f32) = (250.0, 9000.0);
+const RAM: (f32, f32) = (140.0, 5000.0);
 /// Share of that range where a knock becomes a crash.
 const CRASH: f32 = 0.38;
 /// Downward speeds of a hop and of a fall from the desk, units/s.
-const FALL: (f32, f32) = (8.0, 75.0);
+const FALL: (f32, f32) = (6.0, 50.0);
 /// From here the springs hit their stops.
-const BOTTOM_OUT: f32 = 46.0;
+const BOTTOM_OUT: f32 = 32.0;
 
 /// What a car ran into.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -249,15 +249,15 @@ mod tests {
 
     #[test]
     fn a_crash_is_louder_than_a_nudge() {
-        assert_eq!(crash(300.0).sfx, Sfx::MetalLight);
-        assert_eq!(crash(8000.0).sfx, Sfx::MetalHeavy);
-        assert!(crash(8000.0).level > crash(2500.0).level);
+        assert_eq!(crash(170.0).sfx, Sfx::MetalLight);
+        assert_eq!(crash(4500.0).sfx, Sfx::MetalHeavy);
+        assert!(crash(4500.0).level > crash(1400.0).level);
     }
 
     #[test]
     fn plastic_clatters_and_metal_crunches() {
         let heard = |one, other| -> Vec<Sfx> {
-            let shots = rams(8000.0, one, Rammed::Car { plastic: other });
+            let shots = rams(4500.0, one, Rammed::Car { plastic: other });
             shots.iter().map(|s| s.sfx).collect()
         };
         assert_eq!(heard(false, false), [Sfx::MetalHeavy]);
@@ -268,7 +268,7 @@ mod tests {
 
     #[test]
     fn furniture_answers_with_its_own_voice() {
-        let on = |met| rams(5000.0, false, Rammed::Thing(met));
+        let on = |met| rams(2800.0, false, Rammed::Thing(met));
         let sofa = on(Met::Surface(GroundSurface::Fabric));
         assert_eq!(sofa[0].sfx, Sfx::FabricHeavy);
         // The body is hardly heard behind a cushion, and clearly on a book.
@@ -284,11 +284,11 @@ mod tests {
             landing(HERE, speed, weight, floor, 0.0, &mut |s| shots.push(s));
             shots
         };
-        let on = |floor| land(60.0, 0.8, floor)[0].sfx;
+        let on = |floor| land(40.0, 0.8, floor)[0].sfx;
         assert_eq!(on(GroundSurface::Carpet), Sfx::LandSoftHeavy);
         assert_eq!(on(GroundSurface::PlasticTrack), Sfx::LandPlasticHeavy);
         assert_eq!(on(GroundSurface::Hardwood), Sfx::LandHeavy);
-        let buggy = land(20.0, 0.0, GroundSurface::Hardwood);
+        let buggy = land(13.0, 0.0, GroundSurface::Hardwood);
         assert_eq!((buggy.len(), buggy[0].sfx), (1, Sfx::LandLight));
     }
 

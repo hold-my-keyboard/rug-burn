@@ -39,6 +39,21 @@ pub struct Lane {
     pub half: f32,
 }
 
+impl Lane {
+    /// Its middle, for the steering help.
+    pub fn middle(&self) -> core_sim::lanes::Lane {
+        let length = self.route.length();
+        let count = (length / MIDDLE_STEP).ceil().max(1.0) as usize;
+        core_sim::lanes::Lane {
+            name: self.name,
+            points: (0..=count)
+                .map(|i| self.route.at(length * i as f32 / count as f32).pos)
+                .collect(),
+            half: self.half,
+        }
+    }
+}
+
 /// How far a track's driving surface lies above whatever the track lies on.
 pub const DECK: f32 = track::DECK;
 /// Half the length of a booster pad.
@@ -87,6 +102,9 @@ pub struct Road {
     pub width: f32,
     pub thickness: f32,
     pub ground: GroundSurface,
+    /// How a track opens toward an end that cars drive onto: this much wider at the very end, and back to
+    /// its own width after this much way.
+    opening: (f32, f32),
     make: Make,
     /// Filled down to this height for the physics; whatever stands below hides the emptiness.
     base: Option<f32>,
@@ -100,6 +118,7 @@ impl Road {
             width: track::DEFAULT_LANE,
             thickness: DECK,
             ground: GroundSurface::PlasticTrack,
+            opening: OPENING,
             make: Make::Track {
                 ends: [End::Open; 2],
                 clamps: Vec::new(),
@@ -118,6 +137,7 @@ impl Road {
             width,
             thickness: 1.2,
             ground: GroundSurface::Hardwood,
+            opening: OPENING,
             make: Make::Bent(|size, detail| stationery::ruler(size, detail).piece),
             base: None,
         }
@@ -175,6 +195,18 @@ impl Road {
         self
     }
 
+    /// Another width than usual.
+    pub fn wide(mut self, width: f32) -> Self {
+        self.width = width;
+        self
+    }
+
+    /// A longer or wider funnel than usual where cars drive onto it: how much wider, over how much way.
+    pub fn opens(mut self, wider: f32, within: f32) -> Self {
+        self.opening = (wider, within);
+        self
+    }
+
     /// How the two ends of a track are finished.
     pub fn ends(mut self, start: End, end: End) -> Self {
         if let Make::Track { ends, .. } = &mut self.make {
@@ -200,6 +232,24 @@ impl Road {
         self
     }
 
+    /// Drivable width at a distance from the start of a road of this length. Tracks open toward an end that
+    /// cars drive onto.
+    fn width_at(&self, at: f32, length: f32) -> f32 {
+        let Make::Track { ends, .. } = &self.make else {
+            return self.width;
+        };
+        let (wider, within) = self.opening;
+        let open = |end: End, far: f32| {
+            let near = (1.0 - far / within).clamp(0.0, 1.0);
+            if end == End::Apron {
+                near * near * (3.0 - 2.0 * near)
+            } else {
+                0.0
+            }
+        };
+        self.width + wider * open(ends[0], at).max(open(ends[1], length - at))
+    }
+
     /// Closed below, down to this height: nobody gets stuck under the low end of a ramp.
     pub fn filled_to(mut self, base: f32) -> Self {
         self.base = Some(base);
@@ -210,6 +260,11 @@ impl Road {
 /// The boards of a road's mouth: thickness, height and length, and the angle by which they open.
 const MOUTH: Vec3 = Vec3::new(0.8, 2.2, 8.0);
 const FLARE: f32 = 0.6;
+/// A track opens like a funnel where cars drive onto it: this much wider at its very end, and back to its
+/// own width after this much way.
+const OPENING: (f32, f32) = (5.0, 15.0);
+/// Distance between two points of a lane's middle, for the steering help.
+const MIDDLE_STEP: f32 = 3.0;
 /// How far behind the edge of a filled road the cardboard stands that closes the space below. Books and
 /// boxes under the road reach a little further out and stay in sight.
 const SKIRT: f32 = 1.4;
@@ -345,7 +400,7 @@ impl Kit {
                         pos: s.pos,
                         forward: s.along,
                         up: s.up,
-                        width: road.width,
+                        width: road.width_at(s.s, route.length()),
                     })
                     .collect();
                 let mut run = track::Route::from_waypoints(&points).with_ends(ends[0], ends[1]);
@@ -381,18 +436,19 @@ impl Kit {
         self.lanes.push(lane);
     }
 
-    /// Two boards on the ground in front of a track, flared like the mouth of a funnel, for a track that
-    /// one has to hit at speed. Their inner ends stand where the rails begin.
-    pub fn mouth(&mut self, route: &Route) {
+    /// Boards on the ground in front of a track, flared like the mouth of a funnel, for a track that one has
+    /// to hit at speed. Their inner ends stand where the rails begin.
+    pub fn mouth(&mut self, route: &Route, road: &Road, sides: &[Side]) {
         let start = route.at(0.0);
         let (ahead, right) = (
             start.along.with_y(0.0).normalize_or(Vec3::NEG_Z),
             start.right(),
         );
         let half = MOUTH / 2.0;
-        for side in [-1.0, 1.0] {
-            let rail =
-                start.pos - Vec3::Y * DECK + right * side * (track::DEFAULT_LANE / 2.0 + half.x);
+        for side in sides {
+            let side = if *side == Side::Left { -1.0 } else { 1.0 };
+            let edge = road.width_at(0.0, route.length()) / 2.0;
+            let rail = start.pos - Vec3::Y * DECK + right * side * (edge + half.x);
             let out = right * side * FLARE.sin() - ahead * FLARE.cos();
             let mut board = Piece::default();
             board.add_board(

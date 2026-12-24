@@ -99,7 +99,7 @@ mod tests {
         let mut rng = SimRng::seeded(9);
         for _ in 0..200 {
             let feet = Vec3::new(rng.range(-90.0, 90.0), 0.0, rng.range(-90.0, 90.0));
-            let velocity = Vec3::new(rng.range(-45.0, 45.0), 0.0, rng.range(-45.0, 45.0));
+            let velocity = Vec3::new(rng.range(-28.0, 28.0), 0.0, rng.range(-28.0, 28.0));
             if feet.length() < 20.0 {
                 continue;
             }

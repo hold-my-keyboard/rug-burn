@@ -32,7 +32,7 @@ const HELD: u8 = 3;
 /// What `returns_in` says while nobody knows when.
 const LATER: f32 = 1000.0;
 /// Keeps marbles slow enough to stay between the rails.
-const ROLLING_DRAG: f32 = 0.6;
+const ROLLING_DRAG: f32 = 0.36;
 /// A thing slower than this falls asleep: 1 unit per second, 20 degrees per second.
 const STILL: SleepThreshold = SleepThreshold {
     linear: 0.2,

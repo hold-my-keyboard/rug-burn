@@ -66,11 +66,11 @@ impl Brain {
             let places: Vec<Vec3> = (0..LOOK_AHEAD.min(gates.len()))
                 .map(|i| past(next + i))
                 .collect();
-            self.plan(me, &places, 60.0, world, skill);
+            self.plan(me, &places, 40.0, world, skill);
             // A new gate must not have to wait.
             self.plan_in = 0.25;
         }
-        self.follow(me, motion, place, 60.0, BoostWish::Handy, world, skill)
+        self.follow(me, motion, place, 40.0, BoostWish::Handy, world, skill)
     }
 }
 

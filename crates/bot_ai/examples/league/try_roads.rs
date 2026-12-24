@@ -10,7 +10,7 @@ use core_sim::prelude::*;
 use std::collections::BTreeMap;
 
 /// Seconds a road may take beyond three times its estimate.
-const PATIENCE: f32 = 6.0;
+const PATIENCE: f32 = 9.0;
 
 /// One road for one car, with the way to get onto it.
 #[derive(Clone, Debug)]
@@ -81,7 +81,7 @@ impl Bumps {
 }
 
 /// Feels the ground along a road, a little left and right of the middle too.
-fn bumps(space: &SpatialQuery, from: Vec3, to: Vec3) -> Bumps {
+fn bumps(space: &Space, from: Vec3, to: Vec3) -> Bumps {
     /// Distance between two samples.
     const PITCH: f32 = 0.4;
     /// How far above and below the line the ground is looked for.
@@ -117,7 +117,7 @@ fn bumps(space: &SpatialQuery, from: Vec3, to: Vec3) -> Bumps {
 
 /// The ground along every road of the arena.
 fn feel(app: &mut App) -> Vec<Bumps> {
-    let mut state = SystemState::<(SpatialQuery, Res<RoadMap>)>::new(app.world_mut());
+    let mut state = SystemState::<(Space, Res<RoadMap>)>::new(app.world_mut());
     let Ok((space, map)) = state.get(app.world()) else {
         return Vec::new();
     };

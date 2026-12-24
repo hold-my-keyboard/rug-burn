@@ -96,7 +96,7 @@ fn through(b: &mut Builder) {
         .go(83.0, PERCH - y)
         .go(28.0, 0.0)
         .finish();
-    b.kit.road(&high, &Road::ruler("yardstick", 9.6));
+    b.kit.road(&high, &Road::ruler("yardstick", 11.0));
     let last = b.nav.along(&high, "ys", Way::both(Z::Bookshelf, WIDE), &[]);
     b.nav.drive("shelf_w", "ys0", WIDE);
     b.nav.drive(&format!("ys{}", last - 1), "perch", WIDE);

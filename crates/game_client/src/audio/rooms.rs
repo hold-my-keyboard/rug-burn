@@ -7,7 +7,6 @@
 use super::ears::{Ears, Place};
 use super::stage::{Hold, LoopKey, RoomSound, Stage};
 use arena_bedroom::plan;
-use avian3d::prelude::*;
 use bevy::prelude::*;
 use core_sim::layers::sight_filter;
 use core_sim::prelude::*;
@@ -116,7 +115,7 @@ fn softness(surface: GroundSurface) -> f32 {
 /// Feels for the walls and tells the mixer when the place has changed.
 pub fn feel(
     ears: Res<Ears>,
-    space: SpatialQuery,
+    space: Space,
     surfaces: Query<&GroundSurface>,
     mut walls: ResMut<Walls>,
     stage: Res<Stage>,

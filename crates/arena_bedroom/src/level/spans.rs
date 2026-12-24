@@ -2,6 +2,7 @@
 
 use super::Builder;
 use super::data::{Motion, MoverDef, VolumeDef};
+use super::dresser::WINDY_X;
 use super::kit::{DECK, Road, Side};
 use super::nav::{WIDE, Way};
 use super::route::{Draft, NORTH, Route, SOUTH};
@@ -15,7 +16,7 @@ use core_sim::arena::{Volume, VolumeEffect};
 use core_sim::nav::NavZone as Z;
 
 /// Speed a car has when it leaves the booster of the orange track.
-const BOOST: f32 = 90.0;
+const BOOST: f32 = 60.0;
 /// Radius of the big banked curve over the rug.
 const CURVE: f32 = 64.0;
 /// Way on the desk, from there to the curve, from the curve to the bed, and over its edge.
@@ -24,7 +25,7 @@ const NORTH_LEG: f32 = 78.0;
 const WEST_LEG: f32 = 107.0;
 const ARRIVE: f32 = 8.0;
 /// Height of the quilt where the track lies on it.
-const QUILT: f32 = 55.0;
+const QUILT: f32 = 55.2;
 /// The booster sits this far behind the curve.
 const PAD: f32 = 32.0;
 /// Thickness of the desk's and of the dresser's top.
@@ -54,7 +55,7 @@ pub fn orange() -> Route {
 
 /// From the dresser around the corner to the desk.
 pub fn windy() -> Route {
-    Draft::new(Vec3::new(212.0, DRESSER.max.y + DECK, -50.0), NORTH)
+    Draft::new(Vec3::new(WINDY_X, DRESSER.max.y + DECK, -50.0), NORTH)
         .go(12.0, 0.0)
         .go(54.0, -3.0)
         .left(48.0, 90.0, DESK.max.y - DRESSER.max.y + 3.0, 6.0)
@@ -71,8 +72,7 @@ pub fn build(b: &mut Builder) {
     let road = Road::track("windy_track")
         .ends(End::Apron, End::Apron)
         .clamped(12.0, DRESSER_BOARD, false)
-        .clamped(at_desk, DESK_BOARD, true)
-        .open(Side::Left, 88.0, 124.0);
+        .clamped(at_desk, DESK_BOARD, true);
     // The strip in front of the dresser's north side stays free: between it and a post is less room
     // than a big rig needs.
     let strip = span(192.0, -1.0, -72.0, 238.0, 90.0, -61.0);
@@ -92,7 +92,7 @@ fn express(b: &mut Builder) {
         .booster(pad, BOOST);
     b.kit.road(&orange, &road);
     // One turns into it at speed, right at the edge of the desk.
-    b.kit.mouth(&orange);
+    b.kit.mouth(&orange, &road, &[Side::Left, Side::Right]);
     let marks = [pad - 10.0, pad + 18.0];
     let count = b
         .nav
@@ -117,7 +117,7 @@ fn fan(b: &mut Builder) {
     let spec = FanSpec::default();
     let foot = Vec3::new(224.0, CHEST.max.y, -194.0);
     let head = foot + spec.pivot();
-    // Towards the middle of the curve and on over its open inner side.
+    // Towards the middle of the curve and on over its inner side.
     let aim = Vec3::new(196.0, head.y, -148.0);
     let ahead = (aim - head).normalize_or(Vec3::NEG_X);
     let turn = Transform::default().looking_to(ahead, Vec3::Y).rotation;
@@ -154,7 +154,7 @@ fn fan(b: &mut Builder) {
         volume: Volume {
             half: Vec3::new(17.0, 14.0, reach / 2.0),
             effect: VolumeEffect::Wind {
-                strength: 46.0,
+                strength: 10.0,
                 sway: SWAY,
                 period: PERIOD,
             },

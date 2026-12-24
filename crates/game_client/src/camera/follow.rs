@@ -4,6 +4,7 @@ use super::aim::Aim;
 use super::assist::Assist;
 use super::boom::{Boom, SKIN, Surroundings, over_cars};
 use super::cover::landmarks;
+use super::framing::Taste;
 use super::free::FreeCamera;
 use super::math::{direction, ease, smooth, wrap, yaw_of};
 use super::moments::{Director, Flight, Stage, View};
@@ -12,7 +13,7 @@ use super::rig::{CIRCLE_PITCH, CameraRig, Look, Subject, orbit};
 use super::shake::Shake;
 use crate::cli::Args;
 use crate::input::{Action, Controls, Grip, LookInput};
-use crate::prefs::ControlPrefs;
+use crate::prefs::{ControlPrefs, DrivePrefs};
 use crate::vehicles::{self, VehicleModel};
 use avian3d::prelude::*;
 use bevy::prelude::*;
@@ -24,8 +25,8 @@ use std::f32::consts::TAU;
 
 /// Seconds without a movement of mouse or stick before the view swings back behind the car. A
 /// mouse rests where its owner wants to look, a stick springs back by itself.
-const MOUSE_PATIENCE: f32 = 1.4;
-const STICK_PATIENCE: f32 = 0.7;
+const MOUSE_PATIENCE: f32 = 2.0;
+const STICK_PATIENCE: f32 = 0.9;
 /// Distance from the remains of a car, and how high above them the camera looks.
 const REMAINS_DISTANCE: f32 = 19.0;
 const REMAINS_HEIGHT: f32 = 1.6;
@@ -38,7 +39,7 @@ const SAME_BLAST: f32 = 0.3;
 /// not there at all at these distances.
 const CROWD: (f32, f32) = (5.0, 15.0);
 /// How much further away the camera circles the car after the final whistle.
-const FINALE_STRETCH: f32 = 1.45;
+const FINALE_STRETCH: f32 = 1.25;
 /// Rate at which the lens rises over the roof of another car, and the most it rises.
 const LIFT_RATE: f32 = 9.0;
 const LIFT_LIMIT: f32 = 12.0;
@@ -89,8 +90,8 @@ impl Machinery {
     /// the camera cuts to the side with the most room and stays there.
     fn find_room(&mut self, world: Surroundings, rig: &mut CameraRig, dt: f32) {
         let (pivot, reach, from) = (rig.pivot, rig.reach(), rig.yaw);
-        let room = |yaw: f32, pitch: f32| world.leave(pivot, orbit(yaw, pitch, 0.0), reach);
-        let here = room(from, rig.pitch);
+        let room = |arm: Vec3| world.leave(pivot, arm, reach);
+        let here = room(rig.arm(from, rig.pitch));
         self.cramped += dt;
         if here > ROOMY * reach {
             self.cramped = self.cramped.min(0.0);
@@ -105,7 +106,7 @@ impl Machinery {
             for side in 0..SIDES {
                 let turn = wrap(TAU * f32::from(side) / f32::from(SIDES));
                 let cost = TURN_COST * turn.abs() + STEEP_COST * (CIRCLE_PITCH - pitch);
-                let worth = room(from + turn, pitch) - cost;
+                let worth = room(orbit(from + turn, pitch, 0.0)) - cost;
                 if worth > best.0 {
                     best = (worth, Some((from + turn, pitch)));
                 }
@@ -263,7 +264,10 @@ type Car<'a> = (
     Option<&'a SecondaryState>,
 );
 
-fn subject_of(car: &<Car<'_> as bevy::ecs::query::QueryData>::Item<'_, '_>) -> Subject {
+fn subject_of(
+    car: &<Car<'_> as bevy::ecs::query::QueryData>::Item<'_, '_>,
+    taste: Taste,
+) -> Subject {
     let (entity, vehicle, state, stats, body, velocity, _, model, item) = *car;
     let sentry = model.is_some_and(|m| m.0.secondary == SecondaryWeapon::SentryTrailer);
     Subject {
@@ -276,15 +280,17 @@ fn subject_of(car: &<Car<'_> as bevy::ecs::query::QueryData>::Item<'_, '_>) -> S
         boosting: state.boosting,
         top_speed: stats.top_speed,
         trailer: sentry && item.is_some_and(|i| i.ammo > 0),
+        taste,
     }
 }
 
 /// Moves the camera with what it shows.
 pub(super) fn follow(
     time: Res<Time>,
-    space: SpatialQuery,
+    space: Space,
     grip: Res<Grip>,
     look: Res<LookInput>,
+    drive: Res<DrivePrefs>,
     view: Res<View>,
     aim: Res<Aim>,
     director: Res<Director>,
@@ -299,7 +305,8 @@ pub(super) fn follow(
         Some(slot) => car.1.slot == slot,
         None => car.6,
     });
-    let subject = shown.as_ref().map(subject_of);
+    let taste = Taste::from(&*drive);
+    let subject = shown.as_ref().map(|car| subject_of(car, taste));
     let dt = time.delta_secs();
     let world = Surroundings { space: &space };
     // A point inside of what is shown, from where the sweeps begin.
@@ -386,7 +393,7 @@ pub(super) fn follow(
     }
     let car = subject.map(|s| landmarks(s.shell.spec(), s.position, s.rotation));
     let points = car.as_ref().map_or(std::slice::from_ref(&inside), |p| p);
-    let arm = (rig.pivot, orbit(yaw, pitch, rig.slope), reach);
+    let arm = (rig.pivot, rig.arm(yaw, pitch), reach);
     let before = parts.boom.length;
     let back = parts.boom.update(world, points, arm, rig.cut, dt);
     // Past a post in one step: that is a new picture.
@@ -428,7 +435,7 @@ pub(super) fn follow(
     rig.eye = eye;
     parts.lens = Transform {
         translation: eye,
-        rotation: Quat::from_euler(EulerRot::YXZ, yaw, pitch, rig.roll),
+        rotation: rig.lens(yaw, pitch),
         ..default()
     };
 
@@ -454,7 +461,7 @@ fn freer_side(world: Surroundings, rig: &CameraRig) -> f32 {
         (1..=8)
             .map(|i| {
                 let flight = Flight::at(i as f32 / 8.0, side);
-                let along = orbit(rig.yaw + flight.turn, rig.pitch + flight.pitch, rig.slope);
+                let along = rig.arm(rig.yaw + flight.turn, rig.pitch + flight.pitch);
                 let length = rig.reach() * flight.stretch;
                 world.free(rig.pivot, along, length) / length
             })
@@ -531,7 +538,7 @@ mod tests {
         ]);
         let free = app
             .world_mut()
-            .run_system_once(|space: SpatialQuery| {
+            .run_system_once(|space: Space| {
                 let world = Surroundings { space: &space };
                 let wreck = Vec3::Y * REMAINS_HEIGHT;
                 let (mut parts, mut rig) = (Machinery::default(), CameraRig::default());

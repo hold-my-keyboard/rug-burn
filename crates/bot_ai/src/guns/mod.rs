@@ -12,7 +12,6 @@ pub use tactical::{Moment, Tactical, tactical};
 use crate::field::{Car, Field, Guard};
 use crate::senses::Senses;
 use crate::skill::SkillProfile;
-use avian3d::prelude::*;
 use ballistics::{Mark, Solution, solve};
 use bevy::prelude::*;
 use core_sim::combat::aim::effective_range;
@@ -27,7 +26,7 @@ const LOYALTY: f32 = 1.3;
 /// Ticks between two checks that the line of fire is clear.
 const LINE_CHECK: u32 = 4;
 /// Aim error added per radian/s the target moves across the view.
-const TRACKING_ERROR: f32 = 0.035;
+const TRACKING_ERROR: f32 = 0.058;
 /// How quickly the hand wanders, per second.
 const WOBBLE_RATE: f32 = 2.6;
 /// Heat has to fall this far below the limit before firing goes on.
@@ -148,7 +147,7 @@ impl Gunner {
         senses: &Senses,
         skill: &SkillProfile,
         field: &Field,
-        space: &SpatialQuery,
+        space: &Space,
         rng: &mut SimRng,
         input: &mut DriveInput,
     ) {
@@ -208,7 +207,7 @@ impl Gunner {
             Some(trace) if contact.clear => (trace.position, trace.velocity),
             _ => (contact.position, contact.velocity),
         };
-        let feet = then + speed_then * skill.lead.clamp(0.5, 1.0) * late;
+        let feet = then + speed_then * skill.lead.clamp(0.17, 1.0) * late;
         let mark = Mark {
             feet,
             middle: feet + target.up() * target.shell.spec().size.y * 0.5,
@@ -248,7 +247,7 @@ impl Gunner {
     }
 
     /// The closest hostile trailer with nothing in between.
-    fn nearest_guard(&self, me: &Car, field: &Field, space: &SpatialQuery) -> Option<Entity> {
+    fn nearest_guard(&self, me: &Car, field: &Field, space: &Space) -> Option<Entity> {
         let far = reach(me.primary, me.shell).far;
         let distance = |g: &Guard| g.position.distance(me.position);
         let guard = field
@@ -276,7 +275,7 @@ impl Gunner {
         guard: &Guard,
         skill: &SkillProfile,
         field: &Field,
-        space: &SpatialQuery,
+        space: &Space,
         rng: &mut SimRng,
     ) -> Chance {
         let mark = Mark {
@@ -437,7 +436,7 @@ impl Gunner {
         let direction = wish / distance;
         let calm = (-self.settled / skill.aim_settle).exp();
         let across = (velocity - me.velocity).reject_from(direction).length() / distance;
-        let shaky = me.spin.length() * 0.012;
+        let shaky = me.spin.length() * 0.018;
         let clumsy = skill.aim_rest / 0.036;
         let error = skill.aim_rest
             + (skill.aim_first - skill.aim_rest) * calm
@@ -488,7 +487,7 @@ impl Gunner {
         target: Entity,
         shot: &Solution,
         field: &Field,
-        space: &SpatialQuery,
+        space: &Space,
     ) -> bool {
         let Ok(ray) = Dir3::new(barrel) else {
             return false;

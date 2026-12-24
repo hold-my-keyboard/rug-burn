@@ -29,7 +29,9 @@ Files: `crates/game_client/src/hud`. On the graphics card it costs 0.03 ms at 19
   dark face, it shines through while fading.
 * Yellow is always the player. Friends are round, rivals are pointed, so colour is never the only sign. With "colour-blind" rivals are
   orange instead of red and health goes blue, yellow, orange.
-* The middle third of the screen belongs to the crosshair. Nothing lasting goes there.
+* The middle third of the screen belongs to the crosshair and the road. Nothing lasting goes there.
+* A rival who has the gun colours the crosshair, also when the crosshair is only beside them. The small ring that runs after it shows
+  where the gun points.
 
 ## A new widget
 One file, one system `draw(mut canvas: Canvas, ...queries)`, added to a chain in `hud/mod.rs` at the right depth.
@@ -37,8 +39,10 @@ One file, one system `draw(mut canvas: Canvas, ...queries)`, added to a chain in
 ## Who sits where
 * Large instruments in a narrow window would run into each other. `Stage::below_bar` and `Stage::above_plates` say how far something
   has to move; the kill feed, the status chips and the overlay ask them.
-* Middle column, in design pixels from the crosshair: "WEAPONS IN 5" 90, "WRECKED NAME" 124, missile warning 178, flip hint 214. From
-  the match bar down: announcer 106 to 194 (its second line to 233), wrong-way sign 290. Lower edge: wreck card -62, the line
+* The crosshair stands about 162 above the middle of the screen, where the aim line meets the picture; `Aim` says where. Middle
+  column, in design pixels below the crosshair: "WEAPONS IN 5" 90, missile warning 178. From the middle of the screen: "WRECKED
+  NAME" -50, flip hint 214, and the countdown and GO! -330, above the crosshair, or they would cover the road at the start. From
+  the match bar down: announcer 106 to 194 (its second line to 233), wrong-way sign 245. Lower edge: wreck card -62, the line
   "WATCHING NAME" -20, or -152 while the card is there: above it stands the car that is watched.
 * The words of the announcer cover a gate or a zone behind them. `Announcer::covers` says where they are; the mark of the goal
   (`goals.rs`) moves out below them and points up to its place. New marks that must be seen should ask, too.

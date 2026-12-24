@@ -9,6 +9,7 @@ use crate::arena::{Destructible, PropId, PropKind};
 use crate::fx::HitMaterial;
 use crate::layers::{shot_filter, sight_filter};
 use crate::modes::Ghost;
+use crate::space::Space;
 use crate::surface::GroundSurface;
 use crate::vehicle::{SlotId, Vehicle};
 use avian3d::prelude::*;
@@ -202,7 +203,7 @@ impl Field<'_, '_> {
     }
 
     /// Plain queries, for what needs no describing.
-    pub fn space(&self) -> &SpatialQuery<'_, '_> {
+    pub fn space(&self) -> &Space<'_, '_> {
         self.shots.space()
     }
 

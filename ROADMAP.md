@@ -9,16 +9,18 @@ Everything of the [design brief](docs/BRIEF.md) is in the game and works togethe
 the bedroom with all its levels, four modes, bots, network, ray tracing in four quality tiers. It is good to look at and
 fun to break. It is not finished, and this page says what comes next.
 
-## 0.2: Stay on the track
+## 0.2: Fun to drive
 
-The faults everybody meets in the first half hour.
+Most of it is done since December 2026: all twelve cars drive like heavy cars instead of light toys, tracks are wide and open
+like a funnel, the guns help with the aim, and there are sliders for all of it
+([what changed](README.md#the-third-pass-how-it-drives)). Still to come:
 
-- Cars stay on banked curves and spirals at full speed.
-- A wide way into the drawer road, so that a race does not jam there.
-- No more pockets that swallow a car, and nobody lies on the roof for longer than five seconds.
-- Wider ramps at the chair.
+- What people say after driving it by hand, worked into the numbers.
+- Rails that hold a car whose driver looks at something else.
+- No more pockets that swallow a car.
 
-*Done when* no test is ignored any more and a car falls less than once in a four-minute race.
+*Done when* no test is ignored any more, a car falls less than once in a four-minute race, and somebody who plays it for the
+first time wants a second round.
 
 ## 0.3: Runs at your place too
 

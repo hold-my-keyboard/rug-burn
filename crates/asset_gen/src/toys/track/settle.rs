@@ -87,7 +87,7 @@ mod tests {
 
     #[test]
     fn a_twisting_road_throws_nobody_who_drives_beside_its_middle() {
-        const SPEED: f32 = 80.0;
+        const SPEED: f32 = 66.0;
         for radius in [32.0, 45.0, 64.0] {
             let route = Walk::new(Vec3::ZERO, 0.0)
                 .straight(60.0)

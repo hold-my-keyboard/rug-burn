@@ -14,7 +14,7 @@ const SWERVING_ROOM: f32 = 8.0;
 
 /// Seconds before a missile arrives at which to jink. It has to turn harder than it can, because
 /// boosting halves how fast it follows.
-const LATE_JINK: f32 = 0.42;
+const LATE_JINK: f32 = 0.55;
 
 /// A swerve that is under way.
 #[derive(Clone, Copy, Debug)]
@@ -28,7 +28,7 @@ pub struct Dodge {
 impl Brain {
     /// Mines, puddles and rolling things this driver is aware of.
     pub(super) fn obstacles(&self, me: &Car, field: &Field, skill: &SkillProfile) -> Vec<Obstacle> {
-        const NEAR: f32 = 55.0;
+        const NEAR: f32 = 42.0;
         // Whether this bot spots this very thing: the same answer every tick.
         let spots = |position: Vec3| {
             let bits = scramble(
@@ -177,12 +177,12 @@ impl Brain {
         }
         let across = velocity.cross(Vec3::Y).with_y(0.0).normalize_or(me.right());
         // The side the car already moves to is the quicker one.
-        let lean = me.velocity.dot(across) + me.forward().dot(across) * 10.0
+        let lean = me.velocity.dot(across) + me.forward().dot(across) * 6.0
             - (from - me.position).dot(across) * 0.05;
         let side = if lean >= 0.0 { across } else { -across };
         Some(Dodge {
             delay: (skill.reaction * 0.5).max(patience),
-            left: 0.55,
+            left: 0.75,
             direction: (side + me.forward() * 0.6).normalize_or(side),
         })
     }

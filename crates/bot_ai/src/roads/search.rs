@@ -10,7 +10,7 @@ use std::collections::BinaryHeap;
 /// Marks "no road" in [`Reach::via`].
 const NONE: u32 = u32::MAX;
 /// Seconds a road costs extra while a bot remembers failing on it.
-const FAILURE: f32 = 9.0;
+const FAILURE: f32 = 13.0;
 
 /// How one bot sees the map at the moment.
 #[derive(Clone, Debug)]
@@ -59,6 +59,12 @@ impl Taste {
             failures: SmallVec::new(),
             danger: Vec::new(),
         }
+    }
+
+    /// The car drives differently from now on: every road is worked out again.
+    pub fn refit(&mut self, mobility: Mobility) {
+        self.mobility = mobility;
+        self.learned = None;
     }
 
     /// Works out what every road costs this car, if that has not been done for this map yet.
@@ -215,7 +221,7 @@ fn search(
     };
     // Boosters are the fastest thing in the room and whims can make a road cheaper; the estimate
     // must never be more than the truth.
-    let quickest = taste.mobility.top_speed.max(100.0) * 1.35;
+    let quickest = taste.mobility.top_speed.max(65.0) * 1.35;
     let target = goal.map(|g| map.node(g).position);
     let guess =
         |node: NodeId| target.map_or(0.0, |t| map.node(node).position.distance(t) / quickest);
@@ -338,7 +344,7 @@ mod tests {
                     let kind = match rng.index(6) {
                         0 => LinkKind::Boost,
                         1 => LinkKind::Drop,
-                        2 => LinkKind::Jump { min_speed: 50.0 },
+                        2 => LinkKind::Jump { min_speed: 35.0 },
                         _ => LinkKind::Drive,
                     };
                     graph.links.push(link(a, b, kind, 14.0));

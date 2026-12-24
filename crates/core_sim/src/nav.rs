@@ -73,8 +73,8 @@ impl NavLink {
         match self.kind {
             LinkKind::Jump { min_speed } => match class {
                 VehicleClass::Tank => false,
-                VehicleClass::BigRig => min_speed < 60.0,
-                VehicleClass::Crawler | VehicleClass::Loader => min_speed < 68.0,
+                VehicleClass::BigRig => min_speed < 36.0,
+                VehicleClass::Crawler | VehicleClass::Loader => min_speed < 41.0,
                 VehicleClass::Buggy | VehicleClass::Muscle => true,
             },
             _ => true,

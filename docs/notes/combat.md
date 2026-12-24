@@ -12,11 +12,16 @@ Files: `core_sim/src/combat/`, `pickups.rs`, `fx.rs`, `loadout.rs`. How the piec
 * **Firing runs on clients too**, so that the player's own gun answers at once. It only touches heat, cooldown and
   recoil there and writes cues. Scatter comes from seat and shot number, never from `SimRng`.
 * **Closing speeds come from before the physics step.** Afterwards the solver has already stopped the cars.
-* **Whoever is rammed suffers, whoever rams gets a third of it.** Up to a speed change of 9 units/s nothing happens:
+* **Hits hurt, they do not throw.** A shot, a blast or a plow moves a car by at most 24 units/s, turns it by at most
+  1 rad/s and hardly lifts it (`KNOCK_*`, `BLAST_*`, `SHOVE_*`). Whoever is hit has to be able to drive on and shoot back.
+  Loose toys still fly. The slider "Bounce" (`VehicleStats::bounce`) scales it.
+* **Everything that flies got slower with the cars**: missiles 108 units/s, a wider turn, a longer life.
+  Shells fall harder than cars do (`SHELL_GRAVITY` 55), which keeps their arcs flat.
+* **Whoever is rammed suffers, whoever rams gets a third of it.** Up to a speed change of 6 units/s nothing happens:
   parking next to somebody and pushing cost nothing. No plate helps against a ram, the whole car is shoved. Cars of
   about the same weight take at most a fifth from each other in one crash.
 * **Crushing** needs 2.5 times the mass and a real hit, and then counts 2.6 to 4.4 times. Tanks and crawlers roll over
-  what is lower than they are, everything else throws the light car away. Under the wheels a car loses 56 to 135 hit
+  what is lower than they are, everything else throws the light car away. Under the wheels a car loses 78 to 189 hit
   points per second, by how much heavier the other one is (`combat/flat.rs`).
 * **Friends bump into each other**, but without friendly fire nobody is flattened, pinned or thrown by one.
 * **In a race** damage between cars counts by `MatchConfig::damage_share`. Falls and the room hurt as ever.
@@ -49,24 +54,26 @@ regular tests.
 
 ## Balance
 
-`cargo run --profile play -p core_sim --example balance -- matrix 6` lets every stock build fight every other one. Wins in %
-of the class on the left against the class on top (396 duels):
+`cargo run --profile play -p core_sim --example balance -- matrix 20` lets every stock build fight every other one. Wins in %
+of the class on the left against the class on top (1320 duels):
 
 |         | Buggy | Muscle | Crawler | Rig | Tank | Loader | overall |
 |---------|------:|-------:|--------:|----:|-----:|-------:|--------:|
-| Buggy   |     - |     62 |      62 |   4 |   46 |     75 |  **50** |
-| Muscle  |    38 |      - |      40 |  21 |   38 |     69 |  **41** |
-| Crawler |    38 |     60 |       - |  27 |   42 |     29 |  **39** |
-| Rig     |    96 |     79 |      73 |   - |   29 |     50 |  **65** |
-| Tank    |    54 |     62 |      58 |  71 |    - |     58 |  **61** |
-| Loader  |    25 |     31 |      71 |  50 |   42 |      - |  **44** |
+| Buggy   |     - |     62 |      40 |  32 |   38 |     49 |  **44** |
+| Muscle  |    38 |      - |      35 |  64 |   51 |     34 |  **44** |
+| Crawler |    60 |     65 |       - |  42 |   44 |     49 |  **52** |
+| Rig     |    68 |     36 |      58 |   - |   17 |     52 |  **46** |
+| Tank    |    62 |     49 |      56 |  83 |    - |     51 |  **60** |
+| Loader  |    51 |     66 |      51 |  48 |   49 |      - |  **53** |
 
-A duel takes 14 seconds of contact until one of the two is wrecked. The goal is 40 to 60 % for every class; the test
-`no_class_rules_the_room` guards 20 to 80 %.
+A duel takes 14 seconds of contact until one of the two is wrecked, as long as before the cars got slower. The goal is 40 to
+60 % for every class, and every class is there; the test `no_class_rules_the_room` guards 20 to 80 %.
 
-* `balance search 8` takes random legal builds instead of the stock ones and looks for fairer numbers by itself. With those
-  every car wins 44 to 55 %: what is lopsided above comes from the stock guns, not from the cars.
-* It found one real outlier, the HE Cannon with 35 %. In a match of twelve it looks stronger than it is, because the blast
+* Slower cars changed who wins. A slow, strong gun hits more, and nobody can run away from it any more. So the hit points
+  were weighed again: fewer for the tanks, more for everybody else.
+* Tanks against rigs is the one lopsided pair. A rig is long, turns slowly and cannot get out of the way of a cannon.
+* `balance search 8` takes random legal builds instead of the stock ones and looks for fairer numbers by itself.
+* In the first version it found one real outlier, the HE Cannon with 35 %. In a match of twelve it looks stronger than it is, because the blast
   reaches several cars at once; in a duel it was the weakest gun. It does 70 now instead of 50, and the items that won too
   often (missiles, mines, plow, sentry trailer) do less.
 * `BALANCE_TWEAKS=FILE` tries numbers without a build: lines like `Dustmite 1.2` (hit points) or `HE Cannon 0.9` (damage).

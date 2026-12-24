@@ -5,7 +5,6 @@ use super::cars::{Heard, HeardItem, engine_of, floor_under, plastic, weight_of};
 use super::ears::{Ears, Place};
 use super::hits::{self, Met, Rammed};
 use super::stage::{Shot, Stage};
-use avian3d::prelude::*;
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use core_sim::layers::sight_filter;
@@ -73,7 +72,7 @@ impl Contacts {
     fn is_hit(&mut self, a: SlotId, b: Option<SlotId>, strength: f32, now: f32) -> bool {
         let last = self.0.entry((a, b)).or_insert((0.0, now));
         let felt = last.0 * (-(now - last.1) / PUSHING).exp();
-        let hit = strength > 1.5 * felt + 40.0;
+        let hit = strength > 1.5 * felt + 24.0;
         *last = (strength.max(felt), now);
         hit
     }
@@ -109,7 +108,7 @@ impl Scene {
 pub fn cues(
     mut cues: MessageReader<FxCue>,
     cars: Query<Heard>,
-    room: SpatialQuery,
+    room: Space,
     surfaces: Query<&GroundSurface>,
     toys: Query<&PropKind>,
     ears: Res<Ears>,

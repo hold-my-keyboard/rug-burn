@@ -2,8 +2,8 @@
 //!
 //! The arm looks along one line, to its pivot over the roof. That line can be free while the side of
 //! a ramp hides everything below it. So the camera also looks for some points on the car. One or two
-//! of them may disappear behind a post. When more are gone, the camera moves in, along its own line
-//! of sight, until it is in front of whatever hides them: the crosshair stays where it is.
+//! of them may disappear behind a post. When more are gone, the camera moves in along its arm, until
+//! it is in front of whatever hides them. The view keeps its direction.
 
 use super::boom::Surroundings;
 use bevy::prelude::*;
@@ -68,15 +68,15 @@ fn in_front(world: Surroundings, point: Vec3, pivot: Vec3, back: Vec3, wanted: f
 mod tests {
     use super::super::boom::tests::world;
     use super::*;
-    use avian3d::prelude::SpatialQuery;
     use bevy::ecs::system::RunSystemOnce;
+    use core_sim::prelude::Space;
 
     const ARM: f32 = 13.0;
 
     fn look(boxes: &[(Vec3, Vec3)]) -> f32 {
         let mut app = world(boxes);
         app.world_mut()
-            .run_system_once(|space: SpatialQuery| {
+            .run_system_once(|space: Space| {
                 let spec = Shell::Brickhouse.spec();
                 let points = landmarks(spec, Vec3::ZERO, Quat::IDENTITY);
                 let back = Vec3::new(0.0, 0.085, 1.0).normalize();

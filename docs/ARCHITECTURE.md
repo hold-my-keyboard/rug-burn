@@ -72,7 +72,7 @@ writes simulation state. The server forwards cues, so a networked client needs n
 ## Units
 
 One world unit is one centimetre of the real bedroom ([units.rs](../crates/core_sim/src/units.rs)).
-Cars are 5 to 11 units long, the room is 480 x 420 x 250. Gravity is 55 units/s². The speedometer shows
+Cars are 5 to 11 units long, the room is 480 x 420 x 250. Gravity is 40 units/s². The speedometer shows
 scale km/h.
 
 ## Surfaces instead of materials

@@ -9,8 +9,9 @@ use crate::vehicle::Handling;
 use bevy::prelude::*;
 
 /// Friction of an average tyre on hardwood. Toy tyres are soft and toy cars are light for their
-/// size: they corner at more than twice their weight.
-const BASE_GRIP: f32 = 2.5;
+/// size: they could corner at almost three times their weight. The steering asks for a good deal less
+/// (see [`turn_rate`](crate::vehicle::turn_rate)), so a car only slides when its driver wants it to.
+const BASE_GRIP: f32 = 2.8;
 
 /// Final, derived numbers of one build. Recomputed from the loadout, never saved or sent.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Reflect)]
@@ -40,6 +41,17 @@ pub struct VehicleStats {
     pub grip: f32,
     /// Steering lock in radians, or pivot speed in radians/s for tracked, roller and hover builds.
     pub steer: f32,
+    /// How fast a wheeled build turns at full stick in radians/s, rolling slowly and at top speed, as
+    /// long as its tyres and its steering lock allow it.
+    pub turn: [f32; 2],
+    /// The same with the handbrake on.
+    pub tight: f32,
+    /// How quickly the steering follows the stick: a multiplier on the class.
+    pub quick: f32,
+    /// How heavy the car feels: a multiplier on the gravity it alone is under.
+    pub weight: f32,
+    /// How much crashes, shots and blasts throw it around: a multiplier.
+    pub bounce: f32,
     /// How far the wheels are helped up a step, in units on top of what they roll over by themselves.
     pub climb: f32,
     pub hit_points: f32,
@@ -68,8 +80,8 @@ pub struct VehicleStats {
 }
 
 /// Pivot speed in radians/s of a weightless shell on track pods, and what each gram takes off.
-const PIVOT_SPEED: f32 = 2.9;
-const PIVOT_WEIGHT: f32 = 0.005;
+const PIVOT_SPEED: f32 = 2.6;
+const PIVOT_WEIGHT: f32 = 0.004;
 
 /// Grams of parts: heavier shells carry heavier versions of the same item.
 fn part_scale(shell: Shell) -> f32 {
@@ -103,11 +115,16 @@ impl VehicleStats {
             boost_top: 1.35,
             grip: BASE_GRIP * spec.grip,
             steer: spec.steer_degrees.to_radians(),
+            turn: handling.turn,
+            tight: handling.drift.tight,
+            quick: 1.0,
+            weight: 1.0,
+            bounce: 1.0,
             climb: handling.climb,
             hit_points: spec.hit_points,
             armor: spec.armor,
-            boost_thrust: spec.acceleration * 0.85 + 18.0,
-            boost_seconds: 1.6,
+            boost_thrust: spec.acceleration * 0.85 + 12.0,
+            boost_seconds: 2.2,
             boost_refill: 9.0,
             engine_heat: 0.035,
             // Running close to the heat limit leaves little cooling to spare.

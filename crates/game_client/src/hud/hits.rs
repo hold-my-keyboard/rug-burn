@@ -176,7 +176,7 @@ pub fn draw(
             .text(&text, Vec2::ZERO, size, Face::Display, Align::Left, paint);
     }
 
-    let mut pen = canvas.spot(eye.center());
+    let mut pen = canvas.spot(eye.sight());
     if hits.kill > 0.0 {
         let life = 1.0 - hits.kill / KILL_TIME;
         let size = 74.0 * (1.0 + 0.6 * (1.0 - life * 5.0).max(0.0));

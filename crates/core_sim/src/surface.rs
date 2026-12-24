@@ -74,41 +74,41 @@ impl GroundSurface {
         if tires == Drivetrain::HoverPads {
             // An air cushion does not care, except that glue still catches the skirt.
             return if self == Self::Glue {
-                c(0.9, 10.0)
+                c(0.9, 6.5)
             } else {
-                c(1.0, 2.0)
+                c(1.0, 1.3)
             };
         }
         let slick = match self {
-            Self::Hardwood => c(1.0, 2.0),
-            Self::Carpet => c(0.62, 32.0),
-            Self::Fabric => c(0.62, 24.0),
-            Self::PlasticTrack => c(1.12, 1.0),
-            Self::Cardboard => c(0.92, 3.0),
-            Self::Paper => c(0.88, 3.0),
-            Self::Metal => c(0.85, 1.5),
-            Self::HardPlastic => c(0.9, 2.0),
-            Self::Glass => c(0.7, 1.5),
-            Self::Rubber => c(1.15, 4.0),
-            Self::Soda => c(0.60, 50.0),
-            Self::Oil => c(0.16, 1.0),
-            Self::Glue => c(1.2, 72.0),
+            Self::Hardwood => c(1.0, 1.3),
+            Self::Carpet => c(0.76, 18.0),
+            Self::Fabric => c(0.74, 14.0),
+            Self::PlasticTrack => c(1.12, 0.7),
+            Self::Cardboard => c(0.95, 2.0),
+            Self::Paper => c(0.92, 2.0),
+            Self::Metal => c(0.90, 1.0),
+            Self::HardPlastic => c(0.94, 1.3),
+            Self::Glass => c(0.80, 1.0),
+            Self::Rubber => c(1.12, 2.6),
+            Self::Soda => c(0.68, 26.0),
+            Self::Oil => c(0.18, 0.7),
+            Self::Glue => c(1.2, 47.0),
         };
         match tires {
             Drivetrain::Slick | Drivetrain::HoverPads => slick,
             Drivetrain::Knobby => match self {
-                Self::Carpet | Self::Fabric => c(1.0, 3.0),
-                Self::Paper | Self::Cardboard | Self::HardPlastic | Self::Rubber => c(1.05, 3.0),
-                Self::Soda => c(0.75, 38.0),
-                Self::Oil => c(0.28, 2.0),
-                _ => c(slick.grip * 0.86, slick.drag + 2.5),
+                Self::Carpet | Self::Fabric => c(1.0, 2.0),
+                Self::Paper | Self::Cardboard | Self::HardPlastic | Self::Rubber => c(1.05, 2.0),
+                Self::Soda => c(0.82, 21.0),
+                Self::Oil => c(0.30, 1.3),
+                _ => c(slick.grip * 0.90, slick.drag + 1.6),
             },
             Drivetrain::Treads => match self {
-                Self::Carpet | Self::Fabric => c(1.0, 5.0),
-                Self::Soda => c(0.85, 30.0),
-                Self::Oil => c(0.4, 3.0),
-                Self::Glue => c(1.1, 55.0),
-                _ => c(slick.grip * 0.95, slick.drag + 4.0),
+                Self::Carpet | Self::Fabric => c(1.0, 3.3),
+                Self::Soda => c(0.87, 17.0),
+                Self::Oil => c(0.4, 2.0),
+                Self::Glue => c(1.1, 36.0),
+                _ => c(slick.grip * 0.95, slick.drag + 2.6),
             },
         }
     }

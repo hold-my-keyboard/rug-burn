@@ -14,14 +14,14 @@ const BEVEL: f32 = 0.35;
 /// below them.
 const BUMPER: [f32; 2] = [0.94, 0.72];
 /// Bodies slide along walls and over edges; the grip is in the tyres.
-const FRICTION: f32 = 0.10;
-const BOUNCE: f32 = 0.10;
-/// Cars bounce off each other like toys.
-const CRASH_BOUNCE: f32 = 0.28;
+const FRICTION: f32 = 0.08;
+const BOUNCE: f32 = 0.0;
+/// Cars run into each other like a ton and a half of steel: they push, they do not bounce.
+const CRASH_BOUNCE: f32 = 0.05;
 /// Nothing in the room makes a toy car faster than this, units/s and rad/s. A safety net against
 /// glitches in the physics, not a tuning value.
-const MAX_SPEED: f32 = 240.0;
-const MAX_SPIN: f32 = 16.0;
+const MAX_SPEED: f32 = 160.0;
+const MAX_SPIN: f32 = 10.0;
 
 /// A box with cut corners. Its lower front and rear edges are cut by `chin` (height, length), which
 /// lets a car slide up a ramp or a kerb instead of digging its nose in.

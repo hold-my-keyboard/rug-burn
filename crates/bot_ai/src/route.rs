@@ -13,11 +13,11 @@ const JUMP_RESERVE: f32 = 1.07;
 /// Seconds off the road before a new way is looked for.
 const LOST_AFTER: f32 = 0.35;
 /// Longest time spent backing up for a run-up.
-const BACKING_LIMIT: f32 = 3.5;
+const BACKING_LIMIT: f32 = 5.0;
 /// Speed on a road just as wide as the car, and what every unit of free space beside it adds. The
 /// same for all drivers: who is better may brake later, but nobody can drive narrower than narrow.
-const NARROW_SPEED: f32 = 24.0;
-const SPACE_SPEED: f32 = 10.0;
+const NARROW_SPEED: f32 = 17.0;
+const SPACE_SPEED: f32 = 7.0;
 /// On a road with less space than this beside the car nobody dares more than this share of the
 /// possible speed in bends.
 const EDGY: f32 = 4.0;
@@ -172,7 +172,7 @@ impl Route {
             points.push(Waypoint::free(goal, 10.0, me.ground, 3.0));
         }
         let end = points.len() - 1;
-        points[end].fastest = arrive.max(4.0);
+        points[end].fastest = arrive.max(3.0);
 
         round_off(&mut points, half);
         plan_speeds(&mut points, mobility, half, cornering);
@@ -319,9 +319,10 @@ impl Route {
         point
     }
 
-    /// The point on the way a few car lengths ahead.
+    /// The point on the way a few car lengths ahead. Whoever steers slowly looks farther.
     fn pursuit(&self, here: Vec3, done: f32, speed: f32, mobility: &Mobility) -> Vec3 {
-        let mut reach = (4.0 + speed.abs() * 0.30 + mobility.length * 0.35).clamp(7.0, 34.0);
+        let ahead = speed.abs() * (0.16 + 0.6 * mobility.steer_lag);
+        let mut reach = (4.0 + ahead + mobility.length * 0.35).clamp(7.0, 30.0);
         let mut index = self.next;
         let mut start = done.max(0.0);
         loop {
@@ -371,7 +372,7 @@ impl Route {
                 .max(0.0)
                 .sqrt(),
         );
-        lead.straight |= distance < 14.0;
+        lead.straight |= distance < 12.0;
 
         // Only decide this close to the edge and lined up with it.
         let aside = leg.aside(here).abs();
@@ -398,7 +399,7 @@ impl Route {
             }
             lead.point = leg.from - leg.direction * (*wanted + 6.0);
             lead.reverse = true;
-            lead.fastest = 26.0;
+            lead.fastest = 18.0;
             lead.slowest = 0.0;
             lead.boost = false;
             lead.straight = true;
@@ -547,7 +548,13 @@ fn plan_speeds(points: &mut [Waypoint], mobility: &Mobility, half_width: f32, co
                 .on(points[i].ground)
                 .bend_speed(radius)
                 .min(mobility.on(points[i + 1].ground).bend_speed(radius));
-            points[i].fastest = points[i].fastest.min((bend * cornering).max(9.0));
+            // A truck rolls on for a while before its wheels are turned.
+            let late = if bend < mobility.top_speed {
+                (1.5 - 2.0 * mobility.steer_lag).clamp(0.6, 1.0)
+            } else {
+                1.0
+            };
+            points[i].fastest = points[i].fastest.min((bend * cornering * late).max(6.0));
         }
         match points[i + 1].kind {
             LinkKind::Jump { min_speed } => {
@@ -556,16 +563,16 @@ fn plan_speeds(points: &mut [Waypoint], mobility: &Mobility, half_width: f32, co
                 points[i].cap = points[i].cap.max(min_speed * 1.45);
             }
             LinkKind::Drop => {
-                let ideal = drop_speed(points[i].at, points[i + 1].at);
-                points[i].slowest = (ideal * 0.55).clamp(8.0, 40.0);
-                points[i].fastest = points[i].fastest.min((ideal * 1.2).max(13.0));
+                let ideal = drop_speed(points[i].at, points[i + 1].at, mobility.fall());
+                points[i].slowest = (ideal * 0.55).clamp(6.0, 26.0);
+                points[i].fastest = points[i].fastest.min((ideal * 1.2).max(9.0));
             }
             LinkKind::Ramp => {
                 // Momentum for what the motor cannot do alone.
                 let rise = points[i + 1].at.y - points[i].at.y;
                 let length = points[i].at.distance(points[i + 1].at).max(0.1);
                 let slope = (rise / length).clamp(-1.0, 1.0);
-                let lack = 3.0 - mobility.on(points[i + 1].ground).pull(8.0, slope);
+                let lack = 2.5 - mobility.on(points[i + 1].ground).pull(6.0, slope);
                 if lack > 0.0 {
                     let momentum = (2.0 * lack * length * 1.2).sqrt();
                     points[i].slowest = momentum;
@@ -593,11 +600,11 @@ fn plan_speeds(points: &mut [Waypoint], mobility: &Mobility, half_width: f32, co
     }
 }
 
-/// Speed over the edge that lands a car on the target below.
-pub fn drop_speed(edge: Vec3, landing: Vec3) -> f32 {
+/// Speed over the edge that lands a car on the target below. `pull` is how hard it falls.
+pub fn drop_speed(edge: Vec3, landing: Vec3, pull: f32) -> f32 {
     let fall = (edge.y - landing.y).max(0.5);
     let away = (landing - edge).with_y(0.0).length();
-    away / (2.0 * fall / GRAVITY).sqrt()
+    away / (2.0 * fall / pull).sqrt()
 }
 
 #[cfg(test)]

@@ -5,42 +5,33 @@ What is known to be wrong or missing, with the numbers and the place in the code
 
 ## Known faults
 
-These have a test. Three kinds of marks: `#[ignore]` with a pointer to this page, or a ceiling (`TOLERATED`, `KNOWN`) that
-may only go down.
+These have a test: `#[ignore]` with a pointer to this page, or a ceiling (`TOLERATED`) that may only go down.
 
-- [ ] **Fast cars fly off tight banked curves.** On a curve with a radius of 32 a Zipline at 95 units/s climbs over the
-      outer rail, and so do cars whose driver lets go, and buggies on the spiral. In a race every car falls about five times
-      in four minutes.
-      Tests: three in `crates/asset_gen/tests/track_drive.rs`.
+- [ ] **A car that nobody steers climbs the rail of a tight curve** and falls off. With a driver all twelve cars stay on,
+      also at full throttle; in a race every car falls about once in three matches.
+      Test: `rails_hold_a_car_whose_driver_lets_go` in `crates/asset_gen/tests/track_drive.rs`.
       Idea: an invisible guide above the rails with a collision layer of its own (`crates/core_sim/src/layers.rs`) that only
       the hulls of cars meet. Shots, wheels and the camera must not notice it.
-- [ ] **Cars jam at the hairpin before the drawer road**, around (161, 3, -120). 25 of 114 bots in a race did not get onto
-      the ramp; rigs and tanks cannot turn that tightly.
-      Test: `every_class_drives_the_race_course` in `crates/bot_ai/tests/scenes.rs`.
-      Idea: a wider way in (`Kit::mouth`), and no tower under the first 20 units of the ramp. Its lowest bar at z -108 makes
-      a pocket that holds small cars.
-- [ ] **Spots where a dropped car stays stuck**: 94 of 10,143, the goal is 40.
+- [ ] **Spots where a dropped car stays stuck**: 45 of 10,221, the goal is 40.
       Test: `no_place_is_a_trap` in `crates/arena_bedroom/tests/drops.rs`.
-      Worst places in matches: the gap between the bookshelf and the notebook ramp (0, 0, -200), the corner beside the toy
-      chest (240, 0, -200), the books on the desk (40, 84, -200). Part of the number is the test's own fault: it also drops
-      cars between loose blocks, which would roll away in a match.
-- [ ] **The ramps at the chair are too narrow** (5 units, road nodes 76 to 81). Buggies fall off two times out of five, and
-      a Dustmite cannot make the drop from the seat to the floor.
-      Test: `every_way_can_be_driven` in `crates/arena_bedroom/tests/links.rs`.
-- [ ] **A Ridgeback on slicks can wedge itself in** and does not get out within a minute.
-      Test: `nobody_gets_lost_in_a_messy_room` in `crates/core_sim/tests/driving.rs`.
+      Part of the number is the test's own fault: it also drops cars between loose blocks, which would roll away in a match.
 
 ## Driving and rules
 
-- [ ] A car on its roof in a corner lies there for up to 12 s. The rules help after 5 s, but the jump of the flip keeps
-      starting that clock again (`crates/core_sim/src/modes/rescue.rs`, `vehicle/recover.rs`).
+- [ ] **Nobody has judged the new driving by hand yet.** Measurements, bots and a simulated person with a keyboard say it is
+      calm and easy to steer ([numbers](docs/notes/dynamics.md)). Whether it is fun, only somebody who plays can tell. The
+      sliders in Settings, Driving are there to find better numbers; those belong into `vehicle/handling.rs` and `shells.rs`.
+- [ ] Tanks cannot take a loop. The room has none.
 - [ ] Bots of the loader class never use fork and claw. The tools work (`VehicleState::tool`), the bots do not know them.
-- [ ] A race with only bots left closes 10 s after the winner, so only one gets home.
+- [ ] A race with only bots left closes 14 s after the winner, so only one or two get home.
 - [ ] King of the Dresser in teams is often one-sided, and a contested zone pays nobody.
-- [ ] Big Rigs win 65 % of their duels, more than the 60 % they should ([numbers](docs/notes/combat.md)).
-- [ ] 84 places where a car hits something it cannot see, most of them millimetres at the edge of the quilt. List them with
-      `cargo run --profile play -p arena_bedroom --example walls`.
-- [ ] Nobody has driven all twelve cars by hand. Bots and measurements judged them.
+- [ ] A stock Big Rig wins only 17 % of its duels against stock tanks. Against all classes together every one wins 44 to 60 %
+      ([numbers](docs/notes/combat.md)).
+- [ ] The Skiff scrapes along a rail when it comes onto a track from the side: a hovercraft drifts.
+- [ ] 89 places where a car hits something it cannot see, most of them millimetres at the edge of the quilt. List them
+      with `cargo run --profile play -p arena_bedroom --example walls`.
+- [ ] The rays of the physics library can fail on tiny convex bodies (parry 0.31.1, `point_tetrahedron.rs`). `Space` in
+      `crates/core_sim/src/space.rs` catches that and asks again from a hair beside. Take it out when the library is fixed.
 
 ## Picture
 

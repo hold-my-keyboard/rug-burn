@@ -16,15 +16,17 @@ const DUST_RATE: f32 = 10.0;
 /// Bits of fluff per second and wheel in a full slide on the rug.
 const FLUFF_RATE: f32 = 40.0;
 /// Speed at which a rolling wheel begins to stir up dust.
-const DUSTY_SPEED: f32 = 40.0;
+const DUSTY_SPEED: f32 = 24.0;
+/// And the speed at which it cannot stir up more.
+const DUSTIEST_SPEED: f32 = 72.0;
 /// [`WheelState::slip`] of a tyre at the limit of its grip, and of one that has let go. The best push
 /// needs a little slip, so a car at full power is always somewhere below the first number.
 const LETS_GO: [f32; 2] = [0.35, 0.85];
 /// How fast rubber has to rub over the ground until it starts to smoke, and until it smokes for all it
 /// is worth, in units/s. Slip alone is not enough: at walking pace it is large and heats nothing.
-const SMOKES: [f32; 2] = [10.0, 42.0];
+const SMOKES: [f32; 2] = [7.0, 26.0];
 /// The same for the first and for the darkest line on a floor.
-const MARKS: [f32; 2] = [5.0, 34.0];
+const MARKS: [f32; 2] = [3.5, 21.0];
 /// Width of an ordinary tyre: wider ones make bigger clouds.
 const NORMAL_WIDTH: f32 = 0.8;
 
@@ -81,13 +83,13 @@ pub fn roll(fx: &mut Fx, car: &CarItem, memory: &mut CarFx, step: f32) {
             continue;
         }
         let slide = smokes(state.slip, rubbing(car, i)) * state.load.min(1.2) * share;
-        let rolling = ramp(DUSTY_SPEED, 120.0, speed) * share;
+        let rolling = ramp(DUSTY_SPEED, DUSTIEST_SPEED, speed) * share;
         let pace = (state.spin_speed * wheel.radius).abs().max(speed);
         let wet = matches!(
             state.surface,
             GroundSurface::Soda | GroundSurface::Oil | GroundSurface::Glue
         );
-        let bare = car.status.is_popped(i) && is_hard(state.surface) && speed > 14.0;
+        let bare = car.status.is_popped(i) && is_hard(state.surface) && speed > 8.5;
         if slide < 0.02 && rolling < 0.01 && !wet && !bare {
             continue;
         }
@@ -114,10 +116,10 @@ pub fn roll(fx: &mut Fx, car: &CarItem, memory: &mut CarFx, step: f32) {
             fx.spark_burst(
                 spot,
                 SparkBurst {
-                    count: 70.0 * step * ramp(10.0, 90.0, speed).max(0.2),
+                    count: 70.0 * step * ramp(6.0, 54.0, speed).max(0.2),
                     axis: -velocity.normalize_or(Vec3::Z) + Vec3::Y * 0.4,
                     angle: 0.5,
-                    speed: [speed * 0.15, speed * 0.7],
+                    speed: [speed * 0.25, speed * 1.1],
                     life: [0.12, 0.4],
                     size: 0.032,
                     ..default()
@@ -226,7 +228,7 @@ fn fluff(
 }
 
 fn spray(fx: &mut Fx, spot: Spot, velocity: Vec3, thrown: Vec3, pace: f32, share: f32, step: f32) {
-    let fast = ramp(10.0, 120.0, pace);
+    let fast = ramp(6.0, 72.0, pace);
     if fast <= 0.0 {
         return;
     }
@@ -240,7 +242,7 @@ fn spray(fx: &mut Fx, spot: Spot, velocity: Vec3, thrown: Vec3, pace: f32, share
         bit_color(spot.ground),
         rate * fast * share * step,
         0.7,
-        [4.0, 8.0 + pace * 0.28],
+        [4.0, 8.0 + pace * 0.45],
     );
 }
 
@@ -313,25 +315,25 @@ mod tests {
     fn a_rolling_tyre_makes_no_smoke() {
         // Full power at any speed: the tread runs a little ahead of the ground. Even if the physics
         // calls that a full slide, nothing burns.
-        for speed in [5.0, 30.0, 60.0, 100.0] {
+        for speed in [3.0, 18.0, 36.0, 60.0] {
             assert_eq!(smokes(1.0, rubs(speed, 0.0, speed * 1.05 + 3.0)), 0.0);
         }
         // Creeping along with locked wheels squeals, but it burns nothing either.
-        assert_eq!(smokes(1.0, rubs(8.0, 0.0, 0.0)), 0.0);
+        assert_eq!(smokes(1.0, rubs(5.0, 0.0, 0.0)), 0.0);
         // Neither does a fast bend at the limit of the grip.
-        assert_eq!(smokes(0.3, rubs(80.0, 0.2, 80.0)), 0.0);
+        assert_eq!(smokes(0.3, rubs(48.0, 0.2, 48.0)), 0.0);
     }
 
     #[test]
     fn a_sliding_tyre_smokes_and_marks_more_the_faster_it_rubs() {
-        let drift = rubs(60.0, 0.5, 58.0);
-        assert!(drift > 28.0 && drift < 31.0, "{drift}");
+        let drift = rubs(36.0, 0.5, 35.0);
+        assert!(drift > 16.8 && drift < 18.6, "{drift}");
         assert!(smokes(0.95, drift) > 0.4 && smokes(0.95, drift) < 0.8);
         // Wheels that spin at the start, and locked ones at full speed.
-        assert_eq!(smokes(1.0, rubs(4.0, 0.0, 48.0)), 1.0);
-        assert_eq!(smokes(1.0, rubs(60.0, 0.0, 0.0)), 1.0);
+        assert_eq!(smokes(1.0, rubs(3.0, 0.0, 30.0)), 1.0);
+        assert_eq!(smokes(1.0, rubs(36.0, 0.0, 0.0)), 1.0);
         assert!(leaves_rubber(0.95, drift) > smokes(0.95, drift));
-        assert!(leaves_rubber(0.95, 12.0) < 0.3);
-        assert_eq!(leaves_rubber(0.1, 60.0), 0.0);
+        assert!(leaves_rubber(0.95, 7.0) < 0.3);
+        assert_eq!(leaves_rubber(0.1, 36.0), 0.0);
     }
 }

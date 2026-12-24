@@ -44,8 +44,8 @@ turns it into one still `Piece`.
   (`core_sim/src/vehicle`) leaves `GroundSurface::PlasticTrack` alone, or it would lift a car over any rail.
 - A road leans around its middle, so beside the middle it goes up or down while it twists. `ease_lean` spreads the
   twist over 40 units; within the 9 units in which a curve begins it threw cars at 80 units/s with ten times their weight.
-- A climb that levels out lifts cars off when `speed^2 * change of grade / length` is more than gravity (55). Spirals of
-  `Walk` round their ends over 52 units, which is good for 80 units/s with 75 of height in one and a half turns.
+- A climb that levels out lifts cars off when `speed^2 * change of grade / length` is more than gravity (40). Spirals of
+  `Walk` round their ends over 52 units, which is good for 68 units/s with 75 of height in one and a half turns.
 - Along an apron the rails run out sooner than the road, or their ends would stand at the lip like two kerbs.
 
 ## In the room

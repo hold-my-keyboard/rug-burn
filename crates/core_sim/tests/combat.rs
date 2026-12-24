@@ -528,7 +528,7 @@ fn a_sentry_stands_in_the_way_of_cars() {
     // Comes from the side and drives straight at it.
     let start = stands + Vec3::X * 60.0;
     let car = range.stock(1, Shell::Brickhouse, start, FRAC_PI_2);
-    range.run_with(1.6, |range, _| range.drive(car, |i| i.throttle = 1.0));
+    range.run_with(2.6, |range, _| range.drive(car, |i| i.throttle = 1.0));
     let past = range.position(car).x - stands.x;
     let pushed = range.all::<Sentry>().len() == 1 && range.position(sentry).distance(stands) > 0.5;
     println!("car {past:.1} units from the sentry, pushed: {pushed}");
@@ -624,7 +624,7 @@ fn a_dropped_trailer_shoots_on_its_own_and_can_be_destroyed() {
 fn ram(attacker: Shell, victim: Shell, victim_yaw: f32) -> (f32, f32, Range, Entity) {
     let mut range = Range::new();
     let a = range.stock(0, attacker, HERE, 0.0);
-    let b = range.stock(1, victim, ahead(75.0), victim_yaw);
+    let b = range.stock(1, victim, ahead(45.0), victim_yaw);
     range.run_with(3.0, |range, _| {
         range.drive(a, |i| i.throttle = 1.0);
     });
