@@ -5,8 +5,8 @@
 .dev-env
 __pycache__
 *.blend1
-# Made with ElevenLabs and Suno. They may be inside the finished game, not lie here as loose files for everybody, see
-# LICENCES.md. Without them the game plays the sounds it computes itself.
+# Recorded sounds, if you have made some (docs/notes/sounds.md). They stay on your computer. Without them the game plays the
+# sounds it computes itself.
 /assets/audio/
 /assets/audio.pack
 # What makepkg leaves when it is run in the folder itself.

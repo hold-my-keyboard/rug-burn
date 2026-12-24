@@ -22,13 +22,13 @@ recording: play a synthesised sound instead.
 
 ## Licence
 
-Everything here was made with ElevenLabs, except five songs from Suno and the toy piano that counts a match in, which
+The set of the film was made with ElevenLabs, except five songs from Suno and the toy piano that counts a match in, which
 `countin.py` computes. The manifest says for every file: maker, model, date and generation id. The
 files may be shipped inside the game, never offered on their own. So a release packs them into one file, and **the
 folder is not in the public repository**: the game then plays the sounds it computes itself. Music is instrumental and
 lies in `music/`. The game must run without that folder as well: `tools/game release --no-music` makes a pack without the
-group `Music`, and the mixer plays its own tunes. The terms for everybody who gets the game are in
-[LICENCES.md](../../LICENCES.md).
+group `Music`, and the mixer plays its own tunes. Whoever makes a set of their own is bound by the terms of the service that
+made it, so read them before you pass anything on.
 
 ## How it is made
 

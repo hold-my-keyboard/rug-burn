@@ -2,7 +2,7 @@
 
 > [!NOTE]
 > This page is about the recorded sounds and songs, those of the film. **None of them is in this repository**
-> ([why](../../LICENCES.md#recorded-sounds)). A game that you build from it computes its own sounds, and nobody has judged those.
+> ([why](../../README.md#the-second-pass-the-sound)). A game that you build from it computes its own sounds, and nobody has judged those.
 > Where this page says "the game", it means the game with the recordings.
 
 Opus 5.6 made these sounds and cannot hear. On 22 December 2026 another AI listened for it. This page is the record:

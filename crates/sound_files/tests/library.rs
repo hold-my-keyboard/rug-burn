@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 /// The whole folder, so the game stays quick to download.
 const FOLDER_LIMIT: u64 = 60_000_000;
 
-/// Nothing in a public copy of the repository: the recordings may not lie there, see LICENCES.md. The
+/// Nothing in a public copy of the repository: it has no recordings, see docs/notes/sounds.md. The
 /// tests have nothing to check then.
 fn library() -> Library {
     let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/audio");

@@ -63,8 +63,8 @@ These have a test: `#[ignore]` with a pointer to this page, or a ceiling (`TOLER
 
 ## Sound
 
-- [ ] The recordings are not in this repository, because their licence does not allow it ([LICENCES.md](LICENCES.md)).
-      Replace them with ones that may be published, or make the computed stand-ins better.
+- [ ] The game has only computed sounds. The recorded ones of the film may not be published as files
+      ([README](README.md#the-second-pass-the-sound)). Find some that may, or make the computed ones better.
 - [ ] Nobody has judged the computed sounds by ear, they were only ever measured. Gemini has listened to the recorded ones and
       to whole fights with them ([how](docs/notes/listening.md)). The balance of the groups is in
       `crates/sound_gen/src/mix/tone.rs`, one number per sound in `bank/mod.rs`, computed motors in `live/engines.rs`, recorded

@@ -2,9 +2,9 @@
 
 Rug Burn is free to play, read and mod for non-commercial use, under the
 [PolyForm Noncommercial License 1.0.0](LICENSE). It is **source-available**, not an OSI-approved open source license.
-This is a non-commercial educational and experimental project, © 2026 Mannsion/HMKGames (to the extent permitted by applicable law), with no intention of commercial sale; pull requests come in under the same terms with no commercial CLA, so contributed code cannot be sold either.
-Some parts come from others or have conditions of their own; this page names them. It also lies in every release, next to the folder `licences/` with
-the full texts.
+This is a non-commercial educational and experimental project, © 2026 Mannsion/HMKGames (to the extent permitted by applicable law), with no intention of commercial sale; pull requests come in under the same terms with no commercial CLA, so code contributed to the game cannot be sold either.
+Some parts come from others or have conditions of their own; this page names them. It also lies in every release, which means
+every finished game that `tools/game release` or `tools/game install` builds, next to the folder `licences/` with the full texts.
 
 | Part | Where | Terms |
 | :-- | :-- | :-- |
@@ -12,14 +12,14 @@ the full texts.
 | Scripts that build the models in Blender | `tools/blender/` | GNU GPL 3.0 or later, see below |
 | Ray-traced lighting `room_solari` | `vendor/room_solari/` | MIT or Apache-2.0, changed, see below |
 | Bevy and about 600 other open source packages | inside the two programs | Each under its own licence, see below |
-| Fonts Noto Sans and Noto Serif | `assets/fonts/` | SIL Open Font License 1.1, see below |
-| Models, textures, pictures, names, logos | `assets/models/`, `assets/textures/`, `crates/asset_gen/` | Made for this game, by scripts in Blender and by the game itself. PolyForm Noncommercial 1.0.0 |
-| Sounds and music of the game | `crates/sound_gen/` | Computed by the game. PolyForm Noncommercial 1.0.0 |
-| Recorded sounds, announcer and songs of the film | **not in this repository**, nor in a game that is built from it | Made with ElevenLabs and Suno, with conditions, see below |
+| Fonts | `assets/fonts/`, two files of letter shapes in `crates/asset_gen/`, and inside the game | SIL Open Font License 1.1, see below |
+| Models, textures, pictures, names, logos | `assets/models/`, `assets/textures/`, `crates/asset_gen/`, `docs/pictures/`, `tools/arch/icons/` | Made for this game, by scripts in Blender and by the game itself. PolyForm Noncommercial 1.0.0 |
+| Sounds and music | `crates/sound_gen/` | Computed by the game, there are no recordings, see below. PolyForm Noncommercial 1.0.0 |
+| Texts | `README.md`, `docs/` and the other pages | PolyForm Noncommercial 1.0.0 |
 
 ## Scope of rights and AI-generated material
 
-Most code, shaders, scripts, procedural textures and models in this repository were generated with AI tools under human
+Most code, shaders, scripts, procedural textures, models and sounds in this repository were generated with AI tools under human
 direction, design choices, selection, editing and curation (see [README.md](README.md#one-brief-one-night)). Copyright and
 related rights are asserted only to the extent permitted by applicable law (including human authorship, selection,
 arrangement, modifications, the name *Rug Burn*, and project branding). All vehicle names, posters, book titles, cans,
@@ -59,25 +59,22 @@ are used unchanged. None of the packages asks for the source code of the game.
 
 ## Fonts
 
-Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic). The fonts are unchanged.
-They may be shipped with any program but not sold on their own, and their licence has to come along:
-`assets/fonts/OFL.txt`.
+All of them are under the SIL Open Font License 1.1, its text is in `assets/fonts/OFL.txt`. They may be shipped with any program but
+not sold on their own, and their licence has to come along.
 
-## Recorded sounds
+* **Noto Sans and Noto Serif**, `assets/fonts/`, unchanged. Copyright 2022 The Noto Project Authors
+  (https://github.com/notofonts/latin-greek-cyrillic).
+* **Letter shapes taken from them**, `sans.txt` and `serif.txt` in `crates/asset_gen/src/toys/geom/`: outlines from Noto Sans Bold
+  and Noto Serif Black, for the letters on toys. They stay under the font licence.
+* **Fira Mono**, a part of it, which Bevy brings inside the game. Digitized data copyright © 2012-2015, The Mozilla Foundation and
+  Telefonica S.A.
+* **Cantarell**, which the package `sctk-adwaita` brings inside the game for the title bar of its window. Copyright (c) 2009-2011,
+  Understanding Limited; Copyright (c) 2010-2011, Jakub Steiner.
 
-The motors, weapons, blasts and the announcer you hear in our film were generated with ElevenLabs under a paid **ElevenLabs Pro**
-plan, its music with ElevenLabs and with [Suno](https://suno.com) under a paid **Suno Pro** plan. None of that is in this repository:
+## Sounds and music
 
-* The recordings may be shipped **inside a finished game**, never offered as standalone files of their own. That is why git ignores
-  the folder `assets/audio/`, where they would lie. The same goes for the songs: a paid Suno plan comes with rights to use them
-  commercially and inside a game, but its terms restrict handing out the raw files in a public repository.
-* Whoever builds the game from this repository hears the sounds the game computes by itself: every motor, shot, blast and crash
-  has one, and there is music. About fifty small sounds, such as the sneeze of a turbo, and the voice of the commentator are
-  missing.
-* The recipes are here (`tools/audio`): every word that was asked for, which takes were chosen and how they are cut and
-  layered, so anybody can make their own set. The game plays whatever `assets/audio/manifest.ron` names, and that list says for
-  every file who made it.
-* A release that is made with such a set has it in one file, `audio.pack`. Music has narrower terms than the rest:
-  `tools/game release --no-music` leaves it out.
-* This is how we read the terms in December 2026. They belong to a contract with the service, so read them yourself
-  before you publish sounds made that way.
+Every sound and every tune is computed by the code in `crates/sound_gen`. There is no recording in this repository, nor in a game
+that is built from it.
+
+The game can also play a set of recordings that somebody puts into `assets/audio/` on their own computer. Git ignores that folder.
+The terms of such a set are those of whoever made it, not the ones on this page.

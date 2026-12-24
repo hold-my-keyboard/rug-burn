@@ -10,6 +10,13 @@ same way: a person plays and says what is not good enough, Claude Opus 5.6 does 
 [Every changed line since the demo](https://github.com/hold-my-keyboard/rug-burn/compare/opus-5.6-max-test...main) ·
 [What is still wrong](TODO.md)
 
+## 24 December 2026
+
+### The licences
+
+* **Fixed**: [LICENCES.md](LICENCES.md) names every font in the game. Fira Mono, Cantarell and the letters on the toys were missing.
+* **Changed**: it no longer describes recorded sounds, because there are none in the source.
+
 ## 23 December 2026
 
 ### Places without a way out

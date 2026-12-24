@@ -7,7 +7,7 @@ fn assets() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets")
 }
 
-/// A public copy of the repository has no recordings, see LICENCES.md: nothing to pack.
+/// A public copy of the repository has no recordings, see docs/notes/sounds.md: nothing to pack.
 fn nothing_recorded() -> bool {
     let nothing = !assets().join("audio").exists();
     if nothing {

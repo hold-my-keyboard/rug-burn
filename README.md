@@ -84,7 +84,7 @@ Every sound and every tune in this repository is computed in Rust ([how](docs/no
 one for the garage and one for all matches. Nobody comments on the match, and about fifty small sounds are still missing.
 
 **The film sounds different.** Its sounds and its announcer come from ElevenLabs, most of its music from Suno. The terms allow them
-inside a finished game but not as loose files for everybody, so they are not here ([more](LICENCES.md#recorded-sounds)). Opus
+inside a finished game but not as loose files for everybody, so they are not here. Opus
 cannot hear, so another AI, Gemini Neon, listened to them and helped to choose:
 [what it was asked, what it said, and how far to trust it](docs/notes/listening.md).
 
@@ -163,7 +163,7 @@ The same command again updates it after a `git pull`, and `sudo pacman -R rug-bu
 
 > [!NOTE]
 > It does not sound like the film. The recorded sounds, the announcer and the songs of the film are not in this repository
-> ([why](LICENCES.md#recorded-sounds)). The game you build plays sounds and music that it computes by itself.
+> ([why](#the-second-pass-the-sound)). The game you build plays sounds and music that it computes by itself.
 
 <details>
 <summary><b>Packages the build needs</b></summary>
@@ -344,4 +344,4 @@ a window](docs/PLAYTESTING.md), and a page for every part of the game in [docs/n
 
 Rug Burn is source-available: free to play, read and mod for non-commercial use, under the [PolyForm Noncommercial License 1.0.0](LICENSE).\
 The scripts that build the models in Blender, `tools/blender`, are free software under the [GNU GPL 3.0 or later](tools/blender/LICENSE).\
-This is a non-commercial educational and experimental project (© 2026 Mannsion/HMKGames), with no intention of selling it. Third-party code and fonts, such as the Bevy engine, keep [the licenses of their makers](LICENCES.md); pull requests come in under [the same licenses](CONTRIBUTING.md) with no commercial CLA, so contributed code cannot be sold either.
+This is a non-commercial educational and experimental project (© 2026 Mannsion/HMKGames), with no intention of selling it. Third-party code and fonts, such as the Bevy engine, keep [the licenses of their makers](LICENCES.md); pull requests come in under [the same licenses](CONTRIBUTING.md) with no commercial CLA, so code contributed to the game cannot be sold either.
