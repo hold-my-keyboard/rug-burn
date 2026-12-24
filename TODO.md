@@ -85,6 +85,8 @@ These have a test: `#[ignore]` with a pointer to this page, or a ceiling (`TOLER
 
 - [ ] `tools/game release` was never run to the end with finished textures. With `--no-cache` it works, the Arch package is
       made that way.
+- [ ] macOS: Raster makes the graphics chip of an M4 fail (page faults and hangs in the system log, then a black screen). The
+      modes with rays run.
 - [ ] Windows: nothing in the game should prevent it, nobody has tried. `tools/game` is a shell script.
 - [ ] Automatic checks on GitHub: format, lints and the tests that need no graphics card.
 - [ ] 22 files are longer than the 600 lines we allow ourselves, first of all `shells.rs` (901), `tests/combat.rs` (828) in

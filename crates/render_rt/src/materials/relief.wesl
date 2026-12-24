@@ -33,11 +33,13 @@ struct Structure {
     lost: f32,
 }
 
-const NOTHING = Structure(vec3(0.0), 1.0, 0.0, 0.0);
+fn nothing() -> Structure {
+    return Structure(vec3(0.0), 1.0, 0.0, 0.0);
+}
 
 /// `micro`: cell size, slope, stretch along the grain.
 fn structure(s: Spot, instance: u32, kind: u32, micro: vec4<f32>) -> Structure {
-    var out = NOTHING;
+    var out = nothing();
     let cell = micro.x;
     let steep = micro.y;
     if kind == PLAIN || steep <= 0.0 {
@@ -182,7 +184,7 @@ fn brushed(at: vec2<f32>, pixel: f32, cell: f32, steep: f32, stretch: f32) -> Li
 /// Threads over and under each other. `float_over` = how many threads one passes: 2 is a plain weave,
 /// 4 a twill with its diagonal ribs.
 fn woven(s: Spot, cell: f32, steep: f32, float_over: i32) -> Structure {
-    var out = NOTHING;
+    var out = nothing();
     // A thread crosses the others, so the pattern is only right where both directions can be drawn.
     let drawn = threads_seen(s, cell);
     let seen = min(drawn.x, drawn.y);
@@ -207,7 +209,7 @@ fn woven(s: Spot, cell: f32, steep: f32, float_over: i32) -> Structure {
 
 /// Open pores of wood: short dark grooves along V. A plane rounded the edges off, across the pores.
 fn pores(s: Spot, cell: f32, steep: f32, stretch: f32, seen_here: f32) -> Structure {
-    var out = NOTHING;
+    var out = nothing();
     let flat_part = 1.0 - smoothstep(0.2, 1.2, abs(s.bend));
     let k = steep * flat_part;
     let seen = seen_here * flat_part;
