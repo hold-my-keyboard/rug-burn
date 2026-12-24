@@ -8,7 +8,7 @@ same way: a person plays and says what is not good enough, Claude Opus 5.6 does 
 
 [The longer story](README.md#since-that-night) ·
 [Every changed line since the demo](https://github.com/hold-my-keyboard/rug-burn/compare/opus-5.6-max-test...main) ·
-[What is still wrong](TODO.md) · [What comes next](ROADMAP.md)
+[What is still wrong](TODO.md)
 
 ## 23 December 2026
 

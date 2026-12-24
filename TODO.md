@@ -1,7 +1,7 @@
 # To do
 
-What is known to be wrong or missing, with the numbers and the place in the code. The larger plan is in
-[ROADMAP.md](ROADMAP.md). Coordinates are world units (centimetres of the real room, x y z).
+What is known to be wrong or missing, with the numbers and the place in the code. Coordinates are world units
+(centimetres of the real room, x y z).
 
 ## Known faults
 

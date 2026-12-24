@@ -1,6 +1,6 @@
 # Contributing to Rug Burn
 
-Good places to start: [TODO.md](TODO.md) lists the known faults, [ROADMAP.md](ROADMAP.md) what comes next.
+A good place to start: [TODO.md](TODO.md) lists the known faults.
 
 ## Terms for what you send in
 

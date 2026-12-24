@@ -15,7 +15,7 @@ A ray-traced car combat game in Rust and Bevy, built by an AI in one night.<br>
 [![Vulkan ray tracing](https://img.shields.io/badge/Vulkan-ray_traced-1d1b3a?style=for-the-badge&logo=vulkan)](docs/RENDERING.md)
 [![Built by Claude Opus 5.6](https://img.shields.io/badge/built_by-Claude_Opus_5.6-ff8c1a?style=for-the-badge&logo=anthropic)](#one-brief-one-night)
 
-[Play it](#play-it) · [The cars](#the-cars) · [The room](#the-room) · [How it was made](#one-brief-one-night) · [Since then](#since-that-night) · [Changelog](CHANGELOG.md) · [Speed](#how-fast-it-runs) · [Roadmap](ROADMAP.md) · [To do](TODO.md)
+[Play it](#play-it) · [The cars](#the-cars) · [The room](#the-room) · [How it was made](#one-brief-one-night) · [Since then](#since-that-night) · [Changelog](CHANGELOG.md) · [Speed](#how-fast-it-runs) · [To do](TODO.md)
 
 </div>
 
@@ -62,7 +62,7 @@ over their drafts and wrote everything since. The light is computed by a changed
 sounds in the film were generated with ElevenLabs and most of its music with Suno, from requests that Opus wrote; they are
 [not in this repository](#the-second-pass-the-sound). The film was recorded picture by picture at full 4K, slower than the game
 runs live ([how fast it runs](#how-fast-it-runs)). And it is a test, not a finished game.
-[TODO.md](TODO.md) lists what we know to be wrong, with numbers; [ROADMAP.md](ROADMAP.md) says what comes next.
+[TODO.md](TODO.md) lists what we know to be wrong, with numbers.
 
 ## Since that night
 
@@ -134,8 +134,6 @@ stretched them. On the same day Opus 5.6 went through that as well:
   the one in the first slot.
 * **Blocks lie still** again after somebody knocked them over, where they used to tremble for ever, and clothes no longer reach
   through wood.
-
-**Next:** what the person says after driving it ([Roadmap](ROADMAP.md)).
 
 ## Play it
 
