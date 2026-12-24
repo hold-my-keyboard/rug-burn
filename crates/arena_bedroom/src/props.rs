@@ -6,7 +6,7 @@
 //!
 //! What stands together comes back together, so that no block ever returns to a tower that is not there.
 
-use crate::level::world::solid_collider;
+use crate::level::world::loose_collider;
 use crate::level::{Level, Rolls, ToyDef};
 use crate::scenes::{self, Body};
 use avian3d::dynamics::solver::islands::SleepBody;
@@ -33,6 +33,9 @@ const HELD: u8 = 3;
 const LATER: f32 = 1000.0;
 /// Keeps marbles slow enough to stay between the rails.
 const ROLLING_DRAG: f32 = 0.36;
+/// What rolls about loose rolls out in the end. This takes hold of the spin alone, so a ball flies and bounces as far
+/// as ever and only then becomes slower, by a quarter every second.
+const ROLLING_OUT: f32 = 1.0;
 /// A thing slower than this falls asleep: 1 unit per second, 20 degrees per second.
 const STILL: SleepThreshold = SleepThreshold {
     linear: 0.2,
@@ -95,7 +98,7 @@ pub fn toy_collider(def: &ToyDef) -> Option<Collider> {
         .iter()
         .filter_map(|s| {
             let at = (s.transform.translation.into(), s.transform.rotation.into());
-            solid_collider(s).map(|c| (at.0, at.1, c))
+            loose_collider(s).map(|c| (at.0, at.1, c))
         })
         .collect();
     match parts.len() {
@@ -162,6 +165,10 @@ pub fn spawn(commands: &mut Commands, level: &Level) -> Vec<Vec<Entity>> {
             Some(rolls) => entity.insert((rolls, LinearDamping(ROLLING_DRAG))),
             None => entity.insert(Held(HELD)),
         };
+        let round = matches!(def.toy.kind, PropKind::Ball | PropKind::Marble);
+        if round && prop.rolls.is_none() {
+            entity.insert(AngularDamping(ROLLING_OUT));
+        }
         out[prop.toy].push(entity.id());
     }
     out

@@ -55,6 +55,20 @@ fn layers(height: f32, usual: f32, seed: u32) -> Vec<f32> {
     share.into_iter().map(|s| s / sum * height).collect()
 }
 
+/// The lower side of something folded, for what reaches out over the thing below it.
+fn underside(outline: &[Vec2]) -> MeshData {
+    let mut mesh = MeshData::default();
+    let middle = mesh.vertex(Vec3::ZERO, Vec3::NEG_Y, Vec2::ZERO);
+    let ring: Vec<u32> = outline
+        .iter()
+        .map(|p| mesh.vertex(Vec3::new(p.x, 0.0, p.y), Vec3::NEG_Y, *p))
+        .collect();
+    for (i, corner) in ring.iter().enumerate() {
+        mesh.triangle(middle, ring[(i + 1) % ring.len()], *corner);
+    }
+    mesh
+}
+
 impl Kit {
     /// A pile of books that fills a block of space exactly. The top one lies straight.
     pub fn books(&mut self, s: Span, seed: u32) {
@@ -170,25 +184,34 @@ impl Kit {
 
     /// Folded shirts side by side and on top of each other, filling a flat block of space.
     pub fn shirts(&mut self, s: Span, seed: u32) {
+        self.shirts_over_rims(s, 0.0, seed);
+    }
+
+    /// The same for a block that begins between the side walls of a drawer and reaches out over them. The lowest
+    /// layer goes down behind their rims, so it ends this much earlier, inside of the wood. When it ended about
+    /// where the wood does, wedges of cloth came out of the wood and wedges of wood out of the cloth.
+    pub fn shirts_over_rims(&mut self, s: Span, tuck: f32, seed: u32) {
         self.blocker(s, GroundSurface::Fabric);
         if !self.detail.visuals() {
             return;
         }
+        let over_rims = tuck > 0.0;
         let size = s.size();
         let (nx, nz) = (
             (size.x / FOLDED.x).round().max(1.0),
             (size.z / FOLDED.y).round().max(1.0),
         );
-        let cell = Vec2::new(size.x / nx, size.z / nz);
         for i in 0..(nx * nz) as u32 {
             let (ix, iz) = ((i % nx as u32) as f32, (i / nx as u32) as f32);
-            let middle = Vec3::new(
-                s.min.x + (ix + 0.5) * cell.x,
-                s.min.y,
-                s.min.z + (iz + 0.5) * cell.y,
-            );
             let mut y = 0.0;
             for (k, h) in layers(size.y, SHIRT, seed + i * 7).into_iter().enumerate() {
+                let tuck = if k == 0 { tuck } else { 0.0 };
+                let cell = Vec2::new(size.x / nx, (size.z - 2.0 * tuck) / nz);
+                let middle = Vec3::new(
+                    s.min.x + (ix + 0.5) * cell.x,
+                    s.min.y,
+                    s.min.z + tuck + (iz + 0.5) * cell.y,
+                );
                 let step = i * 11 + k as u32;
                 let inset = 0.15 + 0.5 * jitter(seed, step).abs();
                 let half = cell / 2.0 - Vec2::splat(inset);
@@ -200,6 +223,9 @@ impl Kit {
                 let turn = Quat::from_rotation_y(0.02 * jitter(seed, step + 41));
                 let at = Transform::from_translation(middle + Vec3::Y * (y - 0.3 + 0.02 * ix))
                     .with_rotation(turn);
+                if k == 1 && over_rims {
+                    self.piece.add_part("shirt", underside(&outline), look, at);
+                }
                 self.piece.add_part("shirt", mesh, look, at);
                 y += h;
             }
@@ -265,6 +291,17 @@ mod tests {
             let parts = layers(height, BOOK, 5);
             assert!((parts.iter().sum::<f32>() - height).abs() < 1e-3);
             assert!(parts.iter().all(|h| *h > 0.6), "{parts:?}");
+        }
+    }
+
+    /// From the wrong side it would not be there at all.
+    #[test]
+    fn an_underside_looks_down() {
+        let mesh = underside(&round_rectangle(FOLDED / 2.0, 2.2));
+        assert!(mesh.triangle_count() > 4);
+        for t in mesh.indices.as_chunks::<3>().0 {
+            let [a, b, c] = t.map(|i| mesh.positions[i as usize]);
+            assert!((b - a).cross(c - a).y < 0.0);
         }
     }
 }

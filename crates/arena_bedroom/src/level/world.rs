@@ -4,6 +4,7 @@
 //! The level builder uses it to lay the navigation graph on the ground, the tests to check that
 //! spawns, pads and gates stand on something.
 
+use super::crown;
 use crate::plan::Span;
 use asset_gen::prelude::*;
 use avian3d::collision::collider::contact_query;
@@ -12,13 +13,28 @@ use bevy::prelude::*;
 use core_sim::surface::GroundSurface;
 use std::collections::BTreeMap;
 
-/// A collision shape for one solid, or `None` if its data cannot make one.
+/// What looks up at least this much carries what lies on it. From anything steeper things slide off.
+const CARRIES: f32 = 0.85;
+
+/// A collision shape for one solid of the room, or `None` if its data cannot make one.
 pub fn solid_collider(solid: &Solid) -> Option<Collider> {
-    Some(match &solid.shape {
+    // Only what looks up is made to lie on. The sides are for cars, which glance off them as they are.
+    collider(&solid.shape, |normal| {
+        (solid.transform.rotation * normal).y > CARRIES
+    })
+}
+
+/// The same for a part of something loose, which can come to lie on any side.
+pub fn loose_collider(solid: &Solid) -> Option<Collider> {
+    collider(&solid.shape, |_| true)
+}
+
+fn collider(shape: &SolidShape, carries: impl Fn(Vec3) -> bool) -> Option<Collider> {
+    Some(match shape {
         SolidShape::Box { half } => Collider::cuboid(half.x * 2.0, half.y * 2.0, half.z * 2.0),
         SolidShape::Cylinder { radius, height } => Collider::cylinder(*radius, *height),
         SolidShape::Sphere { radius } => Collider::sphere(*radius),
-        SolidShape::Hull { points } => Collider::convex_hull(points)?,
+        SolidShape::Hull { points } => crown::hull(points, carries)?,
         SolidShape::Mesh {
             positions,
             triangles,

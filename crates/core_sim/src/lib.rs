@@ -5,6 +5,7 @@
 //! dedicated server, the bots and the tests all run this same code.
 
 pub mod arena;
+mod bounce;
 pub mod brand;
 pub mod combat;
 pub mod feel;
@@ -81,6 +82,7 @@ impl Plugin for CoreSimPlugin {
                 combat::plugin,
                 pickups::plugin,
                 arena::plugin,
+                bounce::plugin,
                 modes::plugin,
             ));
     }

@@ -48,9 +48,9 @@ Files: `tools/blender/soft`, `assets/models/soft` and `asset_gen/src/soft.rs`.
   reaches the floor at about (-34, 0, 151); 34 wide, 26 degrees.
 * Hanging things have their origin on the axis of the rail and swing around X. They have no solids. The front of the
   clothes looks to +Z, the rod runs along Z like in every closet. Down to the hem: raincoat and bathrobe 100, jeans 85,
-  hoodie 67. `_0` and `_1` are two falls of the cloth. `arena_bedroom/src/hanging.rs` lists the clothes in the closet
-  and swings them when a car pushes through; this is only for the eye, the drag is a volume of the level. It also keeps
-  the picture free: a garment that hangs in the tube from the lens to the car (radius 3 at the lens, on all sides, and 5
+  hoodie 67. `_0` and `_1` are two falls of the cloth. `arena_bedroom/src/clothes.rs` lists the clothes in the closet
+  and swings them when a car pushes through, no farther than the furniture beside them allows; this is only for the eye,
+  the drag is a volume of the level. It also keeps the picture free: a garment that hangs in the tube from the lens to the car (radius 3 at the lens, on all sides, and 5
   at the car) pulls its hem up over it within a tenth of a second and lets it down slowly. The place of the car comes
   from `LensFocus` (`distance - range + 5` along the view), which is right in every view of the camera.
 * Folded clothes: front of the drawer at -X, origin `soft::DRAWER_TOP` (3.6) below the drivable top. Only the upper

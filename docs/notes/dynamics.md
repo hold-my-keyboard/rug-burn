@@ -267,5 +267,7 @@ any help it is 57 of 96. The Skiff is the only one that still touches a rail on 
   walls. `ROOMS=20 cargo test -p core_sim --test driving messy` tries many rooms.
 * Tanks cannot take a loop: at no speed and no radius we tried (10 pairs). Their long flat belly scrapes along the
   inside. The room has no loop, and `tests/track_drive.rs` of `asset_gen` leaves them out.
+* Loose things bounce by the speed at which they hit now (`bounce.rs`), not by that of their first impact, or balls would hop
+  for ever. Cars are left out, their crashes have rules of their own.
 * `examples/trace.rs` prints what one car does, tick by tick (`bumps`, `wall`, `turn`, `bend`, `oil`, `pivot` and more).
   When a number of the table looks wrong, begin there.

@@ -7,6 +7,7 @@
 //! the world. Everything solid is there after `Startup`; the looks follow from worker threads
 //! (`look`), with [`Furnishing`] telling how far they are.
 
+pub mod clothes;
 #[cfg(feature = "visuals")]
 mod dust;
 #[cfg(feature = "visuals")]

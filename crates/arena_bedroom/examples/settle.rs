@@ -11,8 +11,6 @@ use arena_bedroom::ArenaPlugin;
 use arena_bedroom::level::{Level, world::StaticWorld};
 use argh::FromArgs;
 use asset_gen::prelude::Detail;
-use avian3d::dynamics::solver::SolverConfig;
-use avian3d::dynamics::solver::constraint_graph::ConstraintGraph;
 use avian3d::prelude::*;
 use bevy::asset::AssetPlugin;
 use bevy::prelude::*;
@@ -28,9 +26,12 @@ use std::time::Duration;
 /// Loose things coming to rest.
 #[derive(FromArgs)]
 struct Args {
-    /// what happens after a second: quiet, wake, nudge, topple, drop, blast or car
+    /// what happens after a second: quiet, wake, nudge, topple, drop, blast, scatter or car
     #[argh(option, default = "String::from(\"topple\")")]
     scene: String,
+    /// other places for the scene scatter
+    #[argh(option, default = "0")]
+    seed: usize,
     /// seconds to look on
     #[argh(option, default = "20.0")]
     seconds: f32,
@@ -43,39 +44,6 @@ struct Args {
     /// some pictures take three times as long as others
     #[argh(switch)]
     uneven: bool,
-    /// another gravity
-    #[argh(option)]
-    gravity: Option<f32>,
-    /// other steps of the solver per tick
-    #[argh(option)]
-    substeps: Option<u32>,
-    /// how far things move until their contacts are worked out anew, 0 = always
-    #[argh(option)]
-    recycle: Option<f32>,
-    /// how close things count as touching
-    #[argh(option)]
-    tolerance: Option<f32>,
-    /// share of the forces of the last tick to begin with
-    #[argh(option)]
-    warm: Option<f32>,
-    /// slowest impact that bounces
-    #[argh(option)]
-    threshold: Option<f32>,
-    /// stiffness of contacts
-    #[argh(option)]
-    frequency: Option<f32>,
-    /// damping of contacts
-    #[argh(option)]
-    damping: Option<f32>,
-    /// nothing bounces
-    #[argh(switch)]
-    dead: bool,
-    /// trial: the speed of an impact is that of this tick
-    #[argh(switch)]
-    fresh: bool,
-    /// trial: friction keeps its direction from one tick to the next
-    #[argh(switch)]
-    turned: bool,
     /// follow this prop tick by tick
     #[argh(option)]
     trace: Option<u16>,
@@ -128,33 +96,6 @@ fn room(args: &Args) -> App {
         app.add_plugins(PhysicsPlugins::default());
     }
     app.add_plugins((CoreSimPlugin, ArenaPlugin));
-    let world = app.world_mut();
-    if let Some(g) = args.gravity {
-        world.insert_resource(Gravity(Vec3::NEG_Y * g));
-    }
-    if let Some(n) = args.substeps {
-        world.insert_resource(SubstepCount(n));
-    }
-    if let Some(mut config) = world.get_resource_mut::<NarrowPhaseConfig>() {
-        config.recycle_distance = args.recycle.unwrap_or(config.recycle_distance);
-        config.contact_tolerance = args.tolerance.unwrap_or(config.contact_tolerance);
-        println!("{:?}", *config);
-    }
-    if let Some(mut config) = world.get_resource_mut::<SolverConfig>() {
-        config.warm_start_coefficient = args.warm.unwrap_or(config.warm_start_coefficient);
-        config.restitution_threshold = args.threshold.unwrap_or(config.restitution_threshold);
-        config.contact_frequency_factor = args.frequency.unwrap_or(config.contact_frequency_factor);
-        config.contact_damping_ratio = args.damping.unwrap_or(config.contact_damping_ratio);
-        println!("{:?}", *config);
-    }
-    // Between finding the contacts and solving them.
-    let (found, solved) = (PhysicsStepSystems::NarrowPhase, PhysicsStepSystems::Solver);
-    if args.fresh {
-        app.add_systems(PhysicsSchedule, fresh_speeds.after(found).before(solved));
-    }
-    if args.turned {
-        app.add_systems(PhysicsSchedule, turn_friction.after(found).before(solved));
-    }
     app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f64(
         1.0 / args.fps,
     )));
@@ -162,76 +103,6 @@ fn room(args: &Args) -> App {
     app.cleanup();
     app.update();
     app
-}
-
-/// The engine works out the speed of an impact only together with the contact and keeps both for as long as things
-/// hardly move, so a thing that lies still goes on bouncing off its own fall. Here it is worked out every tick.
-fn fresh_speeds(
-    mut graph: ResMut<ContactGraph>,
-    bodies: Query<(&LinearVelocity, &AngularVelocity)>,
-    cars: Query<(), With<Vehicle>>,
-) {
-    let speeds = |body: Entity| {
-        bodies
-            .get(body)
-            .map_or((Vec3::ZERO, Vec3::ZERO), |(v, w)| (v.0, w.0))
-    };
-    for pair in graph.iter_active_touching_mut() {
-        let (Some(a), Some(b)) = (pair.body1, pair.body2) else {
-            continue;
-        };
-        if cars.contains(a) || cars.contains(b) {
-            continue;
-        }
-        let ((v1, w1), (v2, w2)) = (speeds(a), speeds(b));
-        for manifold in &mut pair.manifolds {
-            let normal = manifold.normal;
-            for p in &mut manifold.points {
-                let apart = v2 + w2.cross(p.anchor2) - v1 - w1.cross(p.anchor1);
-                p.normal_speed = apart.dot(normal);
-            }
-        }
-    }
-}
-
-/// The two directions friction is worked out in, as the engine chooses them.
-fn along(normal: Vec3, v1: Vec3, v2: Vec3) -> [Vec3; 2] {
-    let force = -normal;
-    let apart = v1 - v2;
-    let slide = apart - force * force.dot(apart);
-    let first = slide
-        .try_normalize()
-        .unwrap_or(force.any_orthonormal_vector());
-    [first, force.cross(first)]
-}
-
-/// The engine turns the directions of friction with the motion of every tick, but keeps the forces of the last tick
-/// as two numbers in the old directions. Here they are carried over.
-fn turn_friction(
-    mut graph: ResMut<ContactGraph>,
-    last: Res<ConstraintGraph>,
-    bodies: Query<&LinearVelocity>,
-) {
-    let speed = |body: Option<Entity>| {
-        body.and_then(|b| bodies.get(b).ok())
-            .map_or(Vec3::ZERO, |v| v.0)
-    };
-    for old in last.colors.iter().flat_map(|c| &c.contact_constraints) {
-        let Some((_, pair)) = graph.get_mut_by_id(old.contact_id) else {
-            continue;
-        };
-        let (v1, v2) = (speed(pair.body1), speed(pair.body2));
-        let Some(manifold) = pair.manifolds.get_mut(old.manifold_index) else {
-            continue;
-        };
-        let [t1, t2] = old.tangent_directions();
-        let [n1, n2] = along(manifold.normal, v1, v2);
-        for p in &mut manifold.points {
-            let force = p.warm_start_tangent_impulse;
-            let force = t1 * force.x + t2 * force.y;
-            p.warm_start_tangent_impulse = Vec2::new(force.dot(n1), force.dot(n2));
-        }
-    }
 }
 
 fn things(app: &mut App) -> BTreeMap<u16, Thing> {
@@ -310,6 +181,36 @@ fn shove(app: &mut App, level: &Level, things: &BTreeMap<u16, Thing>, far: f32, 
             if let Some(mut w) = e.get_mut::<AngularVelocity>() {
                 w.0 += Vec3::Y.cross(way) * speed * 0.08;
             }
+        }
+    }
+}
+
+/// Drops everything on places all over the road map: tracks, beds, shelves, the floor. Cars leave things in all of them.
+fn scatter(app: &mut App, level: &Level, things: &BTreeMap<u16, Thing>, seed: usize) {
+    let world = StaticWorld::new(&level.piece.solids);
+    let nodes = &level.info.nav.nodes;
+    for (id, thing) in things.iter().filter(|(_, t)| !t.rolls) {
+        // Spreads evenly without a pattern.
+        let n = usize::from(*id) + 1 + seed * 1000;
+        let node = nodes[(n as f32 * 0.618_034)
+            .fract()
+            .mul_add(nodes.len() as f32, 0.0) as usize]
+            .position;
+        let beside = node + direction(n) * (n % 5) as f32;
+        let Some((y, _)) = world.ground(beside.x, beside.z, node.y + 2.0) else {
+            continue;
+        };
+        let n = n as f32;
+        let turn = Quat::from_euler(EulerRot::YXZ, n * 1.7, n * 2.3, n * 0.9);
+        let mut e = app.world_mut().entity_mut(thing.entity);
+        if let Some(mut at) = e.get_mut::<Position>() {
+            at.0 = beside.with_y(y + 9.0);
+        }
+        if let Some(mut now) = e.get_mut::<Rotation>() {
+            now.0 = turn;
+        }
+        if let Some(mut v) = e.get_mut::<LinearVelocity>() {
+            v.0 = direction(usize::from(*id)) * 8.0;
         }
     }
 }
@@ -421,22 +322,7 @@ fn main() {
         .iter()
         .map(|(id, t)| (t.entity, format!("{} {id}", t.name)))
         .collect();
-    if args.dead {
-        for thing in things.values() {
-            crowd
-                .app
-                .world_mut()
-                .entity_mut(thing.entity)
-                .insert(Restitution::new(0.0));
-        }
-    }
-    println!(
-        "{} things, scene {}, gravity {:?}, {} substeps",
-        things.len(),
-        args.scene,
-        crowd.app.world().resource::<Gravity>().0.y,
-        crowd.app.world().resource::<SubstepCount>().0
-    );
+    println!("{} things, scene {}", things.len(), args.scene);
     let pictures = (f64::from(args.seconds) * args.fps) as usize;
     let mut driving: Vec<Entity> = Vec::new();
     let mut started = false;
@@ -467,6 +353,7 @@ fn main() {
                         world.commands().queue_silenced(WakeBody(t.entity));
                     }
                 }
+                "scatter" => scatter(&mut crowd.app, &level, &things, args.seed),
                 "nudge" => shove(&mut crowd.app, &level, &things, 4.0, 0.0),
                 "topple" => shove(&mut crowd.app, &level, &things, 8.0, 3.0),
                 "drop" => {
@@ -556,7 +443,10 @@ fn main() {
                 let quick = s.speed > 1.0 || s.spin > 0.35;
                 fast += usize::from(quick);
                 if quick && s.asleep && second < 3 {
-                    println!("  {} {id} sleeps at speed {:.2}, spin {:.2}", t.name, s.speed, s.spin);
+                    println!(
+                        "  {} {id} sleeps at speed {:.2}, spin {:.2}",
+                        t.name, s.speed, s.spin
+                    );
                 }
                 if !s.asleep && s.speed + s.spin > fastest.0 {
                     fastest = (s.speed + s.spin, format!("{} {id} at {:.0}", t.name, s.at));
@@ -569,6 +459,31 @@ fn main() {
             );
         }
     }
+
+    // How well a hit works: who left his place, how fast, how high and how far, four seconds after it.
+    let until = ((START + 4.0) * args.fps as f32) as usize;
+    let mut hit: Vec<[f32; 3]> = Vec::new();
+    for t in things.values().filter(|t| !t.rolls) {
+        let seen = &t.history[..until.min(t.history.len())];
+        let far = seen.last().map_or(0.0, |s| s.at.distance(t.home.position));
+        let top = seen.iter().map(|s| s.speed).fold(0.0, f32::max);
+        let high = seen
+            .iter()
+            .map(|s| s.at.y - t.home.position.y)
+            .fold(0.0, f32::max);
+        if far > 1.5 {
+            hit.push([far, top, high]);
+        }
+    }
+    let mean = |k: usize| hit.iter().map(|h| h[k]).sum::<f32>() / hit.len().max(1) as f32;
+    println!(
+        "HIT {}: {} left their place, on average {:.1} away, at up to {:.1} per second and {:.2} high",
+        args.scene,
+        hit.len(),
+        mean(0),
+        mean(1),
+        mean(2)
+    );
 
     let ticks = (TAIL * args.fps as f32) as usize;
     let mut list: Vec<(f32, String)> = Vec::new();

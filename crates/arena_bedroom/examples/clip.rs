@@ -1,21 +1,26 @@
 //! Finds cloth that comes out on the wrong side of furniture, and takes small pictures without a graphics card.
 //! `BEVY_ASSET_ROOT=$PWD cargo run --profile play -p arena_bedroom --example clip`
-//! `... --example clip -- --picture out.png --camera 30,100,-150:33,95,-200`
+//! `... --example clip -- --closet`: how far each garment in the closet can swing, for the lists in `clothes.rs`
+//! `... --example clip -- --swing 0.3 --picture out.png --camera 196,52,254:160,44,236`
 //!
 //! Every cloth is cut along the surfaces of all hard things it touches (`tests/common/cloth.rs`). Cloth that goes
-//! through a board falls into pieces, and the smaller ones are what one sees on the wrong side. `--far` looks at the
-//! simpler meshes that the game shows from that distance.
+//! through a board falls into pieces, and the smaller ones are what one sees on the wrong side. Cloth in one plane with
+//! something hard is listed too: there the two come out of each other in wedges. `--far` looks at the simpler meshes
+//! that the game shows from that distance.
 
 #[path = "../tests/common/cloth.rs"]
 mod cloth;
 
+use arena_bedroom::clothes::Clothes;
 use arena_bedroom::level::Level;
 use argh::FromArgs;
 use asset_gen::look;
 use asset_gen::prelude::*;
-use asset_gen::soft;
 use bevy::prelude::*;
-use cloth::{Net, Shape};
+use cloth::{Net, Shape, Solids};
+
+/// Cloth that leans on something sinks into it this far.
+const SUNK: f32 = 0.3;
 
 /// Cloth in furniture.
 #[derive(FromArgs)]
@@ -38,6 +43,9 @@ struct Args {
     /// radians by which the clothes in the closet swing; may be given several times
     #[argh(option)]
     swing: Vec<f32>,
+    /// how far every garment in the closet can swing before it touches something
+    #[argh(switch)]
+    closet: bool,
     /// draw the room into this file instead
     #[argh(option)]
     picture: Option<String>,
@@ -52,36 +60,42 @@ struct Args {
     mark: bool,
 }
 
-/// `hanging.rs`, which is only there together with the renderer: rods, and what hangs on them.
-const LOW_ROD: [f32; 3] = [100.0, 236.0, 0.81];
-const HIGH_ROD: [f32; 3] = [165.0, 243.0, 0.95];
-const HUNG: [([f32; 3], &str, f32, f32, f32); 8] = [
-    (LOW_ROD, "jeans_1", 75.0, 9.0, 0.0),
-    (LOW_ROD, "hoodie_0", 94.0, -6.0, 1.5),
-    (LOW_ROD, "raincoat_0", 111.0, 4.0, 0.0),
-    (LOW_ROD, "jeans_0", 126.0, -8.0, -1.0),
-    (LOW_ROD, "bathrobe_0", 141.0, 6.0, 0.0),
-    (HIGH_ROD, "bathrobe_1", 160.0, -7.0, 0.0),
-    (HIGH_ROD, "hoodie_1", 176.0, 12.0, 0.0),
-    (HIGH_ROD, "raincoat_1", 190.0, -5.0, 0.0),
-];
-
+/// All clothes in the closet, swinging this far or as far as they can. Those between boxes have their hems up then.
 fn closet(swing: f32, far: f32) -> Vec<Shape> {
-    let mut out = Vec::new();
-    for ([y, z, width], name, x, turn, lean) in HUNG {
-        let turn = (90.0f32 + turn).to_radians();
-        let home = Transform::from_xyz(x, y, z)
-            .with_rotation(
-                Quat::from_euler(EulerRot::YXZ, turn, lean.to_radians(), 0.0)
-                    * Quat::from_rotation_x(-swing),
-            )
-            .with_scale(Vec3::new(width, 1.0, 1.0));
-        for mut part in soft::piece(name, Detail::Full).parts {
-            part.transform = home * part.transform;
-            out.extend(Shape::new(&part, far));
+    let clothes = Clothes::hung().0;
+    let garments = clothes.iter().flat_map(|cloth| {
+        let angle = swing.clamp(cloth.reach[0], cloth.reach[1]);
+        let lift = if swing == 0.0 { 0.0 } else { cloth.over };
+        cloth::garment(cloth, angle, lift, far)
+    });
+    garments.collect()
+}
+
+/// How far every garment could swing: the numbers for the lists in `clothes.rs`.
+fn reaches(level: &Level) {
+    let solids = Solids::between(level, cloth::CLOSET);
+    for cloth in &Clothes::hung().0 {
+        let deep = |angle: f32, lift: f32| solids.deepest(&cloth::garment(cloth, angle, lift, 0.0));
+        let (rest, _, what) = deep(0.0, 0.0);
+        println!(
+            "{}: listed {:?}, hem up by {:.1}; hangs {rest:.2} deep in {what}",
+            cloth.name, cloth.reach, cloth.over
+        );
+        for way in [-1.0, 1.0] {
+            let mut free = 0.0;
+            let mut stop = String::from("nothing");
+            for step in 1..=40 {
+                let angle = way * step as f32 * 0.01;
+                let (depth, at, what) = deep(angle, cloth.over);
+                if depth > SUNK {
+                    stop = format!("{what}, at {at:.0}");
+                    break;
+                }
+                free = angle;
+            }
+            println!("    free to {free:+.2}, then {stop}");
         }
     }
-    out
 }
 
 struct Place {
@@ -94,6 +108,7 @@ struct Place {
 /// Prints every bit of these cloths that comes out of something hard where one can see it.
 fn list(title: &str, args: &Args, cloths: &[Shape], room: &[Shape]) {
     let mut places = Vec::new();
+    let mut flush = Vec::new();
     let mut hidden = 0;
     for cloth in cloths.iter().filter(|s| s.cloth) {
         let near: Vec<&Shape> = room.iter().filter(|h| !h.cloth && h.meets(cloth)).collect();
@@ -105,6 +120,16 @@ fn list(title: &str, args: &Args, cloths: &[Shape], room: &[Shape]) {
             let wanted = cloth.name.contains(&args.only) || hard.name.contains(&args.only);
             if !wanted {
                 continue;
+            }
+            let (area, lo, hi) = cloth::flush(cloth, hard, room);
+            if area > 0.0 {
+                flush.push((
+                    area,
+                    format!(
+                        "{} ({:?}) with {} ({:?}): area {area:.1}, {lo:.1} to {hi:.1}",
+                        cloth.name, cloth.surface.kind, hard.name, hard.surface.kind
+                    ),
+                ));
             }
             for bit in cloth::bits(&net, hard) {
                 if bit.out < args.least {
@@ -157,6 +182,11 @@ fn list(title: &str, args: &Args, cloths: &[Shape], room: &[Shape]) {
     );
     for p in places.iter().take(args.lines) {
         println!("  {}", p.line);
+    }
+    flush.sort_by(|a, b| b.0.total_cmp(&a.0));
+    println!("== flush with something hard: {}", flush.len());
+    for (_, line) in flush.iter().take(args.lines) {
+        println!("  {line}");
     }
 }
 
@@ -259,10 +289,7 @@ fn picture(args: &Args, file: &str, shapes: &[Shape]) {
     std::thread::scope(|scope| {
         for _ in 0..12 {
             scope.spawn(|| {
-                loop {
-                    let Some((y, row)) = next.lock().ok().and_then(|mut n| n.next()) else {
-                        break;
-                    };
+                while let Some((y, row)) = next.lock().ok().and_then(|mut n| n.next()) {
                     for (x, out) in row.chunks_mut(3).enumerate() {
                         out.copy_from_slice(&pixel(x, y));
                     }
@@ -292,6 +319,10 @@ fn main() {
     let level = Level::build(Detail::Full);
     for problem in &level.problems {
         println!("PROBLEM {problem}");
+    }
+    if args.closet {
+        reaches(&level);
+        return;
     }
     for far in args.far.clone() {
         let mut room = cloth::room(&level, far);

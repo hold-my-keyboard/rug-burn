@@ -6,6 +6,7 @@
 
 mod bed;
 mod closet;
+mod crown;
 mod data;
 mod desk;
 mod dress;

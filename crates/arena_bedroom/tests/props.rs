@@ -77,6 +77,62 @@ fn loose_things_stand_still_until_somebody_comes() {
     assert_eq!(awake, 0, "awake although nobody touches them");
 }
 
+/// Looks on for a second and names everything that does not lie still. The marbles on the winding track never do.
+fn restless(app: &mut App) -> Vec<String> {
+    let before = look(app);
+    ticks(app, 1.0);
+    let runs = |p: &Seen| p.name == "marble" && p.home.position.y > 60.0;
+    let after = look(app);
+    let pairs = after.iter().zip(&before).enumerate();
+    pairs
+        .filter(|(_, (now, _))| !runs(now) && now.home.returns_in <= 0.0)
+        .filter(|(_, (now, then))| !now.asleep || now.at.distance(then.at) > 1e-3)
+        .map(|(id, (now, then))| {
+            let way = now.at.distance(then.at);
+            format!("{} {id} at {:.1}, {way:.2} in a second", now.name, now.at)
+        })
+        .collect()
+}
+
+/// Whatever wakes them, all loose things lie still again after a while, also in heaps. Blocks on the rug stood on a
+/// single point and shook for ever, and balls hopped for ever off the speed of their first fall.
+#[test]
+fn disturbed_things_come_to_rest() {
+    let mut crowd = Crowd::new();
+    let app = &mut crowd.app;
+    ticks(app, 1.0);
+    // Woken, but not touched: towers stand as they stood.
+    for thing in look(app) {
+        app.world_mut()
+            .commands()
+            .queue_silenced(WakeBody(thing.entity));
+    }
+    ticks(app, 0.1);
+    let awake = look(app).iter().filter(|p| !p.asleep).count();
+    assert!(awake > 100, "only {awake} things woke up");
+    ticks(app, 8.0);
+    assert_eq!(restless(app), Vec::<String>::new(), "after waking up");
+    let crept: Vec<String> = look(app)
+        .iter()
+        .filter(|p| p.name != "marble" && p.at.distance(p.home.position) > 0.5)
+        .map(|p| format!("{} at {:.1}, home {:.1}", p.name, p.at, p.home.position))
+        .collect();
+    assert_eq!(crept, Vec::<String>::new());
+    // Thrown about, every thing its own way: towers fall, balls bounce, blocks and dominoes end up in heaps.
+    for (id, thing) in look(app).into_iter().enumerate() {
+        let way = Quat::from_rotation_y(id as f32 * 2.4) * Vec3::new(16.0, 14.0, 0.0);
+        app.world_mut()
+            .entity_mut(thing.entity)
+            .insert((LinearVelocity(way), AngularVelocity(way.zxy() * 0.2)));
+    }
+    ticks(app, 0.5);
+    let away = |p: &&Seen| p.at.distance(p.home.position) > 2.0;
+    let flying = look(app).iter().filter(away).count();
+    assert!(flying > 100, "only {flying} things flew");
+    ticks(app, 24.0);
+    assert_eq!(restless(app), Vec::<String>::new(), "after a throw");
+}
+
 #[test]
 fn broken_things_vanish_and_come_back() {
     let mut crowd = Crowd::new();

@@ -5,11 +5,14 @@
 
 #![allow(dead_code, reason = "the test and the tools use different parts of it")]
 
+use arena_bedroom::clothes::Hanging;
 use arena_bedroom::level::Level;
+use arena_bedroom::solid_collider;
 use asset_gen::prelude::*;
-use asset_gen::simplify;
-use avian3d::parry::query::{PointQuery, Ray, RayCast};
+use asset_gen::{simplify, soft};
+use avian3d::parry::query::{PointQuery, PointQueryWithLocation, Ray, RayCast};
 use avian3d::parry::shape::TriMesh;
+use avian3d::prelude::{Collider, SimpleCollider};
 use bevy::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -21,6 +24,9 @@ const LEVELS: usize = 4;
 const HYSTERESIS: f32 = 0.2;
 /// Corners closer together than this are one.
 const WELD: f32 = 1e-3;
+/// Surfaces closer together than this and looking the same way, up to 11 degrees, are flush.
+const FLUSH: f32 = 0.05;
+const SAME_WAY: f32 = 0.98;
 
 /// One visible mesh in the room.
 pub struct Shape {
@@ -43,10 +49,12 @@ pub fn is_cloth(kind: SurfaceKind) -> bool {
 /// The level the game shows of a mesh with this radius, coming closer from far away.
 fn level(radius: f32, far: f32) -> usize {
     let allowed = 1.0 - HYSTERESIS;
-    let error = |level: usize| {
-        simplify::max_error(level) * 2.0 * radius * FOCAL / (far - radius).max(0.1)
-    };
-    (1..LEVELS).rev().find(|l| error(*l) <= allowed).unwrap_or(0)
+    let error =
+        |level: usize| simplify::max_error(level) * 2.0 * radius * FOCAL / (far - radius).max(0.1);
+    (1..LEVELS)
+        .rev()
+        .find(|l| error(*l) <= allowed)
+        .unwrap_or(0)
 }
 
 /// The mesh of a part as it is drawn from this far away, in the place where it is. 0 is the finest.
@@ -212,6 +220,8 @@ pub struct Bit {
     pub hi: Vec3,
     /// Its corner furthest out.
     pub tip: Vec3,
+    /// It is above the hard thing: a fold that touches what it lies on.
+    pub lies: bool,
     pub corners: Vec<Vec3>,
 }
 
@@ -258,7 +268,11 @@ pub fn bits(net: &Net, hard: &Shape) -> Vec<Bit> {
     }
     let mut wrong = BTreeSet::new();
     for groups in outside.values_mut() {
-        groups.sort_by(|a, b| area.get(b).unwrap_or(&0.0).total_cmp(area.get(a).unwrap_or(&0.0)));
+        groups.sort_by(|a, b| {
+            area.get(b)
+                .unwrap_or(&0.0)
+                .total_cmp(area.get(a).unwrap_or(&0.0))
+        });
         wrong.extend(groups.iter().skip(1).copied());
     }
     let mut members: BTreeMap<u32, Vec<Vec3>> = BTreeMap::new();
@@ -274,7 +288,8 @@ pub fn bits(net: &Net, hard: &Shape) -> Vec<Bit> {
     members
         .into_iter()
         .map(|(group, corners)| {
-            let away = |p: &Vec3| hard.mesh.project_local_point(*p, false).point.distance(*p);
+            let near = |p: &Vec3| hard.mesh.project_local_point(*p, false).point;
+            let away = |p: &Vec3| near(p).distance(*p);
             let (out, tip) = corners
                 .iter()
                 .map(|p| (away(p), *p))
@@ -286,6 +301,7 @@ pub fn bits(net: &Net, hard: &Shape) -> Vec<Bit> {
                 lo: corners.iter().copied().fold(Vec3::MAX, Vec3::min),
                 hi: corners.iter().copied().fold(Vec3::MIN, Vec3::max),
                 tip,
+                lies: (tip - near(&tip)).normalize_or_zero().y > 0.7,
                 corners,
             }
         })
@@ -301,12 +317,12 @@ fn directions() -> impl Iterator<Item = Vec3> {
 }
 
 /// The first thing on the way from a point: how far, whether one sees it from outside, and which.
-pub fn look<'a>(
-    shapes: &'a [Shape],
+pub fn look(
+    shapes: &[Shape],
     from: Vec3,
     way: Vec3,
     reach: f32,
-) -> Option<(f32, bool, &'a Shape, Vec3)> {
+) -> Option<(f32, bool, &Shape, Vec3)> {
     let slow = Vec3::select(way.abs().cmplt(Vec3::splat(1e-6)), Vec3::splat(1e-6), way);
     let inverse = slow.recip();
     let mut best = reach;
@@ -319,10 +335,7 @@ pub fn look<'a>(
             continue;
         }
         let ray = Ray::new(from, way);
-        if let Some(hit) = shape
-            .mesh
-            .cast_local_ray_and_get_normal(&ray, best, false)
-        {
+        if let Some(hit) = shape.mesh.cast_local_ray_and_get_normal(&ray, best, false) {
             best = hit.time_of_impact;
             let front = !shape.mesh.is_backface(hit.feature);
             found = Some((best, front, shape, hit.normal));
@@ -337,6 +350,55 @@ pub fn open(shapes: &[Shape], point: Vec3, reach: f32) -> f32 {
     free.count() as f32 / 26.0
 }
 
+/// Whether somebody 15 or more away can see this point of a surface.
+fn seen(room: &[Shape], point: Vec3, normal: Vec3) -> bool {
+    const LOOKS: u32 = 60;
+    let up = Quat::from_rotation_arc(Vec3::Y, normal);
+    (0..LOOKS).any(|i| {
+        let rise = 1.0 - (i as f32 + 0.5) / LOOKS as f32;
+        let (sin, cos) = (i as f32 * 2.399_963).sin_cos();
+        let out = (1.0 - rise * rise).sqrt();
+        let way = up * Vec3::new(cos * out, rise, sin * out);
+        look(room, point + normal * (FLUSH + 0.01), way, 15.0).is_none()
+    })
+}
+
+/// How much of a cloth's sides one sees in one plane with a hard thing, and between which corners. Two such surfaces
+/// go through each other at a very flat angle: wedges of one come out of the other. What looks up may do that, a mat
+/// runs into the foot of a ramp.
+pub fn flush(cloth: &Shape, hard: &Shape, room: &[Shape]) -> (f32, Vec3, Vec3) {
+    let (mut seen_area, mut lo, mut hi) = (0.0, Vec3::MAX, Vec3::MIN);
+    for t in cloth.mesh.triangles() {
+        let Some(normal) = t.normal().filter(|n| n.y.abs() < 0.7) else {
+            continue;
+        };
+        // Places all over the triangle, each for the same share of it.
+        let area = t.area();
+        let count = (area / 0.1).ceil().clamp(1.0, 256.0) as u32;
+        for k in 0..count {
+            let mut at = Vec2::new(
+                (k as f32 + 0.5) / count as f32,
+                (k as f32 * 0.618_034) % 1.0,
+            );
+            if at.x + at.y > 1.0 {
+                at = Vec2::ONE - at;
+            }
+            let p = t.a + (t.b - t.a) * at.x + (t.c - t.a) * at.y;
+            if p.cmplt(hard.lo - FLUSH).any() || p.cmpgt(hard.hi + FLUSH).any() {
+                continue;
+            }
+            let (near, (face, _)) = hard.mesh.project_local_point_and_get_location(p, false);
+            let other = hard.mesh.triangle(face).normal();
+            let same = other.is_some_and(|n| n.dot(normal) > SAME_WAY);
+            if same && near.point.distance(p) < FLUSH && seen(room, p, normal) {
+                seen_area += area / count as f32;
+                (lo, hi) = (lo.min(p), hi.max(p));
+            }
+        }
+    }
+    (seen_area, lo, hi)
+}
+
 /// Every fixed part of the room, as seen from this far away.
 pub fn room(level: &Level, far: f32) -> Vec<Shape> {
     level
@@ -345,4 +407,79 @@ pub fn room(level: &Level, far: f32) -> Vec<Shape> {
         .iter()
         .filter_map(|p| Shape::new(p, far))
         .collect()
+}
+
+/// The closet with everything that clothes in it could reach.
+pub const CLOSET: [Vec3; 2] = [Vec3::new(40.0, 0.0, 208.0), Vec3::new(230.0, 190.0, 276.0)];
+
+/// Something from the closet as it hangs with its hem pulled up by `lift`, swinging by `angle`.
+pub fn garment(cloth: &Hanging, angle: f32, lift: f32, far: f32) -> Vec<Shape> {
+    let at = cloth.place(angle, lift);
+    let mut parts = soft::piece(cloth.name, Detail::Full).parts;
+    for part in &mut parts {
+        part.transform = at * part.transform;
+    }
+    parts.iter().filter_map(|p| Shape::new(p, far)).collect()
+}
+
+struct Filled {
+    collider: Collider,
+    at: Transform,
+    lo: Vec3,
+    hi: Vec3,
+    name: String,
+}
+
+/// What cars feel of a part of the room, to ask how deep something is inside of it.
+pub struct Solids(Vec<Filled>);
+
+impl Solids {
+    pub fn between(level: &Level, [lo, hi]: [Vec3; 2]) -> Self {
+        let mut out = Vec::new();
+        for solid in &level.piece.solids {
+            let Some(collider) = solid_collider(solid) else {
+                continue;
+            };
+            let at = solid.transform;
+            let size = collider.aabb(at.translation, at.rotation, 0.0);
+            if size.min.cmple(hi).all() && size.max.cmpge(lo).all() {
+                out.push(Filled {
+                    collider,
+                    at,
+                    lo: size.min,
+                    hi: size.max,
+                    name: format!("{:?} from {:.0} to {:.0}", solid.ground, size.min, size.max),
+                });
+            }
+        }
+        Self(out)
+    }
+
+    /// The corner that is deepest inside of something: how deep, where, and in what.
+    pub fn deepest(&self, shapes: &[Shape]) -> (f32, Vec3, &str) {
+        let mut worst = (0.0, Vec3::ZERO, "nothing");
+        for shape in shapes {
+            let near = self
+                .0
+                .iter()
+                .filter(|s| shape.lo.cmple(s.hi).all() && shape.hi.cmpge(s.lo).all());
+            for solid in near {
+                for p in shape.mesh.vertices() {
+                    if p.cmplt(solid.lo).any() || p.cmpgt(solid.hi).any() {
+                        continue;
+                    }
+                    let at = solid.at;
+                    let (side, within) =
+                        solid
+                            .collider
+                            .project_point(at.translation, at.rotation, *p, false);
+                    let depth = side.distance(*p);
+                    if within && depth > worst.0 {
+                        worst = (depth, *p, solid.name.as_str());
+                    }
+                }
+            }
+        }
+        worst
+    }
 }

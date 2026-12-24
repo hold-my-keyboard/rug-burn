@@ -1,5 +1,5 @@
 //! Curtains, plush animals, laundry, shoes, pillows. The clothes in the closet swing, they are in
-//! `hanging.rs`.
+//! `clothes.rs`.
 //!
 //! Every thing is one line in a list: what it is (a name in `asset_gen::soft::ITEMS`), where, and how
 //! it is turned. Heights come from the furniture below. What stands on the floor leaves the lanes

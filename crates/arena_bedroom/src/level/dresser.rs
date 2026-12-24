@@ -26,6 +26,9 @@ const SOUTH_COLUMN: (f32, f32) = (1.6, 52.2);
 pub const STEP: f32 = 26.5;
 pub const STAGE: f32 = 63.4;
 pub const MORE: f32 = DECK - 0.04;
+/// They reach out over the side walls, which are 1.2 thick. The lowest of them stands between the rims and ends this
+/// much earlier.
+const TUCK: f32 = 0.6;
 /// The road is narrower than others: there is only so much room between the clothes and the handles.
 const LANE: f32 = 10.0;
 /// East edge of the road where it climbs, and west edge where it comes back from the bend.
@@ -211,7 +214,7 @@ fn clothes(b: &mut Builder) {
             b.kit.blocker(s, G::Fabric);
         }
         let over = span(x - 2.8, roof, z0 - 1.6, FACE - 0.1, STEP, z1 + 1.6);
-        b.kit.shirts(over, seed);
+        b.kit.shirts_over_rims(over, TUCK, seed);
         let more = span(ROAD_EAST, STEP, z0 - 1.0, FACE - 0.1, STEP + MORE, z1 + 1.0);
         b.kit.shirts(more, seed + 90);
     }
@@ -231,7 +234,7 @@ fn clothes(b: &mut Builder) {
     let low = span(x, HIGH_FLOOR, z0, FACE - 0.1, STAGE - 2.6, z1);
     b.kit.blocker(low, G::Fabric);
     let over = span(x - 2.8, STAGE - 2.6, z0 - 1.6, FACE - 0.1, STAGE, z1 + 1.6);
-    b.kit.shirts(over, 17);
+    b.kit.shirts_over_rims(over, TUCK, 17);
     // The stage lies between the way up and the way back and fills the crook of the bend. It must
     // end where the road's edge begins: a track is lifted wherever something lies below its edge, and
     // the way up is still 4 units lower than the stage where its clothes begin.

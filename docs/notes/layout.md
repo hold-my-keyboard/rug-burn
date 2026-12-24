@@ -29,12 +29,19 @@ Files: `crates/arena_bedroom` and `core_sim/src/{arena,nav}.rs`.
   middle, 0.78 below the road), and its towers stand on whatever they find. `Kit::keep_free` lists the boxes in which nothing counts as
   ground for either: the clothes beside the drawer road, the crook of its bend, the east door of the closet, the strip north
   of the dresser. Whoever puts something next to a road adds a box or looks at the unit test in `level/dresser.rs`.
-* `level/stacks.rs`: piles of books, shirts, a towel and shoeboxes that end exactly at a height. `level/props.rs`: loose
+* `level/stacks.rs`: piles of books, shirts, a towel and shoeboxes that end exactly at a height. Clothes that reach out
+  over the rims of a drawer are `shirts_over_rims`: the lowest layer ends inside the side walls. It used to end flush with
+  the outside of the wood, at a very flat angle, and the two came out of each other in wedges. `level/props.rs`: loose
   things.
 * `level/dress/` belongs to furniture (`walls`), soft (`soft`) and toys (`toys`).
 * `level/world.rs`: `StaticWorld` answers "how high is the ground, is this free, can a car roll from A to B" without a
   physics world. The builder settles nodes, spawns, pads, gates and props with it. Its meshes are plain skins; the ones in the
   physics are prepared against catching wheels on seams, and that gives them an inside (all of the space below the quilt).
+* `level/crown.rs`: **the physics looks at four corners of a face, however many it has.** The top of the rug has twelve, so
+  less than a hundredth of it counted, and every block on the rug stood on a single point: once woken it tipped, was pushed
+  up, and shook for ever. Hulls now keep the four best corners of a wide face where they are, and the strips outside fall away
+  by less than two degrees, which makes them faces of their own (0.05 lower at the rim of the rug, 0.1 on the seat of the
+  chair). In the room that goes for what looks up, on toys for all sides. A unit test asks for it everywhere.
 * `level/places.rs`: the first free-for-all spawn is the finest, the player of a new match gets it. Every start has 80 free
   units in front of it; `every_start_looks_into_the_room` measures that.
 * `Level::problems` lists every mistake found while building: steps and low ceilings on roads, nodes in the air, places
@@ -47,9 +54,17 @@ Files: `crates/arena_bedroom` and `core_sim/src/{arena,nav}.rs`.
   only while nobody looks or stands there. Things are held in their place for three ticks and then sleep. In the tick in
   which they fall asleep nothing may be written to them, or the physics wakes them at once and towers creep. The authority
   also starts the marbles again. `PropId` = place in `Level::props`, the same with and without meshes.
+* What a car has knocked over must fall asleep by itself, and does within fifteen seconds. Two more things keep it awake if
+  nobody minds them: the physics goes on using the speed of the first impact while a thing hardly moves, so balls hopped for
+  ever (`core_sim/src/bounce.rs` works that speed out anew in every tick), and a ball on a level floor never stops rolling
+  (`ROLLING_OUT` brakes its spin, not its flight).
 * `level/props.rs`: a cluster looks for room by itself, up to 20 around its place on the plan. So new things may be put
   into the room without moving the loose ones. If it finds none, that is a line in `Level::problems`.
 * `movers.rs`: fan and booster rollers follow `ArenaClock`.
+* `clothes.rs`: the clothes in the closet as numbers, `hanging.rs` shows them. They do not know the furniture, so each has a
+  **reach** to both sides: the bathrobe once swung through the pine shelf beside it whenever a car had pushed it, 28 units
+  out of the other side. The two long ones hang in gaps of 10 between shoeboxes. They are flat and small enough for that,
+  and before one swings its hem goes up over the boxes. Neighbours push each other along.
 
 ## Tools
 
@@ -58,6 +73,13 @@ Files: `crates/arena_bedroom` and `core_sim/src/{arena,nav}.rs`.
 * `cargo test -p arena_bedroom --test links -- --nocapture`: a follower drives every link with every shell that may use
   it. `GAME_SHELLS=dustmite,longhaul` picks shells, `GAME_LINK="hx3 hb1"` traces one link.
 * `--test drops`: cars fall on a grid over the whole room and must drive away. `GAME_SHELLS=all`.
+* `--example settle -- --scene topple`: does everything come to rest again? Wakes, pushes, drops, blasts or scatters all loose
+  things, or sends cars through them, and names whoever still moves in the last five seconds. `--trace 12` follows one thing
+  with all its contacts.
+* `--test cloth`: no cloth goes through furniture or lies in one plane with it, in the room and in the closet at every
+  swing. `--example clip` lists such places with numbers, `-- --closet` prints how far each garment can swing (for the lists
+  in `clothes.rs`), and `-- --picture out.png --camera "x,y,z:tx,ty,tz"` draws the room in plain colours in a second, without a
+  graphics card.
 * `--test links` and `--test drops` take three shells unless told otherwise; all twelve take seven minutes for the links.
 
 ## Decisions

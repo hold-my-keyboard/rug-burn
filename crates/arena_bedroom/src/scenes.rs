@@ -196,9 +196,8 @@ mod tests {
             .map(|e| e.id())
             .expect("a mover needs no files");
         assert_eq!(world.get::<Transform>(fan), Some(&transform));
-        assert_eq!(
-            world.get::<Visibility>(fan).is_some(),
-            cfg!(feature = "visuals")
-        );
+        // Without pictures there may not even be such a type.
+        #[cfg(feature = "visuals")]
+        assert!(world.get::<Visibility>(fan).is_some());
     }
 }
