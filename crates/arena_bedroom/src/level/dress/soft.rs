@@ -47,11 +47,12 @@ const THINGS: [Thing; 28] = [
     (Solid, "backpack", [222.4, 0.0, -149.5], [5.0, 0.0, 0.0], 1.0),
     // The king's hat.
     (Solid, "cap", [215.0, 84.0, -12.0], [6.0, 0.0, 0.0], 1.0),
-    // Shoes: before the closet's doors, where the sneaker is a jump, in the closet, beside the bed.
+    // Shoes: before the closet's doors, where the sneaker is a jump, in the closet, beside the bed. The boot's heel
+    // stands in the corner and its toe points into the closet, or cars get stuck behind it.
     (Solid, "sneaker_ramp", [128.0, 0.0, 199.5], [-86.0, 0.0, 0.0], 1.0),
     (Solid, "slide_sandal", [-36.0, 0.0, 202.0], [84.0, 0.0, 0.0], 1.0),
     (Solid, "sneaker_side", [192.0, 0.0, 227.0], [12.0, 0.0, 0.0], 1.0),
-    (Solid, "boot_standing", [197.0, 0.0, 255.0], [-20.0, 0.0, 0.0], 1.0),
+    (Solid, "boot_standing", [199.1, 0.0, 257.0], [35.0, 0.0, 0.0], 1.0),
     (Solid, "slipper", [-131.0, 0.0, -58.0], [82.0, 0.0, 0.0], 1.0),
     (Solid, "slipper_left", [-146.0, 0.0, -44.0], [131.0, 0.0, 0.0], 1.0),
     // Lost under the bed.

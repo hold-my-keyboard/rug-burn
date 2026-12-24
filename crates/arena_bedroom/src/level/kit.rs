@@ -436,6 +436,13 @@ impl Kit {
         self.lanes.push(lane);
     }
 
+    /// What lies beside a road and makes it wider. The road itself stays the lane: nobody is led along this.
+    pub fn verge(&mut self, route: &Route, road: &Road) {
+        if let Make::Bent(make) = &road.make {
+            self.bent(route, road, *make);
+        }
+    }
+
     /// Boards on the ground in front of a track, flared like the mouth of a funnel, for a track that one has
     /// to hit at speed. Their inner ends stand where the rails begin.
     pub fn mouth(&mut self, route: &Route, road: &Road, sides: &[Side]) {

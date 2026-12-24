@@ -12,6 +12,16 @@ same way: a person plays and says what is not good enough, Claude Opus 5.6 does 
 
 ## 23 December 2026
 
+### Places without a way out
+
+* **Fixed**: the gap between the wall and the notebook ramp at either end of the bookshelf. Cars that came off the ramp on that side
+  sat in a pit, and the one beside the desk had no way out. A second notebook lies there now, so the ramp goes up to the wall.
+* **Fixed**: four more places that wide cars got into and not out of: behind the boot in the closet, behind the toy crane, between
+  the two dinosaurs, and behind the books on the desk.
+* **Changed**: the hint with the key that puts you back on the road also comes when you rock to and fro in a narrow place. The key
+  has to wait while somebody hits you, and now the game says so.
+* **New**: a test that searches the whole room for places that a car drives or falls into and cannot leave. It finds none any more.
+
 ### The picture
 
 * **Fixed**: grain on the rug and on the floor right behind your own car.

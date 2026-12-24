@@ -17,7 +17,7 @@ like a funnel, the guns help with the aim, and there are sliders for all of it
 
 - What people say after driving it by hand, worked into the numbers.
 - Rails that hold a car whose driver looks at something else.
-- No more pockets that swallow a car.
+- No more spots where a car that was thrown there stays stuck. Those it can drive or fall into are gone.
 
 *Done when* no test is ignored any more, a car falls less than once in a four-minute race, and somebody who plays it for the
 first time wants a second round.

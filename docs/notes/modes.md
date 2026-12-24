@@ -35,6 +35,9 @@ Files: `core_sim/src/modes/`. The code is the truth, this is the map.
 * A car is put back when it fell (half a second below the course or the room is enough, it does not have to land),
   when it lies on its side, or after 6 seconds of trying without moving. A car that hangs with half of its wheels in
   the air counts as stuck without anybody pressing a pedal.
+* The hint with the key comes after 1.6 seconds of pushing the pedal without moving, or after 6 within 18 units. People rock to
+  and fro in a gap, and every time that starts the clock of the automatic help anew. The help itself does not get such a wide
+  circle: it would carry people out of the King's zone.
 * Start places: the arena lists them finest first. A person begins the first free-for-all of the default seed at the
   very first one, and every other match at one of the first three that are free. Every place is also looked at: seven
   rays from the height of the eyes, and a place that looks at a wall loses against one that does not.

@@ -76,6 +76,16 @@ impl Station {
     pub fn yaw(&self) -> f32 {
         (-self.along.x).atan2(-self.along.z)
     }
+
+    /// The place at this share of the straight way to another station.
+    fn towards(&self, other: &Self, t: f32) -> Self {
+        Self {
+            pos: self.pos.lerp(other.pos, t),
+            along: self.along.lerp(other.along, t).normalize_or(self.along),
+            up: self.up.lerp(other.up, t).normalize_or(self.up),
+            s: self.s + (other.s - self.s) * t,
+        }
+    }
 }
 
 /// A finished centre line.
@@ -213,16 +223,27 @@ impl Draft {
                 stations.push(*here);
             }
         }
-        let mut driven = vec![0.0];
-        for pair in fine.windows(2) {
-            driven.push(driven[driven.len() - 1] + pair[0].pos.distance(pair[1].pos));
+        Route::new(stations, fine)
+    }
+}
+
+/// The part of a row of stations between two distances. It ends on the straight lines between them, where the solids
+/// of the road are.
+fn cut(row: &[Station], from: f32, to: f32) -> Vec<Station> {
+    let mut out = Vec::new();
+    for pair in row.windows(2) {
+        let (a, b) = (&pair[0], &pair[1]);
+        let on = |s: f32| a.towards(b, (s - a.s) / (b.s - a.s));
+        if (a.s..b.s).contains(&from) {
+            out.push(on(from));
         }
-        Route {
-            stations,
-            fine,
-            driven,
+        if b.s > from && b.s < to {
+            out.push(*b);
+        } else if a.s < to && b.s >= to {
+            out.push(on(to));
         }
     }
+    out
 }
 
 /// Where an arc ends that starts at the origin heading `yaw` and turns by `turn` over `length`.
@@ -239,6 +260,32 @@ fn chord(yaw: f32, turn: f32, length: f32) -> Vec2 {
 }
 
 impl Route {
+    fn new(stations: Vec<Station>, fine: Vec<Station>) -> Self {
+        let mut driven = vec![0.0];
+        for pair in fine.windows(2) {
+            driven.push(driven[driven.len() - 1] + pair[0].pos.distance(pair[1].pos));
+        }
+        Self {
+            stations,
+            fine,
+            driven,
+        }
+    }
+
+    /// The middle of something that lies beside a straight stretch of this road, exactly as high: `offset` to the
+    /// right of it (or to the left, if negative), between two distances.
+    pub fn beside(&self, offset: f32, from: f32, to: f32) -> Self {
+        let moved = |row: &[Station]| {
+            let mut row = cut(row, from, to);
+            for station in &mut row {
+                station.pos += station.right() * offset;
+                station.s -= from;
+            }
+            row
+        };
+        Self::new(moved(&self.stations), moved(&self.fine))
+    }
+
     /// Length on the plan.
     pub fn length(&self) -> f32 {
         self.stations.last().map_or(0.0, |s| s.s)
@@ -282,12 +329,7 @@ impl Route {
         let (a, b) = (self.fine[i - 1], self.fine[i]);
         let (from, to) = (measure(i - 1), measure(i));
         let t = ((s - from) / (to - from).max(1e-6)).clamp(0.0, 1.0);
-        Station {
-            pos: a.pos.lerp(b.pos, t),
-            along: a.along.lerp(b.along, t).normalize_or(a.along),
-            up: a.up.lerp(b.up, t).normalize_or(a.up),
-            s: a.s + (b.s - a.s) * t,
-        }
+        a.towards(&b, t)
     }
 
     /// The same road at other heights: `height` tells it for a distance that a car has driven.
@@ -373,6 +415,32 @@ mod tests {
         let end = r.last();
         assert!(end.distance(Vec3::new(65.0, 9.0, 12.0)) < 0.3, "{end}");
         assert!((r.stations.last().unwrap().along - Vec3::X).length() < 0.02);
+    }
+
+    /// Otherwise there would be a lip between the two, and cars would trip over it.
+    #[test]
+    fn what_lies_beside_a_ramp_is_as_high_as_the_ramp() {
+        let ramp = Draft::new(Vec3::new(5.0, 0.0, 7.0), WEST)
+            .go(4.0, 0.0)
+            .go(20.0, 8.0)
+            .go(7.0, 0.0)
+            .ease(3.0)
+            .finish();
+        let side = ramp.beside(10.0, 8.5, 29.9);
+        assert!((side.length() - 21.4).abs() < 1e-3);
+        // Whoever drives west has the north on the right.
+        assert!((side.first() - Vec3::new(-3.5, side.first().y, -3.0)).length() < 1e-3);
+        let height = |row: &[Station], s: f32| {
+            let i = row.partition_point(|p| p.s <= s).clamp(1, row.len() - 1);
+            let (a, b) = (&row[i - 1], &row[i]);
+            a.towards(b, (s - a.s) / (b.s - a.s)).pos.y
+        };
+        for i in 0..=42 {
+            let s = (i as f32 * 0.5).min(side.length());
+            let gap = height(&side.stations, s) - height(&ramp.stations, s + 8.5);
+            assert!(gap.abs() < 1e-3, "{gap} at {s}");
+            assert!((side.at(s).pos.y - ramp.at(s + 8.5).pos.y).abs() < 1e-3);
+        }
     }
 
     #[test]

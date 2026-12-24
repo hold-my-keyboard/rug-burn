@@ -29,13 +29,34 @@ pub fn build(b: &mut Builder) {
     through(b);
 }
 
+/// Where the skirting board along the north wall ends.
+const SKIRTING: f32 = ROOM.min.z + 2.6;
+
 /// The bottom shelf hides a car from everybody above. Notebooks lean against it from three sides.
+///
+/// The ramps at both ends stand away from the wall, because a leg of the desk and a post of the track leave no room
+/// there at their foot. The strip behind them was a pit, in the east with no way out: whoever came off that side of
+/// the ramp stayed in it. A second notebook lies there now, as high as the first, from the leg or the post up to the
+/// shelf. So the ramp goes to the wall, and has no side to fall off.
 fn nook(b: &mut Builder) {
     let floor = SHELF_HEIGHTS[0] + 0.05;
+    // The last number tells where the second notebook begins, and on which side it lies.
     let ways = [
-        ("nf", Vec3::new(-60.0, 0.05, -148.0), NORTH, 41),
-        ("ne", Vec3::new(34.0, 0.05, -193.0), WEST, 42),
-        ("nw", Vec3::new(-122.0, 0.05, -193.0), EAST, 43),
+        ("nf", Vec3::new(-60.0, 0.05, -148.0), NORTH, 41, None),
+        (
+            "ne",
+            Vec3::new(34.0, 0.05, -193.0),
+            WEST,
+            42,
+            Some((1.0, 8.5)),
+        ),
+        (
+            "nw",
+            Vec3::new(-122.0, 0.05, -193.0),
+            EAST,
+            43,
+            Some((-1.0, 6.8)),
+        ),
     ];
     let inside = [
         ("nook_w", -78.0, -193.0),
@@ -46,7 +67,8 @@ fn nook(b: &mut Builder) {
         b.nav.node(name, Vec3::new(x, floor, z), Z::Bookshelf);
     }
     b.nav.chain(WIDE, &["nook_w", "nook_m", "nook_e"]);
-    for ((prefix, start, yaw, seed), goal) in ways.into_iter().zip(["nook_m", "nook_e", "nook_w"]) {
+    let goals = ["nook_m", "nook_e", "nook_w"];
+    for ((prefix, start, yaw, seed, second), goal) in ways.into_iter().zip(goals) {
         let route = Draft::new(start, yaw)
             .go(4.0, 0.0)
             .go(20.0, 8.0)
@@ -56,6 +78,14 @@ fn nook(b: &mut Builder) {
         let road = Road::notebook("nook_ramp", 12.0).filled_to(0.0);
         b.kit.road(&route, &road);
         b.kit.books_under(&route, &road, (13.0, 24.5), 0.0, seed);
+        if let Some((side, from)) = second {
+            let width = start.z - road.width / 2.0 - SKIRTING;
+            let offset = side * (road.width + width) / 2.0;
+            // It ends at the corner post of the shelf.
+            let beside = route.beside(offset, from, 29.9);
+            let road = Road::notebook("nook_ramp", width).filled_to(0.0);
+            b.kit.verge(&beside, &road);
+        }
         let n = b
             .nav
             .along(&route, prefix, Way::both(Z::Bookshelf, WIDE), &[]);

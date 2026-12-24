@@ -73,6 +73,10 @@ Files: `crates/arena_bedroom` and `core_sim/src/{arena,nav}.rs`.
 * `cargo test -p arena_bedroom --test links -- --nocapture`: a follower drives every link with every shell that may use
   it. `GAME_SHELLS=dustmite,longhaul` picks shells, `GAME_LINK="hx3 hb1"` traces one link.
 * `--test drops`: cars fall on a grid over the whole room and must drive away. `GAME_SHELLS=all`.
+* `--test pockets`: searches the whole room for places that a car drives or falls into and cannot leave, with the smallest,
+  the highest and the widest car. No physics, only a grid of all spots where the car fits and the ways between them, so it
+  takes five seconds. It also prints the places a car only gets into when it is thrown there. `drops` does not see a pit in
+  which a car can still move: there 8 units count as away.
 * `--example settle -- --scene topple`: does everything come to rest again? Wakes, pushes, drops, blasts or scatters all loose
   things, or sends cars through them, and names whoever still moves in the last five seconds. `--trace 12` follows one thing
   with all its contacts.
@@ -91,8 +95,13 @@ Files: `crates/arena_bedroom` and `core_sim/src/{arena,nav}.rs`.
 * No bean bag: every corner has a lane.
 * A floor node of the grid moves over by 8 to get off an edge or a cloth. If no way leads to it from a node with a name of
   its own, it is left out, also when it has neighbours that nobody reaches either.
-* Slots between furniture and wall that swallow small cars are filled with something to be seen: a folded moving box behind the
-  nightstand and behind the storage bins, a long wedge cushion between the quilt and the wall. What stops cars is always to
-  be seen: three books lie on the row between the desk's two flights, exactly as high as the barrier there.
+* Slots between furniture and wall that swallow cars are filled with something to be seen: a folded moving box behind the
+  nightstand and behind the storage bins, a long wedge cushion between the quilt and the wall, a second notebook beside the
+  ramps at both ends of the bookshelf. That one is a `Kit::verge`: as high as the road beside it, but no lane, so nobody is
+  led along it. What stops cars is always to be seen: three books lie on the row between the desk's two flights, exactly as
+  high as the barrier there.
+* Large things near a wall stand against it, or the widest car (5.4) fits past them. What lies in between holds cars: behind
+  the toy crane, the boot and the dinosaurs it used to. The frame of the crane is a cage as well, so for the physics it is a
+  solid block (`Kit::blocker`).
 * From the drawers nobody drops from the stage to the clothes below any more: eight of twelve cars ended on their roofs.
 * The bots drive around the snake and the whale, not over them. The scarf is `Air`: cars push through it.

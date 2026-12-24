@@ -57,8 +57,11 @@ fn hairpin(b: &mut Builder) {
         .finish();
     let first = Road::ruler("book_flight", 11.0).filled_to(y);
     b.kit.road(&up, &first);
+    // The piles end where the upper flight does. Whoever falls off behind it, even the widest car, drives along the
+    // wall and out again.
+    let back = UPPER - 5.5;
     b.kit
-        .books(span(100.0, y, -204.5, 121.0, LANDING, -175.0), 11);
+        .books(span(100.0, y, back, 121.0, LANDING, -175.0), 11);
     let on = Draft::new(Vec3::new(104.0, LANDING + 0.05, UPPER), WEST)
         .go(8.0, 0.0)
         .go(48.0, PERCH - LANDING)
@@ -75,7 +78,7 @@ fn hairpin(b: &mut Builder) {
     }
     // As far as the desk goes: the yardstick ends here, and the smallest wheels fall into any slit.
     b.kit
-        .books(span(DESK.min.x, y, -204.0, 43.5, PERCH, -192.4), 12);
+        .books(span(DESK.min.x, y, back, 43.5, PERCH, -192.4), 12);
     // Books stand between the flights, so nobody falls into the gap. Three slim ones lie on top of them:
     // they show how high the barrier is that ends the landing.
     let row = span(46.0, y, -192.4, 99.5, LANDING + 3.0, -186.2);

@@ -29,14 +29,14 @@ pub fn build(b: &mut Builder) {
         b.kit.place(bin, Transform::from_xyz(x, y, BINS.center().z));
     }
     // A folded moving box fills the slot between the stack and the wall: small cars fell into it from
-    // the lid and never came out.
+    // the lid and never came out. It is almost as high as the lid, so no wheel hangs down there either.
     let slit = 0.3;
     let folded = span(
         ROOM.min.x + slit,
         0.0,
         BINS.min.z + 1.0,
         BINS.min.x - slit,
-        high - 1.0,
+        high - 0.2,
         BINS.max.z - 1.0,
     );
     b.kit.deck(

@@ -17,6 +17,7 @@ use asset_gen::toys::{
     sticks, train,
 };
 use bevy::prelude::*;
+use core_sim::surface::GroundSurface;
 use std::f32::consts::FRAC_PI_2;
 
 pub fn dress(b: &mut Builder) {
@@ -199,7 +200,7 @@ fn on_the_bookshelf(b: &mut Builder) {
 fn desk_top(b: &mut Builder) {
     let d = b.kit.detail;
     let y = DESK.max.y;
-    put(b, art::pencil_cup(1, d), at(131.6, y, -197.0, 118.0));
+    put(b, art::pencil_cup(1, d), at(134.6, y, -197.0, 118.0));
     put(b, stationery::crayon(4, d), at(134.4, y, -190.8, 83.0));
     put(b, stationery::sharpener(d), at(160.0, y, -193.0, 24.0));
     let sheet = Vec2::new(18.0, 13.0);
@@ -244,10 +245,14 @@ fn parked_train(b: &mut Builder) {
     put_all(b, &train::train(3, 1, d), at(10.0, 0.0, z, 90.0));
 }
 
-/// The south-east corner: a crane of building sticks at work, a robot in charge.
+/// The south-east corner: a crane of building sticks at work, a robot in charge. The crane stands so far in the corner
+/// that no car gets stuck behind it.
 fn crane_corner(b: &mut Builder) {
     let d = b.kit.detail;
-    put(b, sticks::stick_crane(1, d), at(229.0, 0.0, 197.0, 52.0));
+    put(b, sticks::stick_crane(1, d), at(231.1, 0.0, 201.1, 12.0));
+    // Its frame is a cage, with a slit to the walls behind it. Whoever was thrown in there did not come out.
+    let cage = span(226.5, 0.0, 196.5, ROOM.max.x, 15.4, ROOM.max.z);
+    b.kit.blocker(cage, GroundSurface::Hardwood);
     put(b, figures::robot(0, d), at(232.6, 0.0, 172.0, 78.0));
     let tower = asset_gen::toys::blocks::letter_block;
     put(b, tower(8.0, 4, d), at(212.0, 0.0, 204.0, 12.0));
@@ -255,10 +260,10 @@ fn crane_corner(b: &mut Builder) {
     put(b, tower(8.0, 9, d), at(215.6, 8.0, 204.2, 31.0));
 }
 
-/// Two dinosaurs come out from behind the bed.
+/// Two dinosaurs come out from behind the bed, side by side. A tank that falls off the bed fits between them.
 fn dinosaurs(b: &mut Builder) {
     let d = b.kit.detail;
-    put(b, figures::dinosaur(0, d), at(-222.0, 0.0, 135.0, -64.0));
+    put(b, figures::dinosaur(0, d), at(-222.0, 0.0, 141.0, -70.0));
     put(b, figures::dinosaur(2, d), at(-222.5, 0.0, 122.0, -96.0));
 }
 
