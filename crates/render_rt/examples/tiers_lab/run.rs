@@ -40,7 +40,8 @@ pub fn build(app: &mut App, args: &Args) {
     let mut render = render_plugin(args.gpu.clone(), true);
     if let (true, RenderCreation::Automatic(settings)) = (args.no_rays, &mut render.render_creation)
     {
-        settings.disabled_features = Some(WgpuFeatures::EXPERIMENTAL_RAY_QUERY);
+        // On top of what is off on this system anyway.
+        *settings.disabled_features.get_or_insert_default() |= WgpuFeatures::EXPERIMENTAL_RAY_QUERY;
     }
     if args.offscreen {
         app.add_plugins(

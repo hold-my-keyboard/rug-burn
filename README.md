@@ -158,13 +158,20 @@ cd rug-burn
 ./play-mac.sh
 ```
 
-It has only been tried on a Mac mini with an M4 and 16 GB, on macOS 27.2. There, a match with 12 cars at 1920x1080 ran at
-48 to 51 pictures per second with the settings of the script (Baseline, half the resolution per side) and at 19 with every pixel drawn.
-`SCALE=0.6 SIZE=2560x1440 ./play-mac.sh` asks for more.
+The first start picks Baseline with rays and a resolution that the chip can keep up with; what you change in the settings is
+kept. It has only been tried on a Mac mini with an M4 and 16 GB, on macOS 27.2. There, a match with 12 cars at 1920x1080 ran at
+19 pictures per second with every pixel drawn, and at 48 to 51 with half the resolution per side:
+
+```bash
+TIER=baseline SCALE=0.5 SIZE=1920x1080 ./play-mac.sh
+```
 
 > [!WARNING]
-> **Do not choose the quality Raster on a Mac.** It makes the graphics chip fail, and the screen usually goes black. Why is not known
-> yet. The numbers for the time of the graphics card (F3) stay empty on macOS.
+> **Do not choose the quality Raster on a Mac, nor the lighting Off.** It makes the graphics chip fail, and the screen usually goes
+> black. Why is not known yet.
+
+The game cannot time the graphics card on macOS. So **Hold frame rate** in the settings does nothing there, and F3 shows no times of
+the graphics card, and 0 for triangles, draw calls and meshes after culling.
 
 On **Arch Linux** you can install it instead, as a real package:
 

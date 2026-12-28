@@ -3,10 +3,11 @@
 //! A computer can have several. Left to itself the driver gives out the one in the first slot, and that
 //! is not always the fast one.
 
+use crate::backends;
 use bevy::prelude::*;
 use bevy::tasks::block_on;
 use std::process::Command;
-use wgpu::{Backends, DeviceType, Instance, InstanceDescriptor, InstanceFlags};
+use wgpu::{DeviceType, Instance, InstanceDescriptor, InstanceFlags};
 
 /// How fast a card is taken to be whose name says nothing, see [`speed_of`].
 pub(crate) const UNKNOWN_SPEED: f32 = 0.4;
@@ -15,6 +16,9 @@ const LAPTOP: f32 = 0.6;
 /// What `Ti` and `SUPER` behind the number are worth.
 const TI: f32 = 1.14;
 const SUPER: f32 = 1.07;
+/// An M4, from its 19 pictures a second at 1920x1080 in the hybrid mode. The other chips of Apple count as
+/// the same until somebody measures them.
+const APPLE: f32 = 0.10;
 
 /// The graphics cards of this computer that can run the game, by name, the best choice first: the
 /// fastest one that is not busy with something else.
@@ -25,11 +29,11 @@ impl GraphicsCards {
     /// Asks the driver.
     pub fn find() -> Self {
         let instance = Instance::new(InstanceDescriptor {
-            backends: Backends::VULKAN,
+            backends: backends(),
             flags: InstanceFlags::empty(),
             ..InstanceDescriptor::new_without_display_handle()
         });
-        let found: Vec<_> = block_on(instance.enumerate_adapters(Backends::VULKAN))
+        let found: Vec<_> = block_on(instance.enumerate_adapters(backends()))
             .iter()
             .map(|card| card.get_info())
             .map(|card| (card.name, card.device_type))
@@ -104,6 +108,11 @@ fn busy(line: &str) -> Option<&str> {
     parts.next().filter(|_| taken)
 }
 
+/// Whether this is the graphics part of one of Apple's own processors, like `Apple M4 Pro`.
+pub(crate) fn is_apple(name: &str) -> bool {
+    name.starts_with("Apple M")
+}
+
 /// How fast a card traces rays, as far as its name tells: an RTX 3090 Ti is 1, a card without anything
 /// built in for rays 0. Reads names like `NVIDIA GeForce RTX 3090 Ti` or `AMD Radeon RX 7900 XTX`; for
 /// others it is `None`.
@@ -111,6 +120,9 @@ fn busy(line: &str) -> Option<&str> {
 /// The RTX 3090 Ti and the 4090 are measured in this game, all others follow from what they do in other
 /// games with rays.
 pub(crate) fn speed_of(name: &str) -> Option<f32> {
+    if is_apple(name) {
+        return Some(APPLE);
+    }
     let name = name.to_ascii_uppercase();
     let number = |after: &str| -> Option<(u32, &str)> {
         let rest = name[name.find(after)? + after.len()..].trim_start();
@@ -254,6 +266,7 @@ mod tests {
         assert!(speed("AMD Radeon RX 7900 XTX (RADV NAVI31)") > speed("AMD Radeon RX 7800 XT"));
         assert!(speed("NVIDIA GeForce RTX 4090 Laptop GPU") < 1.2);
         assert_eq!(speed("NVIDIA GeForce GTX 1080 Ti"), 0.0);
+        assert_eq!(speed("Apple M4"), speed("Apple M4 Max"));
         assert_eq!(speed_of("Some Future Card"), None);
         assert_eq!(speed_of("NVIDIA RTX 6000 Ada Generation"), None);
     }

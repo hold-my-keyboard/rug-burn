@@ -87,6 +87,8 @@ These have a test: `#[ignore]` with a pointer to this page, or a ceiling (`TOLER
       made that way.
 - [ ] macOS: Raster makes the graphics chip of an M4 fail (page faults and hangs in the system log, then a black screen). The
       modes with rays run.
+- [ ] macOS: no times of the graphics card, so "Hold frame rate" does nothing and F3 counts no triangles. An M4 can only take the
+      time at the ends of a pass, and `telemetry/gpu.rs` asks for it between them.
 - [ ] Windows: nothing in the game should prevent it, nobody has tried. `tools/game` is a shell script.
 - [ ] Automatic checks on GitHub: format, lints and the tests that need no graphics card.
 - [ ] 22 files are longer than the 600 lines we allow ourselves, first of all `shells.rs` (901), `tests/combat.rs` (828) in

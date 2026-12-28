@@ -61,16 +61,21 @@ use room_solari::pathtracer::PathtracingPlugin;
 use room_solari::prelude::SolariPlugins;
 use std::path::Path;
 
-/// Bevy's renderer, set up for Vulkan. `gpu` is part of the name of the graphics card to use.
+/// What the game talks to the graphics card through: Metal on a Mac, Vulkan everywhere else.
+pub(crate) fn backends() -> Backends {
+    if cfg!(target_os = "macos") {
+        Backends::METAL
+    } else {
+        Backends::VULKAN
+    }
+}
+
+/// Bevy's renderer, set up for [`backends`]. `gpu` is part of the name of the graphics card to use.
 /// `wait_for_shaders` compiles shaders before they are needed instead of popping in later.
 pub fn render_plugin(gpu: Option<String>, wait_for_shaders: bool) -> RenderPlugin {
     RenderPlugin {
         render_creation: RenderCreation::Automatic(Box::new(WgpuSettings {
-            backends: Some(if cfg!(target_os = "macos") {
-                Backends::METAL
-            } else {
-                Backends::VULKAN
-            }),
+            backends: Some(backends()),
             power_preference: PowerPreference::HighPerformance,
             adapter_name: gpu,
             // Metal allows 32 timer buffers at once. Bevy makes one per frame in flight, and one too many

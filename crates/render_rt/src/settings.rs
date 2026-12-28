@@ -1,7 +1,7 @@
 //! Quality tiers and every switch the renderer reads.
 
 use crate::capabilities::RenderCapabilities;
-use crate::cards::{UNKNOWN_SPEED, speed_of};
+use crate::cards::{UNKNOWN_SPEED, is_apple, speed_of};
 use crate::upscale::jitter;
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -96,8 +96,10 @@ impl QualityTier {
 
 /// How fast this computer traces rays, see [`speed_of`]. `None` if it should not.
 fn ray_speed(capabilities: &RenderCapabilities) -> Option<f32> {
-    // The graphics part of a processor may know rays, but it has little to trace them with.
-    if !capabilities.ray_queries || capabilities.integrated {
+    // The graphics part of a processor may know rays, but it has little to trace them with. Apple's gets
+    // them all the same: the picture without rays makes an M4 fail, see `TODO.md`.
+    let too_weak = capabilities.integrated && !is_apple(&capabilities.adapter);
+    if !capabilities.ray_queries || too_weak {
         return None;
     }
     let speed = speed_of(&capabilities.adapter).unwrap_or(UNKNOWN_SPEED);
@@ -551,6 +553,31 @@ mod tests {
         assert_eq!(QualityTier::detect(&small), QualityTier::Raster);
         let chosen = RenderSettings::for_computer(QualityTier::Extreme, &small, FULL_HD);
         assert_eq!(chosen.rt, RtMode::Off, "whatever tier the player asks for");
+    }
+
+    #[test]
+    fn a_mac_keeps_its_rays_whatever_the_player_picks() {
+        let mac = |ray_queries| RenderCapabilities {
+            integrated: true,
+            ..caps("Apple M4", ray_queries)
+        };
+        let m4 = mac(true);
+        assert_eq!(QualityTier::detect(&m4), QualityTier::Baseline);
+        for tier in [
+            QualityTier::Baseline,
+            QualityTier::Recommended,
+            QualityTier::Extreme,
+        ] {
+            for screen in [FULL_HD, UVec2::new(2560, 1440), UVec2::new(5120, 2880)] {
+                let chosen = RenderSettings::for_computer(tier, &m4, screen);
+                assert_eq!(chosen.rt, RtMode::Hybrid, "{tier:?} at {screen}");
+                assert_eq!(chosen.resolution, 720, "{tier:?} at {screen}");
+            }
+        }
+        // Raster stays there for whoever asks for it, and for a Mac that knows no rays.
+        let raster = RenderSettings::for_computer(QualityTier::Raster, &m4, FULL_HD);
+        assert_eq!(raster.rt, RtMode::Off);
+        assert_eq!(QualityTier::detect(&mac(false)), QualityTier::Raster);
     }
 
     #[test]
