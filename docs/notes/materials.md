@@ -46,7 +46,8 @@ Files: `render_rt/src/surfaces.rs`, `render_rt/src/materials`, `asset_gen/src/lo
   down and writes depth and motion. Rays and physics keep using the ground. The walk takes 8 to 18 even steps and
   then finds the yarn between the last two of them along straight lines, which is as exact as 30 steps. A shader that
   writes depth is not told by the graphics card which pixels are hidden; `@early_depth_test(less_equal)` in `toy.wesl`
-  says that it only goes deeper, so the rug under toys and tracks costs nothing.
+  says that it only goes deeper, so the rug under toys and tracks costs nothing. wgpu has
+  that on Vulkan and not on Metal, so a Mac works out the hidden rug too.
 * **Smooth noise comes in two ways.** It was half the price of the G-buffer at 7680x2160: 5 of 10 ms on an RTX 3090 Ti,
   because in a full room a pixel is drawn several times. What changes slowly (where dust lies, years of a tree, worn
   carpet) is looked up in a cube that is worked out once at start (`noise.rs`, `noise_at`). Grains and fibres are worked

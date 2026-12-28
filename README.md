@@ -160,7 +160,7 @@ cd rug-burn
 
 The first start picks Baseline with rays and a resolution that the chip can keep up with; what you change in the settings is
 kept. It has only been tried on a Mac mini with an M4 and 16 GB, on macOS 27.2. There, a match with 12 cars at 1920x1080 ran at
-19 pictures per second with every pixel drawn, and at 48 to 51 with half the resolution per side:
+about 18 pictures per second with every pixel drawn, and at about 50 with half the resolution per side:
 
 ```bash
 TIER=baseline SCALE=0.5 SIZE=1920x1080 ./play-mac.sh
