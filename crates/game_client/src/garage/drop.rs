@@ -189,7 +189,7 @@ impl Drops {
         landed
     }
 
-    fn is_still(&self) -> bool {
+    pub(super) fn is_still(&self) -> bool {
         self.shell.is_over()
             && self.wheels.is_over()
             && self.primary.is_over()

@@ -17,6 +17,7 @@ Files: `crates/game_client/src/garage`, meshes and card drawings in `crates/asse
 | `set.rs` | the workbench, its sun, sky and desk lamp, the motors that hop to their pad |
 | `asset_gen/src/garage/light.rs` | everything of the set that is there for the light: window, blinds, light bar, shelf with its strip |
 | `stage.rs`, `drop.rs`, `touch.rs` | turntable and camera; parts that fall, bounce and shake the springs; clicks on the car |
+| `choreography.rs` | moves camera, desk lamp and car with the song: a profile per class, a view per section and cue of its timeline |
 | `show_off.rs` | what a new part does once it sits: the gun looks about and spins up, the rack opens, the fork lifts; nothing is fired |
 
 Data folder: `$GAME_DATA_DIR`, or `rug-burn` in the user's data folder. Scripted runs keep saves in memory.
@@ -60,5 +61,8 @@ Data folder: `$GAME_DATA_DIR`, or `rug-burn` in the user's data folder. Scripted
   scripted per part: weight decides how far the springs give.
 * The nook is dark (petrol walls, wooden ceiling, black lacquer on the platter): glossy paint shows what stands round
   it, with cream walls red looked like salmon.
+* The song of a class says what the camera does, through `audio::GaragePlayback` and the `.timeline.json` beside the song. A hand on
+  the car or the camera has priority: the choreography waits until nothing has been touched for `IDLE_RESUME_SECS`. The paint shop
+  keeps its own view, there only the lamp and the car move, a fifth as much. A song without a timeline gets an even one.
 * Pictures on cards are drawn on the processor from the game's own models (ink outline, three tones), so they never
   show something else than the game does.

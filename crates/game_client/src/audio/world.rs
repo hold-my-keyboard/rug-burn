@@ -4,7 +4,6 @@
 use super::bank::Bank;
 use super::ears::Place;
 use super::stage::{Hold, LoopKey, RoomSound, Shot, Stage};
-use crate::state::AppState;
 use arena_bedroom::plan;
 use bevy::prelude::*;
 use core_sim::prelude::*;
@@ -211,24 +210,19 @@ pub fn moments(
     }
 }
 
-/// Menu and garage: the same garden and room, from nowhere in particular. On the workbench stand a
-/// lamp that buzzes and a clock.
-pub fn behind_the_menu(app: Res<State<AppState>>, mut stage: ResMut<Stage>) {
-    let house = [
+/// The garage: the same garden and room, from nowhere in particular. On the workbench stand a lamp that buzzes and a
+/// clock. The menu has none of it: under its calm title song leaves in the wind sound like rain on a bad recording.
+pub fn at_the_workbench(mut stage: ResMut<Stage>) {
+    for (key, id, level) in [
         (
             RoomSound::Tone(TextureId::RoomTone),
             TextureId::RoomTone,
             -2.0,
         ),
         (RoomSound::Garden, TextureId::Garden, -10.0),
-    ];
-    let bench = [
         (RoomSound::Tone(TextureId::Lamp), TextureId::Lamp, 0.0),
         (RoomSound::Clock, TextureId::Clock, -4.0),
-    ];
-    let at_the_bench = *app.get() == AppState::Garage;
-    let bench = bench.into_iter().filter(|_| at_the_bench);
-    for (key, id, level) in house.into_iter().chain(bench) {
+    ] {
         let mut hold = hum(key, id, Place::Flat, 20.0);
         hold.level = level;
         hold.fade = 1.5;

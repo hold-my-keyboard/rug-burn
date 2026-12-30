@@ -24,7 +24,7 @@ A ray-traced car combat game in Rust and Bevy, built by an AI in one night.<br>
 
 **New since the demo:** the cars drive like heavy cars instead of light toys, the picture is sharp and calm, and blocks lie
 still. The film shows the driving of the first night, and its sounds and songs come from ElevenLabs and Suno. The game in this
-repository computes its own. **[What changed](CHANGELOG.md)**
+repository has sounds and songs of its own. **[What changed](CHANGELOG.md)**
 
 Twelve die-cast cars, five main weapons, seven dirty tricks and one very large bedroom: under the bed, over the desk, along
 the plastic stunt track, up to the top of the dresser. Play alone against bots or with up to twelve people over the network.
@@ -80,8 +80,9 @@ On 22 December 2026 Opus 5.6 rebuilt the way the game mixes and times its sound:
   from the exhaust go by the same gears.
 * **Music** goes from the bare groove to the whole band on a bar line when a fight begins, and back again when it is over.
 
-Every sound and every tune in this repository is computed in Rust ([how](docs/notes/audio.md)): there is one tune for the menu,
-one for the garage and one for all matches. Nobody comments on the match, and about fifty small sounds are still missing.
+The sounds in this repository are others: 342 effects, a song for the title screen and one for each class of car in the garage, all
+[made in Faber Studio](docs/notes/sounds.md) since 30 December. The music of the matches is still
+[computed in Rust](docs/notes/audio.md), one tune for all of them, and nobody comments on the match.
 
 **The film sounds different.** Its sounds and its announcer come from ElevenLabs, most of its music from Suno. The terms allow them
 inside a finished game but not as loose files for everybody, so they are not here. Opus
@@ -162,8 +163,8 @@ pacman install it, which asks for your password. Then **Rug Burn** is among your
 The same command again updates it after a `git pull`, and `sudo pacman -R rug-burn` removes it.
 
 > [!NOTE]
-> It does not sound like the film. The recorded sounds, the announcer and the songs of the film are not in this repository
-> ([why](#the-second-pass-the-sound)). The game you build plays sounds and music that it computes by itself.
+> It does not sound like the film. The sounds, the announcer and the songs of the film are not in this repository
+> ([why](#the-second-pass-the-sound)). The game you build has its own effects and songs, and no announcer.
 
 <details>
 <summary><b>Packages the build needs</b></summary>
@@ -327,11 +328,12 @@ is the game's own and off until you turn it on. How all of that works: [RENDERIN
 | `bot_ai` | bots that plan routes over jumps, aim ahead, and fight like their class should |
 | `net_sync` | the server, prediction and correction for the players, lobby |
 | `render_rt` | ray-traced light, denoiser, upscaler, materials, lens |
-| `sound_gen`, `sound_files` | the mixer and every sound and tune, computed; a reader for recorded ones, if you have some |
+| `sound_gen`, `sound_files` | the mixer, the music of the matches and a computed stand-in for every effect; a reader for the recorded sounds and songs |
 | `game_client` | menus, garage, camera, HUD, effects: the game |
 
 * **Computed in Rust when the game first starts**: the furniture, the stunt track, blocks, books and most toys, every
-  texture of every surface, the light of the room, and all sounds and music.
+  texture of every surface, the light of the room, and the music of the matches.
+* **Made in Faber Studio**: the sound effects, from recipes in `tools/audio`, and the songs of the title screen and the garage.
 * **Built in Blender by scripts**, never by hand: cars, weapons, pickups, bedding, clothes and soft toys, smoke and fire
   (`tools/blender`, results in `assets/`). Blender is only needed to change them.
 * **Made by others**: the engine and its packages, and the fonts Noto Sans and Noto Serif.

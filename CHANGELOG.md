@@ -10,6 +10,32 @@ same way: a person plays and says what is not good enough, Claude Opus 5.6 does 
 [Every changed line since the demo](https://github.com/hold-my-keyboard/rug-burn/compare/opus-5.6-max-test...main) ·
 [What is still wrong](TODO.md)
 
+## 30 December 2026
+
+### A song for the title screen
+
+* **New**: the menu has a real song, four minutes long and without a seam: a slow, quiet groove of drums, bass, electric piano,
+  guitar and strings. Before, the game computed a short tune there. The matches still have theirs.
+* **Changed**: no wind in the leaves and no hum of the room behind the menu any more. Under a quiet song that was only noise.
+
+### A title screen that follows its song
+
+* **New**: all twelve cars wait around the room behind the main menu, and the camera visits them in time with the song: it is under
+  the bed, in the open and on top of the dresser when the music is. Every change comes on a bar line.
+* **New**: the tag in the corner says which car that is.
+
+### New sounds
+
+* **New**: 342 sound effects in 775 takes, made in Faber Studio: engines for all twelve cars, weapons, crashes, tyres, menus, pickups
+  and rooms. They replace the ones the game computed, and about fifty small sounds that were silent can be heard now.
+* **Changed**: the sounds are part of the repository, so every copy of the game has them.
+
+### Garage songs
+
+* **New**: every class of car has a song of its own in the garage. Another class fades over to its song.
+* **New**: the camera changes its view with the song, the desk lamp pulses and the car bounces on the beat. Whoever turns the car or
+  moves the camera has it to themselves until four seconds after they let go.
+
 ## 24 December 2026
 
 ### The licences

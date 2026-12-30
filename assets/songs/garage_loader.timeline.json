@@ -1,0 +1,663 @@
+{
+  "document_id": "66b68c7a-b8c8-4f45-a51b-8324e44918c6",
+  "document_name": "Rug Burn Garage - Loader",
+  "revision": 16,
+  "sample_rate": 48000,
+  "total_frames": 2343051,
+  "duration_secs": 48.8135625,
+  "start_beat": 0.0,
+  "end_beat": 96.0,
+  "seamless_loop": true,
+  "tempos": [
+    {
+      "sample_frame": 0,
+      "secs": 0.0,
+      "beat": 0.0,
+      "bpm": 118.0,
+      "ramp_from_previous": false
+    }
+  ],
+  "signatures": [
+    {
+      "sample_frame": 0,
+      "secs": 0.0,
+      "beat": 0.0,
+      "numerator": 4,
+      "denominator": 4
+    }
+  ],
+  "bars": [
+    {
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 97627,
+      "secs": 0.0,
+      "start_beat": 0.0,
+      "end_beat": 4.0
+    },
+    {
+      "bar": 2,
+      "sample_frame": 97627,
+      "end_sample_frame": 195254,
+      "secs": 2.0338983050847457,
+      "start_beat": 4.0,
+      "end_beat": 8.0
+    },
+    {
+      "bar": 3,
+      "sample_frame": 195254,
+      "end_sample_frame": 292881,
+      "secs": 4.067796610169491,
+      "start_beat": 8.0,
+      "end_beat": 12.0
+    },
+    {
+      "bar": 4,
+      "sample_frame": 292881,
+      "end_sample_frame": 390508,
+      "secs": 6.101694915254237,
+      "start_beat": 12.0,
+      "end_beat": 16.0
+    },
+    {
+      "bar": 5,
+      "sample_frame": 390508,
+      "end_sample_frame": 488136,
+      "secs": 8.135593220338983,
+      "start_beat": 16.0,
+      "end_beat": 20.0
+    },
+    {
+      "bar": 6,
+      "sample_frame": 488136,
+      "end_sample_frame": 585763,
+      "secs": 10.169491525423728,
+      "start_beat": 20.0,
+      "end_beat": 24.0
+    },
+    {
+      "bar": 7,
+      "sample_frame": 585763,
+      "end_sample_frame": 683390,
+      "secs": 12.203389830508474,
+      "start_beat": 24.0,
+      "end_beat": 28.0
+    },
+    {
+      "bar": 8,
+      "sample_frame": 683390,
+      "end_sample_frame": 781017,
+      "secs": 14.23728813559322,
+      "start_beat": 28.0,
+      "end_beat": 32.0
+    },
+    {
+      "bar": 9,
+      "sample_frame": 781017,
+      "end_sample_frame": 878644,
+      "secs": 16.271186440677965,
+      "start_beat": 32.0,
+      "end_beat": 36.0
+    },
+    {
+      "bar": 10,
+      "sample_frame": 878644,
+      "end_sample_frame": 976271,
+      "secs": 18.305084745762713,
+      "start_beat": 36.0,
+      "end_beat": 40.0
+    },
+    {
+      "bar": 11,
+      "sample_frame": 976271,
+      "end_sample_frame": 1073898,
+      "secs": 20.338983050847457,
+      "start_beat": 40.0,
+      "end_beat": 44.0
+    },
+    {
+      "bar": 12,
+      "sample_frame": 1073898,
+      "end_sample_frame": 1171525,
+      "secs": 22.372881355932204,
+      "start_beat": 44.0,
+      "end_beat": 48.0
+    },
+    {
+      "bar": 13,
+      "sample_frame": 1171525,
+      "end_sample_frame": 1269153,
+      "secs": 24.406779661016948,
+      "start_beat": 48.0,
+      "end_beat": 52.0
+    },
+    {
+      "bar": 14,
+      "sample_frame": 1269153,
+      "end_sample_frame": 1366780,
+      "secs": 26.440677966101696,
+      "start_beat": 52.0,
+      "end_beat": 56.0
+    },
+    {
+      "bar": 15,
+      "sample_frame": 1366780,
+      "end_sample_frame": 1464407,
+      "secs": 28.47457627118644,
+      "start_beat": 56.0,
+      "end_beat": 60.0
+    },
+    {
+      "bar": 16,
+      "sample_frame": 1464407,
+      "end_sample_frame": 1562034,
+      "secs": 30.508474576271187,
+      "start_beat": 60.0,
+      "end_beat": 64.0
+    },
+    {
+      "bar": 17,
+      "sample_frame": 1562034,
+      "end_sample_frame": 1659661,
+      "secs": 32.54237288135593,
+      "start_beat": 64.0,
+      "end_beat": 68.0
+    },
+    {
+      "bar": 18,
+      "sample_frame": 1659661,
+      "end_sample_frame": 1757288,
+      "secs": 34.57627118644068,
+      "start_beat": 68.0,
+      "end_beat": 72.0
+    },
+    {
+      "bar": 19,
+      "sample_frame": 1757288,
+      "end_sample_frame": 1854915,
+      "secs": 36.610169491525426,
+      "start_beat": 72.0,
+      "end_beat": 76.0
+    },
+    {
+      "bar": 20,
+      "sample_frame": 1854915,
+      "end_sample_frame": 1952542,
+      "secs": 38.644067796610166,
+      "start_beat": 76.0,
+      "end_beat": 80.0
+    },
+    {
+      "bar": 21,
+      "sample_frame": 1952542,
+      "end_sample_frame": 2050169,
+      "secs": 40.67796610169491,
+      "start_beat": 80.0,
+      "end_beat": 84.0
+    },
+    {
+      "bar": 22,
+      "sample_frame": 2050169,
+      "end_sample_frame": 2147797,
+      "secs": 42.71186440677966,
+      "start_beat": 84.0,
+      "end_beat": 88.0
+    },
+    {
+      "bar": 23,
+      "sample_frame": 2147797,
+      "end_sample_frame": 2245424,
+      "secs": 44.74576271186441,
+      "start_beat": 88.0,
+      "end_beat": 92.0
+    },
+    {
+      "bar": 24,
+      "sample_frame": 2245424,
+      "end_sample_frame": 2343051,
+      "secs": 46.779661016949156,
+      "start_beat": 92.0,
+      "end_beat": 96.0
+    }
+  ],
+  "sections": [
+    {
+      "id": "mrk-1",
+      "name": "Forklift Warmup",
+      "beat": 0.0,
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 0,
+      "secs": 0.0,
+      "tags": [
+        "section",
+        "intro"
+      ]
+    },
+    {
+      "id": "mrk-2",
+      "name": "Warehouse Hero",
+      "beat": 0.0,
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 195254,
+      "secs": 0.0,
+      "tags": [
+        "cue",
+        "hero"
+      ]
+    },
+    {
+      "id": "mrk-3",
+      "name": "Fork Tine Check",
+      "beat": 8.0,
+      "bar": 3,
+      "sample_frame": 195254,
+      "end_sample_frame": 390508,
+      "secs": 4.067796610169491,
+      "tags": [
+        "cue",
+        "detail"
+      ]
+    },
+    {
+      "id": "mrk-4",
+      "name": "Loading Dock Funk",
+      "beat": 16.0,
+      "bar": 5,
+      "sample_frame": 390508,
+      "end_sample_frame": 390508,
+      "secs": 8.135593220338983,
+      "tags": [
+        "section",
+        "groove"
+      ]
+    },
+    {
+      "id": "mrk-5",
+      "name": "Pallet Drop",
+      "beat": 16.0,
+      "bar": 5,
+      "sample_frame": 390508,
+      "end_sample_frame": 683390,
+      "secs": 8.135593220338983,
+      "tags": [
+        "cue",
+        "drop"
+      ]
+    },
+    {
+      "id": "mrk-6",
+      "name": "Caster Sweep",
+      "beat": 28.0,
+      "bar": 8,
+      "sample_frame": 683390,
+      "end_sample_frame": 976271,
+      "secs": 14.23728813559322,
+      "tags": [
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "id": "mrk-7",
+      "name": "Aisle Overhead",
+      "beat": 40.0,
+      "bar": 11,
+      "sample_frame": 976271,
+      "end_sample_frame": 1171525,
+      "secs": 20.338983050847457,
+      "tags": [
+        "cue",
+        "overhead"
+      ]
+    },
+    {
+      "id": "mrk-8",
+      "name": "Sky-Hook Showcase",
+      "beat": 48.0,
+      "bar": 13,
+      "sample_frame": 1171525,
+      "end_sample_frame": 1171525,
+      "secs": 24.406779661016948,
+      "tags": [
+        "section",
+        "showcase"
+      ]
+    },
+    {
+      "id": "mrk-9",
+      "name": "Lift Showcase",
+      "beat": 48.0,
+      "bar": 13,
+      "sample_frame": 1171525,
+      "end_sample_frame": 1464407,
+      "secs": 24.406779661016948,
+      "tags": [
+        "cue",
+        "hero",
+        "accent"
+      ]
+    },
+    {
+      "id": "mrk-10",
+      "name": "Dock Turnaround",
+      "beat": 60.0,
+      "bar": 16,
+      "sample_frame": 1464407,
+      "end_sample_frame": 1562034,
+      "secs": 30.508474576271187,
+      "tags": [
+        "cue",
+        "turnaround"
+      ]
+    },
+    {
+      "id": "mrk-11",
+      "name": "Hydraulic Breakdown",
+      "beat": 64.0,
+      "bar": 17,
+      "sample_frame": 1562034,
+      "end_sample_frame": 1562034,
+      "secs": 32.54237288135593,
+      "tags": [
+        "section",
+        "breakdown"
+      ]
+    },
+    {
+      "id": "mrk-12",
+      "name": "Hydraulic Detail",
+      "beat": 64.0,
+      "bar": 17,
+      "sample_frame": 1562034,
+      "end_sample_frame": 1854915,
+      "secs": 32.54237288135593,
+      "tags": [
+        "cue",
+        "detail"
+      ]
+    },
+    {
+      "id": "mrk-13",
+      "name": "Gear Shift",
+      "beat": 76.0,
+      "bar": 20,
+      "sample_frame": 1854915,
+      "end_sample_frame": 1952542,
+      "secs": 38.644067796610166,
+      "tags": [
+        "cue",
+        "accent"
+      ]
+    },
+    {
+      "id": "mrk-14",
+      "name": "Overtime Groove",
+      "beat": 80.0,
+      "bar": 21,
+      "sample_frame": 1952542,
+      "end_sample_frame": 1952542,
+      "secs": 40.67796610169491,
+      "tags": [
+        "section",
+        "hook"
+      ]
+    },
+    {
+      "id": "mrk-15",
+      "name": "Full Shift",
+      "beat": 80.0,
+      "bar": 21,
+      "sample_frame": 1952542,
+      "end_sample_frame": 2245424,
+      "secs": 40.67796610169491,
+      "tags": [
+        "cue",
+        "drop",
+        "hero"
+      ]
+    },
+    {
+      "id": "mrk-16",
+      "name": "Loop Reset",
+      "beat": 92.0,
+      "bar": 24,
+      "sample_frame": 2245424,
+      "end_sample_frame": 2343051,
+      "secs": 46.779661016949156,
+      "tags": [
+        "cue",
+        "turnaround"
+      ]
+    }
+  ],
+  "cues": [
+    {
+      "kind": "marker",
+      "id": "mrk-1",
+      "name": "Forklift Warmup",
+      "beat": 0.0,
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 0,
+      "secs": 0.0,
+      "tags": [
+        "section",
+        "intro"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-2",
+      "name": "Warehouse Hero",
+      "beat": 0.0,
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 195254,
+      "secs": 0.0,
+      "tags": [
+        "cue",
+        "hero"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-3",
+      "name": "Fork Tine Check",
+      "beat": 8.0,
+      "bar": 3,
+      "sample_frame": 195254,
+      "end_sample_frame": 390508,
+      "secs": 4.067796610169491,
+      "tags": [
+        "cue",
+        "detail"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-4",
+      "name": "Loading Dock Funk",
+      "beat": 16.0,
+      "bar": 5,
+      "sample_frame": 390508,
+      "end_sample_frame": 390508,
+      "secs": 8.135593220338983,
+      "tags": [
+        "section",
+        "groove"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-5",
+      "name": "Pallet Drop",
+      "beat": 16.0,
+      "bar": 5,
+      "sample_frame": 390508,
+      "end_sample_frame": 683390,
+      "secs": 8.135593220338983,
+      "tags": [
+        "cue",
+        "drop"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-6",
+      "name": "Caster Sweep",
+      "beat": 28.0,
+      "bar": 8,
+      "sample_frame": 683390,
+      "end_sample_frame": 976271,
+      "secs": 14.23728813559322,
+      "tags": [
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-7",
+      "name": "Aisle Overhead",
+      "beat": 40.0,
+      "bar": 11,
+      "sample_frame": 976271,
+      "end_sample_frame": 1171525,
+      "secs": 20.338983050847457,
+      "tags": [
+        "cue",
+        "overhead"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-8",
+      "name": "Sky-Hook Showcase",
+      "beat": 48.0,
+      "bar": 13,
+      "sample_frame": 1171525,
+      "end_sample_frame": 1171525,
+      "secs": 24.406779661016948,
+      "tags": [
+        "section",
+        "showcase"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-9",
+      "name": "Lift Showcase",
+      "beat": 48.0,
+      "bar": 13,
+      "sample_frame": 1171525,
+      "end_sample_frame": 1464407,
+      "secs": 24.406779661016948,
+      "tags": [
+        "cue",
+        "hero",
+        "accent"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-10",
+      "name": "Dock Turnaround",
+      "beat": 60.0,
+      "bar": 16,
+      "sample_frame": 1464407,
+      "end_sample_frame": 1562034,
+      "secs": 30.508474576271187,
+      "tags": [
+        "cue",
+        "turnaround"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-11",
+      "name": "Hydraulic Breakdown",
+      "beat": 64.0,
+      "bar": 17,
+      "sample_frame": 1562034,
+      "end_sample_frame": 1562034,
+      "secs": 32.54237288135593,
+      "tags": [
+        "section",
+        "breakdown"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-12",
+      "name": "Hydraulic Detail",
+      "beat": 64.0,
+      "bar": 17,
+      "sample_frame": 1562034,
+      "end_sample_frame": 1854915,
+      "secs": 32.54237288135593,
+      "tags": [
+        "cue",
+        "detail"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-13",
+      "name": "Gear Shift",
+      "beat": 76.0,
+      "bar": 20,
+      "sample_frame": 1854915,
+      "end_sample_frame": 1952542,
+      "secs": 38.644067796610166,
+      "tags": [
+        "cue",
+        "accent"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-14",
+      "name": "Overtime Groove",
+      "beat": 80.0,
+      "bar": 21,
+      "sample_frame": 1952542,
+      "end_sample_frame": 1952542,
+      "secs": 40.67796610169491,
+      "tags": [
+        "section",
+        "hook"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-15",
+      "name": "Full Shift",
+      "beat": 80.0,
+      "bar": 21,
+      "sample_frame": 1952542,
+      "end_sample_frame": 2245424,
+      "secs": 40.67796610169491,
+      "tags": [
+        "cue",
+        "drop",
+        "hero"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-16",
+      "name": "Loop Reset",
+      "beat": 92.0,
+      "bar": 24,
+      "sample_frame": 2245424,
+      "end_sample_frame": 2343051,
+      "secs": 46.779661016949156,
+      "tags": [
+        "cue",
+        "turnaround"
+      ]
+    }
+  ]
+}

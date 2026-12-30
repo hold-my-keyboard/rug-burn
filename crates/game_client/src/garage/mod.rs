@@ -14,6 +14,7 @@
 //! network hears about it from `flow::online`.
 
 mod cards;
+mod choreography;
 mod dash;
 mod draft;
 mod drop;
@@ -136,14 +137,33 @@ fn open(state: Res<State<AppState>>) -> bool {
     *state.get() == AppState::Garage
 }
 
-fn enter(build: Res<PlayerBuild>, mut commands: Commands) {
+fn enter(
+    build: Res<PlayerBuild>,
+    garage_class: Option<ResMut<crate::audio::GarageClass>>,
+    mut commands: Commands,
+) {
     commands.insert_resource(Draft::new(build.0.clone()));
     commands.insert_resource(Pointed::default());
     commands.insert_resource(ToastInset(BELOW_TABS));
+    if let Some(mut gc) = garage_class {
+        gc.set_if_neq(crate::audio::GarageClass(Some(build.0.shell.class())));
+    }
 }
 
-fn leave(mut commands: Commands) {
+fn leave(garage_class: Option<ResMut<crate::audio::GarageClass>>, mut commands: Commands) {
     commands.insert_resource(ToastInset::default());
+    if let Some(mut gc) = garage_class {
+        gc.set_if_neq(crate::audio::GarageClass(None));
+    }
+}
+
+/// Keeps [`crate::audio::GarageClass`] synchronized with the active draft shell while in the garage.
+fn sync_garage_class(draft: Res<Draft>, garage_class: Option<ResMut<crate::audio::GarageClass>>) {
+    let Some(mut gc) = garage_class else {
+        return;
+    };
+    let next = crate::audio::GarageClass(Some(draft.build().shell.class()));
+    gc.set_if_neq(next);
 }
 
 /// Whatever leaves the garage is legal: the build the player drives only follows a legal draft.
@@ -162,6 +182,8 @@ pub fn plugin(app: &mut App) {
     let own_folder = std::env::var_os("GAME_DATA_DIR").is_some();
     let root = shelf::data_dir().filter(|_| !scripted || own_folder);
     app.insert_resource(shelf::Shelf::open(root))
+        .init_resource::<crate::audio::GarageClass>()
+        .init_resource::<crate::audio::GaragePlayback>()
         .init_resource::<Section>()
         .init_resource::<Pointed>()
         .init_resource::<icons::Icons>()
@@ -169,7 +191,7 @@ pub fn plugin(app: &mut App) {
         .add_message::<Cue>()
         .add_systems(OnEnter(AppState::Garage), enter)
         .add_systems(OnExit(AppState::Garage), leave)
-        .add_systems(Update, follow_draft.run_if(open))
+        .add_systems(Update, (follow_draft, sync_garage_class).run_if(open))
         .add_plugins((
             screen::plugin,
             cards::plugin,
@@ -177,6 +199,7 @@ pub fn plugin(app: &mut App) {
             paint::plugin,
             saves::plugin,
             dash::plugin,
+            choreography::plugin,
             stage::plugin,
             drop::plugin,
             show_off::plugin,
@@ -220,5 +243,33 @@ mod tests {
         let build = &app.world().resource::<PlayerBuild>().0;
         assert_eq!(build.drivetrain, Drivetrain::Slick);
         assert_eq!(build.shell, Shell::Dustmite);
+    }
+
+    #[test]
+    fn garage_class_syncs_with_draft_and_clears_on_exit() {
+        use bevy::ecs::system::RunSystemOnce;
+
+        let mut world = World::new();
+        world.insert_resource(PlayerBuild(Loadout::stock(Shell::Longhaul)));
+        world.init_resource::<crate::audio::GarageClass>();
+
+        world.run_system_once(enter).expect("enter runs");
+        assert_eq!(
+            world.resource::<crate::audio::GarageClass>().0,
+            Some(VehicleClass::BigRig)
+        );
+
+        world
+            .resource_mut::<Draft>()
+            .fit(Part::Shell(Shell::Thimble))
+            .expect("shell switches");
+        world.run_system_once(sync_garage_class).expect("sync runs");
+        assert_eq!(
+            world.resource::<crate::audio::GarageClass>().0,
+            Some(VehicleClass::Tank)
+        );
+
+        world.run_system_once(leave).expect("leave runs");
+        assert_eq!(world.resource::<crate::audio::GarageClass>().0, None);
     }
 }

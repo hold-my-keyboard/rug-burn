@@ -1,16 +1,18 @@
-//! The 3D scene behind the menus: toy cars on the bedroom floor and a slow camera.
+//! The 3D scene behind the menus: toy cars in the bedroom and a slow camera.
 //!
 //! [`Stage::view`] says what to look at. The camera glides there; behind the closed curtain it
-//! jumps. The cars on show follow the state: the player's own in the menu, everybody's in the
-//! lobby, the winners on the podium.
+//! jumps. On the title screen it follows the song instead, see [`tour`]. The cars on show follow the
+//! state: all twelve around the room in the menu, everybody's in the lobby, the winners on the podium.
 
 use super::results::Report;
+use super::tour;
+use crate::audio::TitleBar;
 use crate::cli::Args;
 use crate::flow::Curtain;
 use crate::prefs::PlayerBuild;
 use crate::state::{AppState, MatchView};
 use crate::ui::{DESIGN_HEIGHT, ViewMetrics};
-use crate::vehicles::VehicleModel;
+use crate::vehicles::{Headlights, VehicleModel};
 use avian3d::prelude::*;
 use bevy::prelude::*;
 use core_sim::layers::Layer;
@@ -18,6 +20,7 @@ use core_sim::prelude::*;
 use core_sim::vehicle::MAX_SLOTS;
 use net_sync::NetStatus;
 use render_rt::prelude::*;
+use render_rt::upscale::Upscaler;
 
 /// Where the player's car stands: on the rug, in the sun that falls through the window. `y` is
 /// looked up, see [`ground`]. The plush whale in the west and the posts of the orange track in the
@@ -45,7 +48,7 @@ const LOOK_DOWN: [f32; MAX_SLOTS.div_ceil(PER_ROW)] = [9.0, 17.5, 20.0];
 
 /// The drawn pile of the rug stands this much above the ground that wheels touch, less what a tyre
 /// presses down. A car that is parked for a look would hide its wheels in it.
-const PILE: f32 = 0.34;
+pub(super) const PILE: f32 = 0.34;
 
 /// How fast the camera glides to a new view, per second.
 const GLIDE: f32 = 2.6;
@@ -55,8 +58,10 @@ const COMPOSED_FOR: f32 = 16.0 / 9.0;
 /// What the camera shows behind a menu.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum View {
-    /// The car, with room for a menu on the left.
+    /// All cars, one after the other, wherever they are in the room.
     #[default]
+    Tour,
+    /// The player's car, with room for a menu on the left.
     Car,
     /// All cars of the lobby.
     LineUp,
@@ -68,24 +73,31 @@ pub enum View {
 
 /// Where the camera stands and what it looks at.
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Pose {
-    eye: Vec3,
-    target: Vec3,
+pub(super) struct Pose {
+    pub eye: Vec3,
+    pub target: Vec3,
     /// Vertical, in degrees.
-    fov: f32,
+    pub fov: f32,
     /// Shifts the picture sideways, as a share of the height the menus are laid out in: 0.3 puts the
     /// target 324 of their pixels right of the middle, whatever the shape of the window is.
-    aside: f32,
+    pub aside: f32,
     /// Depth that stays sharp around the target, and how strong the blur outside is.
-    range: f32,
-    blur: f32,
+    pub range: f32,
+    pub blur: f32,
 }
 
 #[derive(Resource, Debug, Default)]
 pub struct Stage {
     pub view: View,
+    /// The car that the tour is at.
+    pub car: Option<usize>,
     now: Option<Pose>,
     seconds: f32,
+    /// The shot of the tour that the last picture was from.
+    shot: Option<usize>,
+    /// How dark the picture is, and what is left of the dark of a cut that nobody saw coming.
+    shade: f32,
+    blink: f32,
 }
 
 impl Stage {
@@ -98,17 +110,18 @@ impl Stage {
 
 /// The floor below a spot, whatever the room has there. On the rug it is the top of the pile.
 fn ground(space: &Space, kinds: &Query<&GroundSurface>, spot: Vec3) -> Vec3 {
+    let (height, pile) = below(space, kinds, spot).unwrap_or((spot.y, false));
+    spot.with_y(height + if pile { PILE } else { 0.0 })
+}
+
+/// The height of the ground below a spot, and whether it has a pile.
+fn below(space: &Space, kinds: &Query<&GroundSurface>, spot: Vec3) -> Option<(f32, bool)> {
     const FROM: f32 = 6.0;
     let filter = SpatialQueryFilter::from_mask(Layer::World);
     let from = spot + Vec3::Y * FROM;
-    let Some(hit) = space.cast_ray(from, Dir3::NEG_Y, FROM * 2.0, true, &filter) else {
-        return spot;
-    };
-    let pile = match kinds.get(hit.entity) {
-        Ok(GroundSurface::Carpet) => PILE,
-        _ => 0.0,
-    };
-    spot + Vec3::Y * (FROM - hit.distance + pile)
+    let hit = space.cast_ray(from, Dir3::NEG_Y, FROM * 2.0, true, &filter)?;
+    let pile = matches!(kinds.get(hit.entity), Ok(GroundSurface::Carpet));
+    Some((from.y - hit.distance, pile))
 }
 
 /// A point `height` above and `distance` away from `target`, at `angle` degrees (0 = south).
@@ -139,7 +152,8 @@ fn in_sight(space: &Space, pose: Pose) -> Pose {
 fn pose(view: View, t: f32, arena: &ArenaInfo, spot: Vec3, cars: usize) -> Pose {
     let sway = |period: f32| (t * std::f32::consts::TAU / period).sin();
     match view {
-        View::Car => {
+        // The tour has poses of its own, this is only where it begins.
+        View::Tour | View::Car => {
             let target = spot + Vec3::Y * 2.6;
             Pose {
                 eye: around(
@@ -299,24 +313,65 @@ fn film(
     cars: Query<(), With<Shown>>,
     spot: Res<Spot>,
     space: Space,
+    places: Res<Places>,
+    title: Res<TitleBar>,
     mut stage: ResMut<Stage>,
-    mut camera: Query<(&mut Transform, &mut Projection, &mut LensFocus), With<GameCamera>>,
+    mut camera: Query<
+        (
+            &mut Transform,
+            &mut Projection,
+            &mut LensFocus,
+            Option<&mut Upscaler>,
+        ),
+        With<GameCamera>,
+    >,
 ) {
+    let stage = &mut *stage;
     if !Stage::is_on(&app, view.as_deref()) {
-        stage.now = None;
+        *stage = Stage {
+            view: stage.view,
+            seconds: stage.seconds,
+            ..default()
+        };
         return;
     }
     let dt = time.delta_secs().min(0.05);
     stage.seconds += dt;
-    let goal = pose(
-        stage.view,
-        stage.seconds,
-        &arena,
-        spot.0,
-        cars.iter().count(),
-    );
-    let goal = in_sight(&space, goal);
-    let hidden = curtain.cover >= 1.0;
+    let look = (stage.view == View::Tour && !places.0.is_empty()).then(|| {
+        let clock = stage.seconds / tour::BAR;
+        let bar = match tour::rehearsal() {
+            Some((from, speed)) => from + clock * speed,
+            None => title.0.unwrap_or(clock),
+        };
+        tour::look(bar, &places.0)
+    });
+    let shot = look.as_ref().map(|look| look.shot);
+    // From the last shot into the first one the camera just goes on.
+    let round = (stage.shot, shot) == (Some(tour::LAST), Some(0));
+    let cut = shot != stage.shot && !round;
+    if cut {
+        stage.now = None;
+        stage.blink = 1.0;
+    }
+    stage.blink = (stage.blink - dt / tour::OPEN).max(0.0);
+    stage.shade = look.as_ref().map_or(0.0, |l| l.shade).max(stage.blink);
+    stage.shot = shot;
+    stage.car = look.as_ref().and_then(|look| look.car);
+    let touring = look.is_some();
+    let goal = match look {
+        Some(look) => look.pose,
+        None => in_sight(
+            &space,
+            pose(
+                stage.view,
+                stage.seconds,
+                &arena,
+                spot.0,
+                cars.iter().count(),
+            ),
+        ),
+    };
+    let hidden = touring || curtain.cover >= 1.0;
     let ease = 1.0 - (-GLIDE * dt).exp();
     let now = match stage.now {
         Some(p) if !hidden => Pose {
@@ -330,11 +385,14 @@ fn film(
         _ => goal,
     };
     stage.now = Some(now);
-    let Ok((mut transform, mut projection, mut lens)) = camera.single_mut() else {
+    let Ok((mut transform, mut projection, mut lens, upscaler)) = camera.single_mut() else {
         return;
     };
     if args.camera.is_some() {
         return;
+    }
+    if cut && let Some(mut upscaler) = upscaler {
+        upscaler.reset = true;
     }
     let looking = Transform::from_translation(now.eye).looking_at(now.target, Vec3::Y);
     let distance = now.eye.distance(now.target);
@@ -362,6 +420,36 @@ pub struct Shown(pub usize);
 #[derive(Resource)]
 pub struct Spot(pub Vec3);
 
+/// Where the cars of the title screen stand, see [`tour::STOPS`].
+#[derive(Resource, Default)]
+struct Places(Vec<Transform>);
+
+/// What makes the picture dark between two shots. It lies below the menus.
+#[derive(Component)]
+struct Shade;
+
+fn hang_shade(mut commands: Commands) {
+    commands.spawn((
+        Name::new("Shade"),
+        Shade,
+        Node {
+            position_type: PositionType::Absolute,
+            width: percent(100),
+            height: percent(100),
+            ..default()
+        },
+        BackgroundColor(Color::NONE),
+        GlobalZIndex(-10),
+        Pickable::IGNORE,
+    ));
+}
+
+fn darken(stage: Res<Stage>, mut shades: Query<&mut BackgroundColor, With<Shade>>) {
+    for mut shade in &mut shades {
+        shade.set_if_neq(BackgroundColor(Color::BLACK.with_alpha(stage.shade)));
+    }
+}
+
 /// Which way the row of cars runs: across the view of the camera.
 pub fn across() -> Quat {
     Quat::from_rotation_y(CAR_VIEW.to_radians())
@@ -378,15 +466,27 @@ fn cast(
     space: Space,
     kinds: Query<&GroundSurface>,
     mut spot: ResMut<Spot>,
-    mut shown: Query<(Entity, &Shown, &mut VehicleModel, &mut Transform)>,
+    mut places: ResMut<Places>,
+    mut shown: Query<(
+        Entity,
+        &Shown,
+        &mut VehicleModel,
+        &mut Transform,
+        &mut Headlights,
+    )>,
 ) {
     if app.is_changed() || view.as_ref().is_some_and(|v| v.is_changed()) {
         spot.0 = ground(&space, &kinds, CAR_SPOT);
+        places.0 = (tour::STOPS.iter())
+            .map(|stop| tour::stand_on(stop, |at| below(&space, &kinds, at)))
+            .collect();
+        // Where it also stands in an empty lobby.
+        places.0[tour::OWN] = stand(spot.0, 0, 1);
     }
     let spot = spot.0;
     let mut wanted: Vec<(Loadout, Transform)> = Vec::new();
     match app.get() {
-        AppState::Menu => wanted.push((build.0.clone(), stand(spot, 0, 1))),
+        AppState::Menu => wanted.extend(tour::cars(&build.0).into_iter().zip(places.0.clone())),
         AppState::Lobby => match &*net {
             NetStatus::Lobby { players, .. } => {
                 for (i, player) in players.iter().enumerate() {
@@ -411,8 +511,12 @@ fn cast(
         }
         _ => {}
     }
+    let lights = |index| match app.get() {
+        AppState::Menu => tour::headlights(index),
+        _ => Headlights::Auto,
+    };
     let mut there = vec![false; wanted.len()];
-    for (entity, Shown(index), mut model, mut transform) in &mut shown {
+    for (entity, Shown(index), mut model, mut transform, mut lamps) in &mut shown {
         let Some((loadout, place)) = wanted.get(*index) else {
             commands.entity(entity).despawn();
             continue;
@@ -422,6 +526,7 @@ fn cast(
             model.0 = loadout.clone();
         }
         transform.set_if_neq(*place);
+        lamps.set_if_neq(lights(*index));
     }
     for (index, (loadout, place)) in wanted.into_iter().enumerate() {
         if !there[index] {
@@ -429,6 +534,7 @@ fn cast(
                 Name::new("Display car"),
                 Shown(index),
                 VehicleModel(loadout),
+                lights(index),
                 place,
             ));
         }
@@ -460,9 +566,16 @@ fn stand(spot: Vec3, index: usize, count: usize) -> Transform {
 
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<Stage>()
+        .init_resource::<Places>()
+        // A game without sound has no jukebox that would bring it.
+        .init_resource::<TitleBar>()
         .insert_resource(Spot(CAR_SPOT))
+        .add_systems(Startup, hang_shade)
         .add_systems(Update, cast)
-        .add_systems(PostUpdate, film.before(TransformSystems::Propagate));
+        .add_systems(
+            PostUpdate,
+            (film.before(TransformSystems::Propagate), darken.after(film)),
+        );
 }
 
 #[cfg(test)]

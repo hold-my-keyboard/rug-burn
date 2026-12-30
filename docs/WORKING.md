@@ -33,7 +33,7 @@ For whoever opens it next, a person or an assistant. What the game is and how to
 | play over the network against yourself | `tools/game online captures/online` |
 | build a model again and see it | `tools/game model vehicles/brickhouse --preview`, pictures in `captures/models/` |
 | see a model in the game's light | `tools/game shot out.png --scene viewer --model vehicles/brickhouse.glb` |
-| cut recorded sounds, if you have made some ([how](notes/sounds.md)) | `tools/audio/build.py [part of a name]`, then `tools/game test sound_files` |
+| make sound effects again in Faber Studio ([how](notes/sounds.md)) | `tools/audio/faber_sfx.py --only NAME`, then `--manifest-only` and `tools/game test sound_files` |
 | let bots fight or race each other, much faster than in reality | `cargo run --profile play -p bot_ai --example league -- --mode race --seeds 4` |
 | find invisible walls, and visible things a car drives through | `cargo run --profile play -p arena_bedroom --example walls` |
 | make a release | `tools/game release` |
@@ -50,9 +50,9 @@ Game options, remote control and films: [PLAYTESTING.md](PLAYTESTING.md).
 | `crates/arena_bedroom` | the room: what stands where, roads, hazards |
 | `crates/asset_gen` | shapes and textures made in code, loading of models, the cache on disk |
 | `crates/render_rt`, `vendor/room_solari` | the picture; ray-traced light |
-| `crates/sound_gen`, `crates/sound_files` | the mixer, all sounds and music; a reader for recorded ones |
+| `crates/sound_gen`, `crates/sound_files` | the mixer, computed sounds and music; a reader for the recorded ones |
 | `crates/game_client` | the game itself: menus, garage, camera, keys, HUD, effects |
-| `assets/`, `tools/blender`, `tools/audio` | finished models and their scripts; scripts for a set of recorded sounds |
+| `assets/`, `tools/blender`, `tools/audio` | finished models, sounds and songs, and the scripts that make them |
 | `docs/notes/` | a page per part: how it works and why. Keep them true when you change something |
 | `TODO.md` | what is known to be wrong or missing |
 | `CHANGELOG.md` | what has changed since the demo. Whatever a player notices gets a line there |

@@ -6,7 +6,7 @@
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use rayon::prelude::*;
-use sound_files::{Group, Library, Sound, Wave};
+use sound_files::{Group, Library, Sound, Timeline, Wave};
 use sound_gen::bank::{Sfx, Tune};
 use sound_gen::dsp::{filter, loudness};
 use sound_gen::live::{EngineId, Record, Records};
@@ -34,6 +34,8 @@ pub struct Recordings {
     pub lines: HashMap<String, Vec<Arc<Sample>>>,
     /// Music is long, so it is read when it is needed.
     files: Library,
+    /// The songs that come with the game. A recording of the same name in `files` wins.
+    songs: Library,
 }
 
 /// How a file is measured: a hit by its loudest moment, everything that goes on by its average.
@@ -44,8 +46,8 @@ enum Measure {
 }
 
 impl Recordings {
-    /// Reads and decodes everything on all cores.
-    pub fn read(files: Library) -> Self {
+    /// Reads and decodes everything on all cores, except the music.
+    pub fn read(files: Library, songs: Library) -> Self {
         let decoded: Vec<(&Sound, Vec<Option<Arc<Sample>>>)> = files
             .iter()
             .par_bridge()
@@ -79,6 +81,7 @@ impl Recordings {
             all.shots.insert(sfx, one_per_engine(&files, moment));
         }
         all.files = files;
+        all.songs = songs;
         all
     }
 
@@ -88,10 +91,32 @@ impl Recordings {
 
     /// Decodes a piece of music, if there is one, and says how many bars it has.
     pub fn tune(&self, tune: Tune, side: usize) -> Option<(Sample, u32)> {
-        let other = (side > 0).then(|| self.files.get(&second(tune))).flatten();
-        let sound = other.or_else(|| self.files.get(tune.name()))?;
+        let (files, sound) = self.song(tune, side)?;
         let bars = sound.takes.first()?.bars;
-        Some((read(&self.files, sound, 0, Measure::Steady)?, bars))
+        Some((read(files, sound, 0, Measure::Steady)?, bars))
+    }
+
+    /// Reads the `.timeline.json` sidecar next to a piece of music, if one exists and is valid.
+    pub fn timeline(&self, tune: Tune, side: usize) -> Option<Arc<Timeline>> {
+        let (files, sound) = self.song(tune, side)?;
+        let take = sound.takes.first()?;
+        match files.timeline(take)? {
+            Ok(timeline) => Some(Arc::new(timeline)),
+            Err(problem) => {
+                warn!("{problem}");
+                None
+            }
+        }
+    }
+
+    /// The recording of a piece of music and the library it is in.
+    fn song(&self, tune: Tune, side: usize) -> Option<(&Library, &Sound)> {
+        let find = |files, name: &str| Library::get(files, name).map(|sound| (files, sound));
+        (side > 0)
+            .then(|| find(&self.files, &second(tune)))
+            .flatten()
+            .or_else(|| find(&self.files, tune.name()))
+            .or_else(|| find(&self.songs, tune.name()))
     }
 
     pub fn len(&self) -> usize {
@@ -169,6 +194,42 @@ fn one_per_engine(files: &Library, moment: &str) -> Vec<Arc<Sample>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_title_song_comes_with_the_game_and_gives_way_to_a_recording() {
+        let songs = || Library::songs(asset_gen::assets_dir()).unwrap();
+        let bare = Recordings::read(Library::default(), songs());
+        let (sample, bars) = bare.tune(Tune::Menu, 0).expect("a title song");
+        assert_eq!(bars, 96);
+        assert!((sample.seconds() - 240.0).abs() < 0.001);
+        assert!(bare.tune(Tune::Garage, 0).is_none());
+        // Whoever has recordings of their own hears those.
+        let own = Recordings::read(songs(), songs());
+        let (files, _) = own.song(Tune::Menu, 0).unwrap();
+        assert!(std::ptr::eq(files, &own.files));
+    }
+
+    #[test]
+    fn missing_garage_songs_fall_back_cleanly() {
+        let bare = Recordings::read(Library::default(), Library::default());
+        for tune in [
+            Tune::GarageBuggy,
+            Tune::GarageMuscle,
+            Tune::GarageCrawler,
+            Tune::GarageBigRig,
+            Tune::GarageTank,
+            Tune::GarageLoader,
+        ] {
+            assert!(
+                bare.tune(tune, 0).is_none(),
+                "{tune:?} should not have a recording"
+            );
+            assert!(
+                bare.timeline(tune, 0).is_none(),
+                "{tune:?} should not have a timeline"
+            );
+        }
+    }
 
     #[test]
     fn a_hit_and_a_loop_come_out_at_the_loudness_of_the_tables() {

@@ -63,15 +63,15 @@ These have a test: `#[ignore]` with a pointer to this page, or a ceiling (`TOLER
 
 ## Sound
 
-- [ ] The game has only computed sounds. The recorded ones of the film may not be published as files
-      ([README](README.md#the-second-pass-the-sound)). Find some that may, or make the computed ones better.
-- [ ] Nobody has judged the computed sounds by ear, they were only ever measured. Gemini has listened to the recorded ones and
-      to whole fights with them ([how](docs/notes/listening.md)). The balance of the groups is in
+- [ ] Nobody has judged the sound effects from Faber by ear, they were only ever measured. Gemini has listened to the set of the
+      film and to whole fights with it ([how](docs/notes/listening.md)). What the meters show: most combustion motors have over 90 %
+      of their idle below 120 Hz and next to nothing above 2 kHz at any speed, the loops of the rooms are 3 to 4 seconds long, and
+      the takes of `ui/click`, `ui/hover`, `ui/slide`, `ui/back`, `weapon/glue_splat` and `land/soft_light` are nearly the same. The
+      recipes are in `tools/audio/faber_recipes`. The balance of the groups is in
       `crates/sound_gen/src/mix/tone.rs`, one number per sound in `bank/mod.rs`, computed motors in `live/engines.rs`, recorded
       ones in `live/climbing.rs`.
-- [ ] Computed music has one tune for all matches (`bank/band/chase.rs`), and 50 rows of the table in `bank/mod.rs` have no
-      computed sound (`none`): the end of a boost, a claw that grabs, a turbo that sneezes. The commentator has no computed
-      voice either, so nobody comments on the match.
+- [ ] All matches have the same computed tune (`bank/band/chase.rs`), and the count-in and the drum roll before the last minute are
+      silent: they exist in the set of the film only. The commentator has no voice either, so nobody comments on the match.
 
 ## Network
 

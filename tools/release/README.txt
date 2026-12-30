@@ -54,5 +54,5 @@ WHERE THINGS LIE
 
 LICENCES
 
-    LICENCES.md and the folder `licences`. If there is a file assets/audio.pack, its sounds may not be passed on without
-    the game.
+    LICENCES.md and the folder `licences`. If this game was built with other sounds than its own, those in
+    assets/audio.pack may not be passed on without the game.

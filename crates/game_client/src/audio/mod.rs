@@ -41,6 +41,7 @@ use commentator::Commentator;
 use core_sim::layers::sight_filter;
 use core_sim::space::Space;
 use ears::Ears;
+pub use music::{GarageClass, GaragePlayback, TITLE_BARS, TitleBar};
 use sound_gen::mix::{Command, Group, OPEN};
 use stage::Stage;
 
@@ -73,6 +74,9 @@ pub fn plugin(app: &mut App) {
         .insert_resource(bank)
         .init_resource::<Ears>()
         .init_resource::<Commentator>()
+        .init_resource::<TitleBar>()
+        .init_resource::<GarageClass>()
+        .init_resource::<GaragePlayback>()
         .init_resource::<rooms::Walls>()
         .add_plugins(screen::plugin)
         .add_systems(OnExit(AppState::Match), commentator::hush)
@@ -104,7 +108,7 @@ pub fn plugin(app: &mut App) {
                     .run_if(driving)
                     .in_set(SoundSet::Collect),
                 (
-                    world::behind_the_menu.run_if(not(driving)),
+                    world::at_the_workbench.run_if(in_state(AppState::Garage)),
                     (screen::listen, screen::bench, screen::platter),
                     music::music,
                     (commentator::title, commentator::speak).chain(),

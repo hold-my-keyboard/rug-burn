@@ -8,6 +8,7 @@ Code: `game_client/src/audio` and the crate `sound_gen`. The recordings have a p
 | :-- | :-- |
 | `sound_gen::live` | Continuous sounds: engines, tyres on floors, tank tracks, torch, fire, wind, hums. From recordings where there are some, computed where there are none. `climb.rs` finds a motor's note on recordings of it going up and down, `climbing.rs` adds throttle, bass, turbo and pops |
 | `sound_gen::bank` | Short sounds: one table row per `Sfx` with level, reach, priority and the recipe for a missing recording. `band` plays the music that is not recorded |
+| `assets/songs/` | The songs of the title screen and the garage ([more](sounds.md#the-songs)) |
 | `sound_gen::mix` | Mixer: voices, ears, room reverb; `tone.rs`, the desk: loudness and filters of every group; `duck.rs`: who makes room for whom; `glue.rs`: one compressor over everything; limiter. The same code plays live and writes files |
 | `vehicles/motor.rs` | Revs, load and gear as one hears and sees them: sound, dial and exhaust flames all ask here |
 | `audio/library.rs`, `bank.rs` | Read the recordings through `sound_files::Library::open`, make the rest, in the background at the start |
@@ -64,6 +65,8 @@ A release carries `assets/audio.pack` instead of the folder: `tools/game pack-au
   off next to the player. The bass under a blast does not count and is as soft as its blast.
 * The furniture in front of a sound is looked up before it gets a voice, and remembered for 1.5 s while it does not
   play. Before that, cars behind the wardrobe came and went in every frame: 4556 starts in a match of 53 s.
+* The menu has no sound of a room. The garden is noise above 2 kHz, 6 to 12 dB louder there than the title song, and people took
+  it for static. The garage keeps it.
 * In the menus and at the workbench the music is 5 to 7 dB softer than in a match, and a button that is pressed pushes it
   down by up to 3 dB more: at full loudness it buried every click by 12 dB and more. While the game loads the band plays
   behind the closed door, which the menu then opens. From screen to screen the door falls shut on the old song and

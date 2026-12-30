@@ -10,10 +10,11 @@ use super::alarm::{About, Nags};
 use super::bank::{Bank, Track};
 use super::stage::Stage;
 use crate::flow::LoadProgress;
-use crate::prefs::AudioPrefs;
+use crate::prefs::{AudioPrefs, PlayerBuild};
 use crate::state::{AppState, MatchView, PauseState};
 use bevy::prelude::*;
 use core_sim::prelude::*;
+use sound_files::{Timeline, TimelineSnapshot};
 use sound_gen::bank::{Sfx, Tune};
 use sound_gen::dsp::db;
 use sound_gen::mix::{
@@ -51,6 +52,11 @@ const BENCH: f32 = -5.5;
 /// From one screen to the next: the door falls shut on the old song, which is gone after so many seconds, and the new one
 /// begins so many seconds later with its first beat.
 const LEAVE: (f32, f32) = (0.5, 0.36);
+/// Crossfade when swapping vehicles inside the garage: old fades out cleanly without a door filter,
+/// and the new theme fades in smoothly right after.
+const GARAGE_SWAP_OUT: f32 = 0.45;
+const GARAGE_SWAP_DELAY: f32 = 0.10;
+const GARAGE_SWAP_IN: f32 = 0.35;
 /// Highest frequency and loudness behind the closed door.
 const DOOR: (f32, f32) = (420.0, -2.0);
 /// A green light that comes this many seconds sooner or later than it was announced: set the clock anew.
@@ -74,11 +80,28 @@ impl Excitement {
     }
 }
 
+/// Which vehicle class's theme the garage requests while in [`AppState::Garage`].
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct GarageClass(pub Option<VehicleClass>);
+
+/// Real-time playback & timeline state of the garage song currently coming out of the mixer.
+#[derive(Resource, Clone, Debug, Default)]
+#[allow(dead_code)] // Fields are consumed by garage choreography (M3).
+pub struct GaragePlayback {
+    pub active: bool,
+    pub class: Option<VehicleClass>,
+    pub position_secs: f64,
+    pub position_frames: u64,
+    pub duration_secs: f64,
+    pub timeline: Option<Arc<Timeline>>,
+    pub snapshot: Option<TimelineSnapshot>,
+}
+
 /// What the music is for, and whether it is the first or the second song for that.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Scene {
     Menu(usize),
-    Garage(usize),
+    Garage(VehicleClass, usize),
     /// A match, from the countdown on.
     Match(GameMode, usize),
     /// Its last minute, sudden death, or the player's last lap.
@@ -90,7 +113,12 @@ impl Scene {
     fn tunes(self) -> &'static [Tune] {
         match self {
             Self::Menu(_) => &[Tune::Menu],
-            Self::Garage(_) => &[Tune::Garage],
+            Self::Garage(VehicleClass::Buggy, _) => &[Tune::GarageBuggy],
+            Self::Garage(VehicleClass::Muscle, _) => &[Tune::GarageMuscle],
+            Self::Garage(VehicleClass::Crawler, _) => &[Tune::GarageCrawler],
+            Self::Garage(VehicleClass::BigRig, _) => &[Tune::GarageBigRig],
+            Self::Garage(VehicleClass::Tank, _) => &[Tune::GarageTank],
+            Self::Garage(VehicleClass::Loader, _) => &[Tune::GarageLoader],
             Self::Match(GameMode::Deathmatch, _) => &[Tune::WreckHot, Tune::WreckCalm],
             Self::Match(GameMode::TeamDemolition, _) => &[Tune::TeamsHot, Tune::TeamsCalm],
             Self::Match(GameMode::KingOfTheDresser, _) => &[Tune::KingHot, Tune::KingCalm],
@@ -101,7 +129,7 @@ impl Scene {
 
     fn side(self) -> usize {
         match self {
-            Self::Menu(side) | Self::Garage(side) | Self::Match(_, side) => side,
+            Self::Menu(side) | Self::Garage(_, side) | Self::Match(_, side) => side,
             Self::Finale => 0,
         }
     }
@@ -152,6 +180,10 @@ struct Song {
     /// Seconds of one bar, and how many of them the band plays before it begins again.
     bar: f64,
     round: f64,
+    /// Loop duration in seconds.
+    duration_secs: f64,
+    /// Musical timeline for the primary track (real sidecar or synthetic fallback in the garage).
+    timeline: Option<Arc<Timeline>>,
     /// Which layer is heard, and since when.
     loud: usize,
     since: f64,
@@ -167,14 +199,23 @@ impl Song {
         wish: &Wish,
         tracks: &[Track],
         hot: bool,
-        (now, delay): (f64, f32),
+        (now, delay, fade_in): (f64, f32, f32),
         stage: &mut Stage,
     ) -> Self {
         let loud = if hot { 0 } else { tracks.len() - 1 };
-        let bar = tracks.first().map_or(2.0, |t| f64::from(t.bar));
-        let round = (tracks.first()).map_or(1.0, |t| (f64::from(t.sample.seconds()) / bar).round());
+        let primary = tracks.first();
+        let bar = primary.map_or(2.0, |t| f64::from(t.bar));
+        let sample_secs = primary.map_or(0.0, |t| f64::from(t.sample.seconds()));
+        let round = (sample_secs / bar.max(1e-6)).round().max(1.0);
+        let timeline = primary
+            .and_then(|t| t.timeline.clone())
+            .filter(|tl| tl.duration_secs.is_finite() && tl.duration_secs > 0.0)
+            .or_else(|| {
+                (matches!(wish.scene, Scene::Garage(..)) && sample_secs > 0.0)
+                    .then(|| Arc::new(Timeline::synthetic(round as u32, sample_secs)))
+            });
+        let duration_secs = timeline.as_ref().map_or(sample_secs, |tl| tl.duration_secs);
         let told = (wish.level, wish.behind);
-        let on_time = delay > 0.0 || wish.green.is_some();
         let mut first = None;
         let mut layers = Vec::new();
         for (i, (track, tune)) in tracks.iter().zip(wish.scene.tunes()).enumerate() {
@@ -183,7 +224,7 @@ impl Song {
             stage.tell(Command::Play(PlayCmd {
                 looped: true,
                 start: first.map_or(Start::Beginning, Start::With),
-                fade_in: if on_time { 0.0 } else { FADE.0 },
+                fade_in,
                 delay,
                 ..piece(voice, &track.sample, params(level, told, i == loud))
             }));
@@ -196,6 +237,8 @@ impl Song {
             began: now + f64::from(delay),
             bar,
             round,
+            duration_secs,
+            timeline,
             loud,
             since: now + f64::from(delay),
             breather: 0.0,
@@ -303,7 +346,66 @@ pub struct Jukebox {
     now: f64,
 }
 
+/// How many bars the title song has that comes with the game.
+pub const TITLE_BARS: f32 = 96.0;
+
+/// Which bar of the title song is heard, counted from 0. `None` while there is something else to hear, also a title song
+/// of another length: the picture of the title screen is cut to this one.
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq)]
+pub struct TitleBar(pub Option<f32>);
+
 impl Jukebox {
+    fn title_bar(&self) -> Option<f32> {
+        let song = self.song.as_ref()?;
+        let ours = matches!(song.scene, Scene::Menu(_)) && song.round == f64::from(TITLE_BARS);
+        ours.then(|| (((self.now - song.began) / song.bar).max(0.0) % song.round) as f32)
+    }
+
+    fn garage_playback(&self, app_state: AppState) -> GaragePlayback {
+        if app_state != AppState::Garage {
+            return GaragePlayback::default();
+        }
+        let Some(song) = self.song.as_ref() else {
+            return GaragePlayback::default();
+        };
+        let Scene::Garage(playing_class, _) = song.scene else {
+            return GaragePlayback::default();
+        };
+        let raw_elapsed = (self.now - song.began).max(0.0);
+        let duration_secs = song.duration_secs.max(0.0);
+        let Some(timeline) = song.timeline.clone() else {
+            let position_secs = if duration_secs > 0.0 {
+                let wrapped = raw_elapsed.rem_euclid(duration_secs);
+                if wrapped >= duration_secs {
+                    0.0
+                } else {
+                    wrapped
+                }
+            } else {
+                0.0
+            };
+            return GaragePlayback {
+                active: true,
+                class: Some(playing_class),
+                position_secs,
+                position_frames: 0,
+                duration_secs,
+                timeline: None,
+                snapshot: None,
+            };
+        };
+        let snapshot = timeline.snapshot_at(raw_elapsed);
+        GaragePlayback {
+            active: true,
+            class: Some(playing_class),
+            position_secs: snapshot.loop_secs,
+            position_frames: snapshot.sample_frame,
+            duration_secs,
+            timeline: Some(timeline),
+            snapshot: Some(snapshot),
+        }
+    }
+
     fn follow(&mut self, wish: Option<Wish>, fade: f32, dt: f32, bank: &Bank, stage: &mut Stage) {
         let now = self.now;
         let Some(wish) = wish else {
@@ -334,16 +436,28 @@ impl Jukebox {
             return;
         };
         let mut delay = wish.green.unwrap_or(0.0);
+        let mut fade_in = if wish.green.is_some() { 0.0 } else { FADE.0 };
         if let Some(old) = self.song.take() {
-            if wish.scene == Scene::Finale {
-                delay = old.until(1.0, now);
-                old.stop(CUT, stage);
-                delay += roll(delay, &wish, bank, stage);
-            } else if wish.green.is_none() {
-                old.leave(stage);
-                delay = LEAVE.1;
-            } else {
-                old.stop(FADE.1, stage);
+            match transition_kind(old.scene, wish.scene, wish.green) {
+                Transition::Finale => {
+                    delay = old.until(1.0, now);
+                    old.stop(CUT, stage);
+                    delay += roll(delay, &wish, bank, stage);
+                    fade_in = 0.0;
+                }
+                Transition::GarageSwap => {
+                    old.stop(GARAGE_SWAP_OUT, stage);
+                    delay = GARAGE_SWAP_DELAY;
+                    fade_in = GARAGE_SWAP_IN;
+                }
+                Transition::ScreenLeave => {
+                    old.leave(stage);
+                    delay = LEAVE.1;
+                    fade_in = 0.0;
+                }
+                Transition::CountInStop => {
+                    old.stop(FADE.1, stage);
+                }
             }
         }
         if let Scene::Match(..) = wish.scene {
@@ -351,7 +465,13 @@ impl Jukebox {
             bank.tune(Tune::LastMinute, 0);
         }
         let hot = wish.green.is_some() || felt > FIGHT;
-        self.song = Some(Song::play(&wish, &tracks, hot, (now, delay), stage));
+        self.song = Some(Song::play(
+            &wish,
+            &tracks,
+            hot,
+            (now, delay, fade_in),
+            stage,
+        ));
     }
 
     /// Starts the count-in so that it ends with the green light, wherever that puts its beginning.
@@ -435,7 +555,28 @@ fn piece(id: VoiceId, sample: &Arc<Sample>, params: VoiceParams) -> PlayCmd {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Transition {
+    Finale,
+    GarageSwap,
+    ScreenLeave,
+    CountInStop,
+}
+
+fn transition_kind(old: Scene, new: Scene, green: Option<f32>) -> Transition {
+    if new == Scene::Finale {
+        Transition::Finale
+    } else if matches!((old, new), (Scene::Garage(a, _), Scene::Garage(b, _)) if a != b) {
+        Transition::GarageSwap
+    } else if green.is_none() {
+        Transition::ScreenLeave
+    } else {
+        Transition::CountInStop
+    }
+}
+
 /// Whose turn it is, the first song (0) or the second one (1), where there are two for the same purpose.
+#[derive(Clone, Copy)]
 struct Turns {
     menu: usize,
     garage: usize,
@@ -444,14 +585,14 @@ struct Turns {
 
 impl Turns {
     /// They change with every match. The first match of the evening, and the menu before it, get the first songs.
-    fn after(matches: u64, mode: GameMode, bank: &Bank) -> Self {
+    fn after(matches: u64, mode: GameMode, garage_class: VehicleClass, bank: &Bank) -> Self {
         let turn = |scene: Scene, count: u64| {
             let two = scene.tunes().iter().all(|tune| bank.has_second(*tune));
             usize::from(two && !count.is_multiple_of(2))
         };
         Self {
             menu: turn(Scene::Menu(0), matches),
-            garage: turn(Scene::Garage(0), matches),
+            garage: turn(Scene::Garage(garage_class, 0), matches),
             game: turn(Scene::Match(mode, 0), matches + 1),
         }
     }
@@ -462,6 +603,8 @@ impl Turns {
 pub struct Situation<'w, 's> {
     app: Res<'w, State<AppState>>,
     loading: Option<Res<'w, LoadProgress>>,
+    garage_class: Option<Res<'w, GarageClass>>,
+    build: Option<Res<'w, PlayerBuild>>,
     view: Option<Res<'w, State<MatchView>>>,
     pause: Option<Res<'w, State<PauseState>>>,
     game: Res<'w, Time<Virtual>>,
@@ -472,6 +615,14 @@ pub struct Situation<'w, 's> {
 }
 
 impl Situation<'_, '_> {
+    fn garage_class(&self) -> VehicleClass {
+        self.garage_class
+            .as_ref()
+            .and_then(|c| c.0)
+            .or_else(|| self.build.as_ref().map(|b| b.0.shell.class()))
+            .unwrap_or_default()
+    }
+
     fn results(&self) -> bool {
         self.view
             .as_ref()
@@ -508,7 +659,7 @@ impl Situation<'_, '_> {
             }
             AppState::Garage => Wish {
                 level: BENCH,
-                ..Wish::new(Scene::Garage(turns.garage))
+                ..Wish::new(Scene::Garage(self.garage_class(), turns.garage))
             },
             AppState::Match if self.results() => (!resting).then_some(Wish {
                 level: SCREENS,
@@ -573,6 +724,8 @@ pub fn music(
     bank: Res<Bank>,
     mut stage: ResMut<Stage>,
     mut jukebox: Local<Jukebox>,
+    mut title: ResMut<TitleBar>,
+    mut garage_playback: ResMut<GaragePlayback>,
 ) {
     let me = situation.me.iter().next().map(|(c, _)| c.slot);
     for cue in cues.read() {
@@ -610,7 +763,12 @@ pub fn music(
     let playing = matches!(state.phase, MatchPhase::Countdown | MatchPhase::Live);
     jukebox.matches += u64::from(playing && !jukebox.playing);
     jukebox.playing = playing;
-    let turns = Turns::after(jukebox.matches, situation.config.mode, &bank);
+    let turns = Turns::after(
+        jukebox.matches,
+        situation.config.mode,
+        situation.garage_class(),
+        &bank,
+    );
     let wish = situation
         .wish(jukebox.silence, &turns)
         .filter(|_| prefs.music > 0.0);
@@ -620,6 +778,11 @@ pub fn music(
         FADE.1
     };
     jukebox.follow(wish, fade, dt, &bank, &mut stage);
+    title.set_if_neq(TitleBar(jukebox.title_bar()));
+    let next_garage = jukebox.garage_playback(*situation.app.get());
+    if next_garage.active || garage_playback.active {
+        *garage_playback = next_garage;
+    }
 }
 
 /// How much a thing that happens raises the pulse: a lot if it happens to the player.
@@ -656,6 +819,8 @@ mod tests {
             began: 0.0,
             bar: 240.0 / 140.0,
             round: 28.0,
+            duration_secs: 28.0 * (240.0 / 140.0),
+            timeline: None,
             loud: 0,
             since: 0.0,
             breather: 0.0,
@@ -761,6 +926,31 @@ mod tests {
     }
 
     #[test]
+    fn the_title_song_says_which_bar_it_plays() {
+        let mut jukebox = Jukebox::default();
+        assert_eq!(jukebox.title_bar(), None);
+        jukebox.song = Some(Song {
+            scene: Scene::Menu(0),
+            bar: 2.5,
+            round: 96.0,
+            began: 1.0,
+            ..song()
+        });
+        for (now, bar) in [
+            (0.5, 0.0),
+            (1.0, 0.0),
+            (26.0, 10.0),
+            (241.0, 0.0),
+            (243.5, 1.0),
+        ] {
+            jukebox.now = now;
+            assert_eq!(jukebox.title_bar(), Some(bar));
+        }
+        jukebox.song = Some(song());
+        assert_eq!(jukebox.title_bar(), None);
+    }
+
+    #[test]
     fn the_last_minute_and_the_last_lap_have_their_own_tune() {
         let live = |clock| MatchState {
             phase: MatchPhase::Live,
@@ -786,5 +976,184 @@ mod tests {
         assert_eq!(last, Some(Scene::Finale));
         // Home: the finale is over, whatever the others still do.
         assert_eq!(scene(&live(20.0), &race, Some((3, 1)), 1), normal);
+    }
+
+    fn dummy_track(bars: u32, duration_secs: f64, timeline: Option<Arc<Timeline>>) -> Track {
+        let frames = (duration_secs * 48_000.0).round() as usize;
+        let sample = Sample {
+            data: vec![0; frames * 2],
+            stereo: true,
+            rate: 48_000.0,
+            gain: 1.0,
+        };
+        Track {
+            sample: Arc::new(sample),
+            bar: (duration_secs / f64::from(bars.max(1))) as f32,
+            timeline,
+        }
+    }
+
+    #[test]
+    fn garage_class_maps_to_expected_tunes_and_falls_back_gracefully() {
+        use bevy::ecs::system::RunSystemOnce;
+        use bevy::state::app::StatesPlugin;
+
+        let turns = Turns {
+            menu: 0,
+            garage: 0,
+            game: 0,
+        };
+
+        // Without GarageClass or PlayerBuild, defaults cleanly to VehicleClass::default() (Buggy).
+        let mut minimal = App::new();
+        minimal
+            .add_plugins((MinimalPlugins, StatesPlugin))
+            .insert_state(AppState::Garage)
+            .init_resource::<MatchConfig>()
+            .init_resource::<MatchState>();
+        let wish = minimal
+            .world_mut()
+            .run_system_once(move |s: Situation| s.wish(0.0, &turns))
+            .unwrap()
+            .unwrap();
+        assert_eq!(wish.scene, Scene::Garage(VehicleClass::Buggy, 0));
+        assert_eq!(wish.scene.tunes(), &[Tune::GarageBuggy]);
+
+        // PlayerBuild sets class when GarageClass is None.
+        minimal.insert_resource(PlayerBuild(Loadout::stock(Shell::Thimble)));
+        let wish = minimal
+            .world_mut()
+            .run_system_once(move |s: Situation| s.wish(0.0, &turns))
+            .unwrap()
+            .unwrap();
+        assert_eq!(wish.scene, Scene::Garage(VehicleClass::Tank, 0));
+        assert_eq!(wish.scene.tunes(), &[Tune::GarageTank]);
+
+        // Explicit GarageClass overrides PlayerBuild for all 6 classes.
+        let expected = [
+            (VehicleClass::Buggy, Tune::GarageBuggy),
+            (VehicleClass::Muscle, Tune::GarageMuscle),
+            (VehicleClass::Crawler, Tune::GarageCrawler),
+            (VehicleClass::BigRig, Tune::GarageBigRig),
+            (VehicleClass::Tank, Tune::GarageTank),
+            (VehicleClass::Loader, Tune::GarageLoader),
+        ];
+        for (class, tune) in expected {
+            minimal.insert_resource(GarageClass(Some(class)));
+            let wish = minimal
+                .world_mut()
+                .run_system_once(move |s: Situation| s.wish(0.0, &turns))
+                .unwrap()
+                .unwrap();
+            assert_eq!(wish.scene, Scene::Garage(class, 0));
+            assert_eq!(wish.scene.tunes(), &[tune]);
+        }
+    }
+
+    #[test]
+    fn garage_swap_uses_clean_crossfade_while_screen_change_uses_door() {
+        assert_eq!(
+            transition_kind(
+                Scene::Garage(VehicleClass::Buggy, 0),
+                Scene::Garage(VehicleClass::Muscle, 0),
+                None,
+            ),
+            Transition::GarageSwap
+        );
+        assert_eq!(
+            transition_kind(Scene::Menu(0), Scene::Garage(VehicleClass::Buggy, 0), None,),
+            Transition::ScreenLeave
+        );
+        assert_eq!(
+            transition_kind(Scene::Garage(VehicleClass::Buggy, 0), Scene::Menu(0), None,),
+            Transition::ScreenLeave
+        );
+        assert_eq!(GARAGE_SWAP_OUT, 0.45);
+        assert_eq!(GARAGE_SWAP_DELAY, 0.10);
+        assert_eq!(GARAGE_SWAP_IN, 0.35);
+    }
+
+    #[test]
+    fn garage_playback_tracks_playing_song_across_async_load_and_synthetic_fallback() {
+        let bank = Bank::empty();
+        let buggy_tl = Arc::new(
+            Timeline::from_json_str(
+                r#"{
+                "sample_rate": 48000,
+                "total_frames": 384000,
+                "duration_secs": 8.0,
+                "tempos": [{ "secs": 0.0, "bpm": 120.0 }],
+                "bars": [
+                    { "bar": 1, "secs": 0.0, "start_beat": 0.0, "end_beat": 4.0 },
+                    { "bar": 2, "secs": 2.0, "start_beat": 4.0, "end_beat": 8.0 },
+                    { "bar": 3, "secs": 4.0, "start_beat": 8.0, "end_beat": 12.0 },
+                    { "bar": 4, "secs": 6.0, "start_beat": 12.0, "end_beat": 16.0 }
+                ],
+                "sections": [
+                    { "id": "s1", "name": "Intro", "secs": 0.0, "tags": ["section", "intro"] },
+                    { "id": "s2", "name": "Hook", "secs": 4.0, "tags": ["section", "hook"] }
+                ]
+            }"#,
+            )
+            .unwrap(),
+        );
+        bank.seed_tune(Tune::GarageBuggy, 0, dummy_track(4, 8.0, Some(buggy_tl)));
+
+        let mut stage = Stage::new(sound_gen::mix::channel().0);
+        let mut jukebox = Jukebox {
+            now: 1.0,
+            ..Default::default()
+        };
+
+        // Start Buggy theme.
+        let wish_buggy = Wish::new(Scene::Garage(VehicleClass::Buggy, 0));
+        jukebox.follow(Some(wish_buggy), FADE.1, FRAME, &bank, &mut stage);
+        jukebox.now = 13.5; // 12.5 s elapsed -> wraps to 4.5 s in 8.0 s loop.
+        let pb = jukebox.garage_playback(AppState::Garage);
+        assert!(pb.active);
+        assert_eq!(pb.class, Some(VehicleClass::Buggy));
+        assert!((pb.duration_secs - 8.0).abs() < 1e-6);
+        assert!((pb.position_secs - 4.5).abs() < 1e-6);
+        assert_eq!(pb.position_frames, 216_000);
+        let snap = pb.snapshot.as_ref().unwrap();
+        assert_eq!(snap.section_name, "Hook");
+        assert_eq!(snap.bar_number, 3);
+
+        // Request Tank while Tune::GarageTank is still loading (not seeded yet).
+        // GaragePlayback MUST continue reporting the playing Buggy song!
+        let wish_tank = Wish::new(Scene::Garage(VehicleClass::Tank, 0));
+        jukebox.follow(Some(wish_tank), FADE.1, FRAME, &bank, &mut stage);
+        let pb_loading = jukebox.garage_playback(AppState::Garage);
+        assert!(pb_loading.active);
+        assert_eq!(pb_loading.class, Some(VehicleClass::Buggy));
+
+        // Now Tank finishes loading WITHOUT a .timeline.json sidecar -> synthetic fallback!
+        bank.seed_tune(Tune::GarageTank, 0, dummy_track(8, 16.0, None));
+        jukebox.follow(Some(wish_tank), FADE.1, FRAME, &bank, &mut stage);
+        // Right after swap, jukebox.now == 13.5 and song.began == 13.5 + 0.10 (delay).
+        let pb_delay = jukebox.garage_playback(AppState::Garage);
+        assert!(pb_delay.active);
+        assert_eq!(pb_delay.class, Some(VehicleClass::Tank));
+        assert_eq!(pb_delay.position_secs, 0.0);
+        assert_eq!(pb_delay.position_frames, 0);
+        assert!(pb_delay.timeline.is_some());
+        assert_eq!(pb_delay.snapshot.as_ref().unwrap().section_name, "Intro");
+
+        // Advance past delay + 1 loop (13.6 + 17.0 = 30.6 -> 1.0 s into 16.0 s loop).
+        jukebox.now = 30.6;
+        let pb_tank = jukebox.garage_playback(AppState::Garage);
+        assert_eq!(pb_tank.class, Some(VehicleClass::Tank));
+        assert!((pb_tank.position_secs - 1.0).abs() < 1e-6);
+        assert!(pb_tank.position_frames < (16.0 * 48_000.0) as u64);
+
+        // Leaving AppState::Garage deactivates GaragePlayback.
+        let pb_menu = jukebox.garage_playback(AppState::Menu);
+        assert!(!pb_menu.active);
+        assert_eq!(pb_menu.class, None);
+        assert!(pb_menu.snapshot.is_none());
+
+        // Muting / stopping music clears active song and deactivates GaragePlayback.
+        jukebox.follow(None, FADE.1, FRAME, &bank, &mut stage);
+        assert!(!jukebox.garage_playback(AppState::Garage).active);
     }
 }

@@ -1,0 +1,25 @@
+#![enable(implicit_some)]
+// The songs that come with the game (docs/notes/sounds.md). Read by crates/sound_files.
+[
+    (name: "music/menu", group: Music, loop: true, level: 0.0, takes: [
+        (file: "title.ogg", seconds: 240.0, frames: 11520000, channels: 2, loudness: -20.4, peak: -1.2, bars: 96, maker: "Faber Studio", model: "CC0 sample packs and modelled instruments, notes by Claude Opus 5.6", date: "2026-12-30", generation: "music/title_song.composition.json", prompt: "a calm title screen"),
+    ]),
+    (name: "music/garage_buggy", group: Music, loop: true, level: 0.0, takes: [
+        (file: "garage_buggy.ogg", seconds: 50.526313, frames: 2425263, channels: 2, loudness: -18.86, peak: -4.12, bars: 32, maker: "Faber Studio", model: "CC0 sample packs and modelled instruments", date: "2026-12-30", generation: "music/garage/buggy.composition.json", prompt: "fast nimble surf-punk breakbeat toy-racer garage theme for the Micro-Buggy"),
+    ]),
+    (name: "music/garage_muscle", group: Music, loop: true, level: 0.0, takes: [
+        (file: "garage_muscle.ogg", seconds: 49.655167, frames: 2383448, channels: 2, loudness: -18.95, peak: -4.52, bars: 24, maker: "Faber Studio", model: "CC0 sample packs and modelled instruments", date: "2026-12-30", generation: "music/garage/muscle.composition.json", prompt: "swaggering gritty die-cast muscle funk-rock drift garage theme"),
+    ]),
+    (name: "music/garage_crawler", group: Music, loop: true, level: 0.0, takes: [
+        (file: "garage_crawler.ogg", seconds: 57.600000, frames: 2764800, channels: 2, loudness: -19.52, peak: -6.47, bars: 24, maker: "Faber Studio", model: "CC0 sample packs and modelled instruments", date: "2026-12-30", generation: "music/garage/crawler.composition.json", prompt: "heavy bouncy stomping off-road monster crawler garage theme"),
+    ]),
+    (name: "music/garage_big_rig", group: Music, loop: true, level: 0.0, takes: [
+        (file: "garage_big_rig.ogg", seconds: 60.0, frames: 2880000, channels: 2, loudness: -19.2, peak: -6.1, bars: 32, maker: "Faber Studio", model: "CC0 sample packs and modelled instruments", date: "2026-12-30", generation: "music/garage/big_rig.composition.json", prompt: "rolling highway diesel-rock juggernaut garage theme for Longhaul and Slabside big rigs"),
+    ]),
+    (name: "music/garage_tank", group: Music, loop: true, level: 0.0, takes: [
+        (file: "garage_tank.ogg", seconds: 52.363646, frames: 2513455, channels: 2, loudness: -19.7, peak: -1.5, bars: 24, maker: "Faber Studio", model: "CC0 sample packs and modelled instruments", date: "2026-12-30", generation: "music/garage/tank.composition.json", prompt: "toy-soldier brass march and heavy industrial stomp garage theme for Thimble and Bulwark mini-tanks"),
+    ]),
+    (name: "music/garage_loader", group: Music, loop: true, level: 0.0, takes: [
+        (file: "garage_loader.ogg", seconds: 48.813563, frames: 2343051, channels: 2, loudness: -19.4, peak: -3.0, bars: 24, maker: "Faber Studio", model: "CC0 sample packs and modelled instruments", date: "2026-12-30", generation: "music/garage/loader.composition.json", prompt: "quirky mechanical warehouse-funk groove garage theme for Forkful and Skiff utility loaders"),
+    ]),
+]

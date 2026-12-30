@@ -5,10 +5,13 @@
 .dev-env
 __pycache__
 *.blend1
-# Recorded sounds, if you have made some (docs/notes/sounds.md). They stay on your computer. Without them the game plays the
-# sounds it computes itself.
-/assets/audio/
+# Made from assets/audio by tools/game pack-audio.
 /assets/audio.pack
+# Where Faber Studio works: its index, drafts and exports. What the game uses lies in assets/audio, assets/songs and
+# music/garage.
+/music/faber-workspace/
+# Earlier title songs, not used by the game.
+/music/title_theme*/
 # What makepkg leaves when it is run in the folder itself.
 /tools/arch/src/
 /tools/arch/pkg/

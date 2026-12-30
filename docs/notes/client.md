@@ -55,6 +55,11 @@ Files: `game_client/src/{ui,menus,flow,prefs,state.rs,cli.rs,app.rs,main.rs,capt
   (`CAR_SPOT` in `menus/stage.rs`). It fits one to twelve cars and the podium, but nothing more. The tests
   there measure it in the real room and fail when new furniture stands in it or hides a car. The cars
   stand `PILE` above the ground that wheels touch, or the drawn pile would hide their wheels.
+* The title screen is cut to the title song (`menus/tour.rs`). `audio::TitleBar` says which bar is heard, and every
+  `Shot` begins on one; the picture goes dark for half a second around a cut. With the music off, or with a recording of
+  another length, a clock of the same length keeps the time. Whoever changes the song has to look at the shots again.
+  The tests measure in the real room that every car stands free and that nothing gets between it and the camera.
+  `cargo test -p game_client -- --ignored --nocapture tour::tests::views` prints what can be seen around every car.
 * In the lobby the camera is as close as the list of players allows: a row of four fills what is free of the
   picture. Name tags hang right over the roofs. Where two would cover each other, the one of the car further
   back goes up.

@@ -1,6 +1,6 @@
 # sounds: the recorded sound library
 
-Files: `assets/audio/` (not in the public repository, see below), `tools/audio/` and `crates/sound_files/`. The mixer
+Files: `assets/audio/`, `assets/songs/`, `music/`, `tools/audio/` and `crates/sound_files/`. The mixer
 has its own page, [audio.md](audio.md).
 
 ## Use it
@@ -20,17 +20,47 @@ recording: play a synthesised sound instead.
 * `music/<mode>_hot` and `music/<mode>_calm` are the whole band and the bare groove of one song: same tempo and same bar lines,
   so they may be swapped on any bar. `_b` is the second song of a mode, menu and garage have two as well.
 
+## The effects
+
+`assets/audio/` holds 342 sounds in 775 takes, made in Faber Studio. Everything of the catalogue is there but the announcer
+(`voice/`) and the music.
+
+`tools/audio/faber_recipes/` has a recipe for each one, and `tools/audio/faber_sfx.py` lets Faber make them, checks them the way the
+game does and writes the manifest:
+
+1. Once: `faber workspace init music/faber-workspace`. Faber works there, and Git ignores that folder.
+2. `tools/audio/faber_sfx.py --all` makes the whole set. After that `--only weapon/cannon` or `--group Engine` makes a part of it.
+3. `tools/audio/faber_sfx.py --manifest-only` writes the manifest after a part was made. It needs the exports of all sounds in the
+   workspace, so step 2 comes first in a fresh copy of the repository.
+4. `cargo test -p sound_files` decodes and checks every file.
+
+## The songs
+
+`assets/songs/` is a second library with a manifest of the same form: `music/menu` and one `music/garage_<class>` for each of the six
+classes. A recording of the same name in `assets/audio/` wins over it. In a release the folder lies open beside the others, and
+`--no-music` does not touch it.
+
+The songs are projects of Faber Studio: `music/title_song.composition.json` and `music/garage/`. Faber exports a loop without a seam
+(`seamless_loop`) and writes a `.timeline.json` beside it, with bars, sections and cues. The garage follows that file
+([garage.md](garage.md)), so export both together. The title song is older and has none; `menus/tour.rs` counts its 96 bars. Its loop
+was made by printing it twice in a row and cutting out the second pass. Whatever writes the file has to keep its exact length, as
+`tools/audio/vorbis.py` does, for the reason named at the end of this page.
+
 ## Licence
 
-The set of the film was made with ElevenLabs, except five songs from Suno and the toy piano that counts a match in, which
-`countin.py` computes. The manifest says for every file: maker, model, date and generation id. The
-files may be shipped inside the game, never offered on their own. So a release packs them into one file, and **the
-folder is not in the public repository**: the game then plays the sounds it computes itself. Music is instrumental and
-lies in `music/`. The game must run without that folder as well: `tools/game release --no-music` makes a pack without the
-group `Music`, and the mixer plays its own tunes. Whoever makes a set of their own is bound by the terms of the service that
-made it, so read them before you pass anything on.
+**Everything in `assets/audio/` and `assets/songs/` is public.** A test in `crates/sound_files` lets only sounds in that were made in
+Faber Studio ([LICENCES.md](../../LICENCES.md)).
 
-## How it is made
+The set of the film was made with ElevenLabs, except five songs from Suno and the toy piano that counts a match in, which
+`countin.py` computes. Those files may be shipped inside a game, never offered on their own, so they are not in the repository. Keep
+such a set in a folder outside of it: `GAME_AUDIO=FOLDER tools/game release` builds a game with it, packed into one file. Whoever makes
+a set of their own is bound by the terms of the service that made it, so read them before you pass anything on.
+
+The game runs without recordings as well: it then plays what it computes. `--no-music` makes a pack without the group `Music`.
+
+## How the set of the film was made
+
+These tools write to `assets/audio/` too. Move what they made out of the repository before you commit.
 
 Takes are chosen by ear. The ears are Gemini's: Claude cannot hear. Every candidate for a sound is put into one clip, blind,
 in random order and at the same loudness, and the listener is told what the sound is for and that it is heard inside a loud
@@ -46,7 +76,7 @@ trust the answers.
 4. `tools/audio/build.py [NAME_PART]` cuts all takes, ranks them by their faults, writes the best ones and the manifest.
    Takes named in the catalogue win, rejected ones never appear.
 5. `tools/audio/sheet.py OUT.png done NAME_PART` draws them; `cargo test -p sound_files` decodes and checks every file
-   (length, peaks, offset, tails, loop seams). Without recordings it has nothing to check and passes.
+   (length, peaks, offset, tails, loop seams).
 6. `tools/audio/heard.py MATCH.wav` finds the recordings in the sound of a match (`rug_burn --mute --sound MATCH.wav`).
 7. `tools/audio/film.py IN.mp4 OUT.mp4` lays one unbroken tune under a cut film: it finds the start signal by itself, lets
    the band come in on it, ends on a last chord and gives way to blasts. The picture is copied, the sound of the game

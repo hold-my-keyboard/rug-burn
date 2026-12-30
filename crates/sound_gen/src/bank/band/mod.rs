@@ -20,6 +20,12 @@ use players::{bass, ukulele};
 pub enum Tune {
     Menu,
     Garage,
+    GarageBuggy,
+    GarageMuscle,
+    GarageCrawler,
+    GarageBigRig,
+    GarageTank,
+    GarageLoader,
     /// Every way to play has a song of its own, in two halves that run in step. The calm one is the
     /// bare groove, for a match in which little happens...
     WreckCalm,
@@ -36,9 +42,15 @@ pub enum Tune {
 }
 
 impl Tune {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 17] = [
         Self::Menu,
         Self::Garage,
+        Self::GarageBuggy,
+        Self::GarageMuscle,
+        Self::GarageCrawler,
+        Self::GarageBigRig,
+        Self::GarageTank,
+        Self::GarageLoader,
         Self::WreckCalm,
         Self::WreckHot,
         Self::TeamsCalm,
@@ -55,6 +67,12 @@ impl Tune {
         match self {
             Self::Menu => "music/menu",
             Self::Garage => "music/garage",
+            Self::GarageBuggy => "music/garage_buggy",
+            Self::GarageMuscle => "music/garage_muscle",
+            Self::GarageCrawler => "music/garage_crawler",
+            Self::GarageBigRig => "music/garage_big_rig",
+            Self::GarageTank => "music/garage_tank",
+            Self::GarageLoader => "music/garage_loader",
             Self::WreckCalm => "music/deathmatch_calm",
             Self::WreckHot => "music/deathmatch_hot",
             Self::TeamsCalm => "music/teams_calm",
@@ -72,7 +90,13 @@ impl Tune {
     pub fn level(self) -> f32 {
         match self {
             Self::Menu => -17.0,
-            Self::Garage => -20.0,
+            Self::Garage
+            | Self::GarageBuggy
+            | Self::GarageMuscle
+            | Self::GarageCrawler
+            | Self::GarageBigRig
+            | Self::GarageTank
+            | Self::GarageLoader => -20.0,
             Self::WreckCalm | Self::TeamsCalm | Self::KingCalm | Self::RaceCalm => -18.5,
             Self::WreckHot | Self::TeamsHot | Self::KingHot | Self::RaceHot => -16.5,
             Self::LastMinute => -15.5,
@@ -83,7 +107,13 @@ impl Tune {
     pub fn sample(self) -> Sample {
         let tape = match self {
             Self::Menu => menu::tape(),
-            Self::Garage => garage::tape(),
+            Self::Garage
+            | Self::GarageBuggy
+            | Self::GarageMuscle
+            | Self::GarageCrawler
+            | Self::GarageBigRig
+            | Self::GarageTank
+            | Self::GarageLoader => garage::tape(),
             Self::WreckCalm | Self::TeamsCalm | Self::KingCalm | Self::RaceCalm => chase::tape(0),
             Self::WreckHot | Self::TeamsHot | Self::KingHot | Self::RaceHot => chase::tape(1),
             Self::LastMinute => chase::tape(2),
@@ -252,6 +282,32 @@ mod tests {
             let seam = (left[0] - left[left.len() - 1]).abs();
             assert!(seam <= largest, "{tune:?}: {seam} against {largest}");
             assert!(sample.data.iter().any(|x| x.abs() > 20_000));
+        }
+    }
+
+    #[test]
+    fn garage_class_tunes_have_distinct_names_and_synthetic_fallback() {
+        let garage_tunes = [
+            Tune::GarageBuggy,
+            Tune::GarageMuscle,
+            Tune::GarageCrawler,
+            Tune::GarageBigRig,
+            Tune::GarageTank,
+            Tune::GarageLoader,
+        ];
+        let mut names = std::collections::HashSet::new();
+        for tune in Tune::ALL {
+            assert!(
+                names.insert(tune.name()),
+                "duplicate tune name {}",
+                tune.name()
+            );
+        }
+        let base_frames = Tune::Garage.sample().frames();
+        for tune in garage_tunes {
+            assert_eq!(tune.level(), -20.0);
+            assert_eq!(tune.bars(), 8);
+            assert_eq!(tune.sample().frames(), base_frames);
         }
     }
 }

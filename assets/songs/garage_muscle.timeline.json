@@ -1,0 +1,490 @@
+{
+  "document_id": "37e06438-7f2d-45bb-bb9b-3115fa263dc8",
+  "document_name": "Garage Muscle",
+  "revision": 16,
+  "sample_rate": 48000,
+  "total_frames": 2383448,
+  "duration_secs": 49.655166666666666,
+  "start_beat": 0.0,
+  "end_beat": 96.0,
+  "seamless_loop": true,
+  "tempos": [
+    {
+      "sample_frame": 0,
+      "secs": 0.0,
+      "beat": 0.0,
+      "bpm": 116.0,
+      "ramp_from_previous": false
+    }
+  ],
+  "signatures": [
+    {
+      "sample_frame": 0,
+      "secs": 0.0,
+      "beat": 0.0,
+      "numerator": 4,
+      "denominator": 4
+    }
+  ],
+  "bars": [
+    {
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 99310,
+      "secs": 0.0,
+      "start_beat": 0.0,
+      "end_beat": 4.0
+    },
+    {
+      "bar": 2,
+      "sample_frame": 99310,
+      "end_sample_frame": 198621,
+      "secs": 2.0689655172413794,
+      "start_beat": 4.0,
+      "end_beat": 8.0
+    },
+    {
+      "bar": 3,
+      "sample_frame": 198621,
+      "end_sample_frame": 297931,
+      "secs": 4.137931034482759,
+      "start_beat": 8.0,
+      "end_beat": 12.0
+    },
+    {
+      "bar": 4,
+      "sample_frame": 297931,
+      "end_sample_frame": 397241,
+      "secs": 6.206896551724138,
+      "start_beat": 12.0,
+      "end_beat": 16.0
+    },
+    {
+      "bar": 5,
+      "sample_frame": 397241,
+      "end_sample_frame": 496552,
+      "secs": 8.275862068965518,
+      "start_beat": 16.0,
+      "end_beat": 20.0
+    },
+    {
+      "bar": 6,
+      "sample_frame": 496552,
+      "end_sample_frame": 595862,
+      "secs": 10.344827586206897,
+      "start_beat": 20.0,
+      "end_beat": 24.0
+    },
+    {
+      "bar": 7,
+      "sample_frame": 595862,
+      "end_sample_frame": 695172,
+      "secs": 12.413793103448276,
+      "start_beat": 24.0,
+      "end_beat": 28.0
+    },
+    {
+      "bar": 8,
+      "sample_frame": 695172,
+      "end_sample_frame": 794483,
+      "secs": 14.482758620689655,
+      "start_beat": 28.0,
+      "end_beat": 32.0
+    },
+    {
+      "bar": 9,
+      "sample_frame": 794483,
+      "end_sample_frame": 893793,
+      "secs": 16.551724137931036,
+      "start_beat": 32.0,
+      "end_beat": 36.0
+    },
+    {
+      "bar": 10,
+      "sample_frame": 893793,
+      "end_sample_frame": 993103,
+      "secs": 18.620689655172413,
+      "start_beat": 36.0,
+      "end_beat": 40.0
+    },
+    {
+      "bar": 11,
+      "sample_frame": 993103,
+      "end_sample_frame": 1092414,
+      "secs": 20.689655172413794,
+      "start_beat": 40.0,
+      "end_beat": 44.0
+    },
+    {
+      "bar": 12,
+      "sample_frame": 1092414,
+      "end_sample_frame": 1191724,
+      "secs": 22.75862068965517,
+      "start_beat": 44.0,
+      "end_beat": 48.0
+    },
+    {
+      "bar": 13,
+      "sample_frame": 1191724,
+      "end_sample_frame": 1291034,
+      "secs": 24.82758620689655,
+      "start_beat": 48.0,
+      "end_beat": 52.0
+    },
+    {
+      "bar": 14,
+      "sample_frame": 1291034,
+      "end_sample_frame": 1390345,
+      "secs": 26.896551724137932,
+      "start_beat": 52.0,
+      "end_beat": 56.0
+    },
+    {
+      "bar": 15,
+      "sample_frame": 1390345,
+      "end_sample_frame": 1489655,
+      "secs": 28.96551724137931,
+      "start_beat": 56.0,
+      "end_beat": 60.0
+    },
+    {
+      "bar": 16,
+      "sample_frame": 1489655,
+      "end_sample_frame": 1588966,
+      "secs": 31.03448275862069,
+      "start_beat": 60.0,
+      "end_beat": 64.0
+    },
+    {
+      "bar": 17,
+      "sample_frame": 1588966,
+      "end_sample_frame": 1688276,
+      "secs": 33.10344827586207,
+      "start_beat": 64.0,
+      "end_beat": 68.0
+    },
+    {
+      "bar": 18,
+      "sample_frame": 1688276,
+      "end_sample_frame": 1787586,
+      "secs": 35.172413793103445,
+      "start_beat": 68.0,
+      "end_beat": 72.0
+    },
+    {
+      "bar": 19,
+      "sample_frame": 1787586,
+      "end_sample_frame": 1886897,
+      "secs": 37.241379310344826,
+      "start_beat": 72.0,
+      "end_beat": 76.0
+    },
+    {
+      "bar": 20,
+      "sample_frame": 1886897,
+      "end_sample_frame": 1986207,
+      "secs": 39.310344827586206,
+      "start_beat": 76.0,
+      "end_beat": 80.0
+    },
+    {
+      "bar": 21,
+      "sample_frame": 1986207,
+      "end_sample_frame": 2085517,
+      "secs": 41.37931034482759,
+      "start_beat": 80.0,
+      "end_beat": 84.0
+    },
+    {
+      "bar": 22,
+      "sample_frame": 2085517,
+      "end_sample_frame": 2184828,
+      "secs": 43.44827586206897,
+      "start_beat": 84.0,
+      "end_beat": 88.0
+    },
+    {
+      "bar": 23,
+      "sample_frame": 2184828,
+      "end_sample_frame": 2284138,
+      "secs": 45.51724137931034,
+      "start_beat": 88.0,
+      "end_beat": 92.0
+    },
+    {
+      "bar": 24,
+      "sample_frame": 2284138,
+      "end_sample_frame": 2383448,
+      "secs": 47.58620689655172,
+      "start_beat": 92.0,
+      "end_beat": 96.0
+    }
+  ],
+  "sections": [
+    {
+      "id": "mrk-1",
+      "name": "Burnout Intro",
+      "beat": 0.0,
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 397241,
+      "secs": 0.0,
+      "tags": [
+        "section",
+        "intro",
+        "cue",
+        "hero"
+      ]
+    },
+    {
+      "id": "mrk-2",
+      "name": "Low-Slung Cut",
+      "beat": 16.0,
+      "bar": 5,
+      "sample_frame": 397241,
+      "end_sample_frame": 595862,
+      "secs": 8.275862068965518,
+      "tags": [
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "id": "mrk-3",
+      "name": "Midnight Drift Groove",
+      "beat": 24.0,
+      "bar": 7,
+      "sample_frame": 595862,
+      "end_sample_frame": 993103,
+      "secs": 12.413793103448276,
+      "tags": [
+        "section",
+        "groove",
+        "cue",
+        "drop"
+      ]
+    },
+    {
+      "id": "mrk-4",
+      "name": "Exhaust Overhead",
+      "beat": 40.0,
+      "bar": 11,
+      "sample_frame": 993103,
+      "end_sample_frame": 1191724,
+      "secs": 20.689655172413794,
+      "tags": [
+        "cue",
+        "overhead"
+      ]
+    },
+    {
+      "id": "mrk-5",
+      "name": "Brickhouse Hook",
+      "beat": 48.0,
+      "bar": 13,
+      "sample_frame": 1191724,
+      "end_sample_frame": 1588966,
+      "secs": 24.82758620689655,
+      "tags": [
+        "section",
+        "hook",
+        "cue",
+        "accent"
+      ]
+    },
+    {
+      "id": "mrk-6",
+      "name": "Widebody Detail",
+      "beat": 64.0,
+      "bar": 17,
+      "sample_frame": 1588966,
+      "end_sample_frame": 1787586,
+      "secs": 33.10344827586207,
+      "tags": [
+        "cue",
+        "detail"
+      ]
+    },
+    {
+      "id": "mrk-7",
+      "name": "Nightshift Breakdown",
+      "beat": 72.0,
+      "bar": 19,
+      "sample_frame": 1787586,
+      "end_sample_frame": 1986207,
+      "secs": 37.241379310344826,
+      "tags": [
+        "section",
+        "breakdown",
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "id": "mrk-8",
+      "name": "Redline Showcase",
+      "beat": 80.0,
+      "bar": 21,
+      "sample_frame": 1986207,
+      "end_sample_frame": 2284138,
+      "secs": 41.37931034482759,
+      "tags": [
+        "section",
+        "showcase",
+        "cue",
+        "hero"
+      ]
+    },
+    {
+      "id": "mrk-9",
+      "name": "Drift Turnaround",
+      "beat": 92.0,
+      "bar": 24,
+      "sample_frame": 2284138,
+      "end_sample_frame": 2383448,
+      "secs": 47.58620689655172,
+      "tags": [
+        "cue",
+        "turnaround"
+      ]
+    }
+  ],
+  "cues": [
+    {
+      "kind": "marker",
+      "id": "mrk-1",
+      "name": "Burnout Intro",
+      "beat": 0.0,
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 397241,
+      "secs": 0.0,
+      "tags": [
+        "section",
+        "intro",
+        "cue",
+        "hero"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-2",
+      "name": "Low-Slung Cut",
+      "beat": 16.0,
+      "bar": 5,
+      "sample_frame": 397241,
+      "end_sample_frame": 595862,
+      "secs": 8.275862068965518,
+      "tags": [
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-3",
+      "name": "Midnight Drift Groove",
+      "beat": 24.0,
+      "bar": 7,
+      "sample_frame": 595862,
+      "end_sample_frame": 993103,
+      "secs": 12.413793103448276,
+      "tags": [
+        "section",
+        "groove",
+        "cue",
+        "drop"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-4",
+      "name": "Exhaust Overhead",
+      "beat": 40.0,
+      "bar": 11,
+      "sample_frame": 993103,
+      "end_sample_frame": 1191724,
+      "secs": 20.689655172413794,
+      "tags": [
+        "cue",
+        "overhead"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-5",
+      "name": "Brickhouse Hook",
+      "beat": 48.0,
+      "bar": 13,
+      "sample_frame": 1191724,
+      "end_sample_frame": 1588966,
+      "secs": 24.82758620689655,
+      "tags": [
+        "section",
+        "hook",
+        "cue",
+        "accent"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-6",
+      "name": "Widebody Detail",
+      "beat": 64.0,
+      "bar": 17,
+      "sample_frame": 1588966,
+      "end_sample_frame": 1787586,
+      "secs": 33.10344827586207,
+      "tags": [
+        "cue",
+        "detail"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-7",
+      "name": "Nightshift Breakdown",
+      "beat": 72.0,
+      "bar": 19,
+      "sample_frame": 1787586,
+      "end_sample_frame": 1986207,
+      "secs": 37.241379310344826,
+      "tags": [
+        "section",
+        "breakdown",
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-8",
+      "name": "Redline Showcase",
+      "beat": 80.0,
+      "bar": 21,
+      "sample_frame": 1986207,
+      "end_sample_frame": 2284138,
+      "secs": 41.37931034482759,
+      "tags": [
+        "section",
+        "showcase",
+        "cue",
+        "hero"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-9",
+      "name": "Drift Turnaround",
+      "beat": 92.0,
+      "bar": 24,
+      "sample_frame": 2284138,
+      "end_sample_frame": 2383448,
+      "secs": 47.58620689655172,
+      "tags": [
+        "cue",
+        "turnaround"
+      ]
+    }
+  ]
+}

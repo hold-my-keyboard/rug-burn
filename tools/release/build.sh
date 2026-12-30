@@ -80,7 +80,7 @@ programs=${CARGO_TARGET_DIR:-$root/target}/release
 install -m 755 "$programs/rug_burn" "$programs/rug_burn_server" "$new/"
 
 step "Files"
-# The recordings may only be given away inside the game, so they go into one file.
+# The recorded sounds go into one file: a set that GAME_AUDIO names may only be given away inside the game.
 for thing in assets/*; do
     case ${thing#assets/} in audio | audio.pack) ;; *) cp -r "$thing" "$new/assets/" ;; esac
 done

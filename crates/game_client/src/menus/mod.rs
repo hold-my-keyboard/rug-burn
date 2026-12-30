@@ -1,6 +1,7 @@
 //! Loading screen, main menu, match setup, multiplayer lobby, settings, pause and results.
 //!
-//! * [`stage`] is the 3D scene behind all of them: a car on the bedroom floor and a slow camera.
+//! * [`stage`] is the 3D scene behind all of them: toy cars in the bedroom and a slow camera.
+//! * [`tour`] is where the cars of the title screen stand, and what the camera does while the song plays.
 //! * [`rows`] are the lines that settings and match rules are made of.
 //! * [`curtain`] covers the change from one scene to the next; closed, it is the loading screen.
 //! * Every screen is one root entity that goes away with its state. Buttons write
@@ -19,6 +20,7 @@ mod settings;
 mod setup;
 mod stage;
 mod tags;
+mod tour;
 
 use crate::cli::Args;
 use crate::flow::{Curtain, Go};

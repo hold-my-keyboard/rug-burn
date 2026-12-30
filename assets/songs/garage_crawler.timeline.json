@@ -1,0 +1,490 @@
+{
+  "document_id": "a845e119-a377-44b9-a934-f440b3398164",
+  "document_name": "Garage Crawler",
+  "revision": 21,
+  "sample_rate": 48000,
+  "total_frames": 2764800,
+  "duration_secs": 57.6,
+  "start_beat": 0.0,
+  "end_beat": 96.0,
+  "seamless_loop": true,
+  "tempos": [
+    {
+      "sample_frame": 0,
+      "secs": 0.0,
+      "beat": 0.0,
+      "bpm": 100.0,
+      "ramp_from_previous": false
+    }
+  ],
+  "signatures": [
+    {
+      "sample_frame": 0,
+      "secs": 0.0,
+      "beat": 0.0,
+      "numerator": 4,
+      "denominator": 4
+    }
+  ],
+  "bars": [
+    {
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 115200,
+      "secs": 0.0,
+      "start_beat": 0.0,
+      "end_beat": 4.0
+    },
+    {
+      "bar": 2,
+      "sample_frame": 115200,
+      "end_sample_frame": 230400,
+      "secs": 2.4,
+      "start_beat": 4.0,
+      "end_beat": 8.0
+    },
+    {
+      "bar": 3,
+      "sample_frame": 230400,
+      "end_sample_frame": 345600,
+      "secs": 4.8,
+      "start_beat": 8.0,
+      "end_beat": 12.0
+    },
+    {
+      "bar": 4,
+      "sample_frame": 345600,
+      "end_sample_frame": 460800,
+      "secs": 7.2,
+      "start_beat": 12.0,
+      "end_beat": 16.0
+    },
+    {
+      "bar": 5,
+      "sample_frame": 460800,
+      "end_sample_frame": 576000,
+      "secs": 9.6,
+      "start_beat": 16.0,
+      "end_beat": 20.0
+    },
+    {
+      "bar": 6,
+      "sample_frame": 576000,
+      "end_sample_frame": 691200,
+      "secs": 12.0,
+      "start_beat": 20.0,
+      "end_beat": 24.0
+    },
+    {
+      "bar": 7,
+      "sample_frame": 691200,
+      "end_sample_frame": 806400,
+      "secs": 14.4,
+      "start_beat": 24.0,
+      "end_beat": 28.0
+    },
+    {
+      "bar": 8,
+      "sample_frame": 806400,
+      "end_sample_frame": 921600,
+      "secs": 16.8,
+      "start_beat": 28.0,
+      "end_beat": 32.0
+    },
+    {
+      "bar": 9,
+      "sample_frame": 921600,
+      "end_sample_frame": 1036800,
+      "secs": 19.2,
+      "start_beat": 32.0,
+      "end_beat": 36.0
+    },
+    {
+      "bar": 10,
+      "sample_frame": 1036800,
+      "end_sample_frame": 1152000,
+      "secs": 21.6,
+      "start_beat": 36.0,
+      "end_beat": 40.0
+    },
+    {
+      "bar": 11,
+      "sample_frame": 1152000,
+      "end_sample_frame": 1267200,
+      "secs": 24.0,
+      "start_beat": 40.0,
+      "end_beat": 44.0
+    },
+    {
+      "bar": 12,
+      "sample_frame": 1267200,
+      "end_sample_frame": 1382400,
+      "secs": 26.4,
+      "start_beat": 44.0,
+      "end_beat": 48.0
+    },
+    {
+      "bar": 13,
+      "sample_frame": 1382400,
+      "end_sample_frame": 1497600,
+      "secs": 28.8,
+      "start_beat": 48.0,
+      "end_beat": 52.0
+    },
+    {
+      "bar": 14,
+      "sample_frame": 1497600,
+      "end_sample_frame": 1612800,
+      "secs": 31.2,
+      "start_beat": 52.0,
+      "end_beat": 56.0
+    },
+    {
+      "bar": 15,
+      "sample_frame": 1612800,
+      "end_sample_frame": 1728000,
+      "secs": 33.6,
+      "start_beat": 56.0,
+      "end_beat": 60.0
+    },
+    {
+      "bar": 16,
+      "sample_frame": 1728000,
+      "end_sample_frame": 1843200,
+      "secs": 36.0,
+      "start_beat": 60.0,
+      "end_beat": 64.0
+    },
+    {
+      "bar": 17,
+      "sample_frame": 1843200,
+      "end_sample_frame": 1958400,
+      "secs": 38.4,
+      "start_beat": 64.0,
+      "end_beat": 68.0
+    },
+    {
+      "bar": 18,
+      "sample_frame": 1958400,
+      "end_sample_frame": 2073600,
+      "secs": 40.8,
+      "start_beat": 68.0,
+      "end_beat": 72.0
+    },
+    {
+      "bar": 19,
+      "sample_frame": 2073600,
+      "end_sample_frame": 2188800,
+      "secs": 43.2,
+      "start_beat": 72.0,
+      "end_beat": 76.0
+    },
+    {
+      "bar": 20,
+      "sample_frame": 2188800,
+      "end_sample_frame": 2304000,
+      "secs": 45.6,
+      "start_beat": 76.0,
+      "end_beat": 80.0
+    },
+    {
+      "bar": 21,
+      "sample_frame": 2304000,
+      "end_sample_frame": 2419200,
+      "secs": 48.0,
+      "start_beat": 80.0,
+      "end_beat": 84.0
+    },
+    {
+      "bar": 22,
+      "sample_frame": 2419200,
+      "end_sample_frame": 2534400,
+      "secs": 50.4,
+      "start_beat": 84.0,
+      "end_beat": 88.0
+    },
+    {
+      "bar": 23,
+      "sample_frame": 2534400,
+      "end_sample_frame": 2649600,
+      "secs": 52.8,
+      "start_beat": 88.0,
+      "end_beat": 92.0
+    },
+    {
+      "bar": 24,
+      "sample_frame": 2649600,
+      "end_sample_frame": 2764800,
+      "secs": 55.2,
+      "start_beat": 92.0,
+      "end_beat": 96.0
+    }
+  ],
+  "sections": [
+    {
+      "id": "mrk-1",
+      "name": "Axle Flex Intro",
+      "beat": 0.0,
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 460800,
+      "secs": 0.0,
+      "tags": [
+        "section",
+        "intro",
+        "cue",
+        "hero"
+      ]
+    },
+    {
+      "id": "mrk-2",
+      "name": "Suspension Low Cut",
+      "beat": 16.0,
+      "bar": 5,
+      "sample_frame": 460800,
+      "end_sample_frame": 691200,
+      "secs": 9.6,
+      "tags": [
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "id": "mrk-3",
+      "name": "BigGulch Stomp",
+      "beat": 24.0,
+      "bar": 7,
+      "sample_frame": 691200,
+      "end_sample_frame": 1152000,
+      "secs": 14.4,
+      "tags": [
+        "section",
+        "groove",
+        "cue",
+        "drop"
+      ]
+    },
+    {
+      "id": "mrk-4",
+      "name": "Rock Crawl Overhead",
+      "beat": 40.0,
+      "bar": 11,
+      "sample_frame": 1152000,
+      "end_sample_frame": 1382400,
+      "secs": 24.0,
+      "tags": [
+        "cue",
+        "overhead"
+      ]
+    },
+    {
+      "id": "mrk-5",
+      "name": "Ridgeback Hook",
+      "beat": 48.0,
+      "bar": 13,
+      "sample_frame": 1382400,
+      "end_sample_frame": 1843200,
+      "secs": 28.8,
+      "tags": [
+        "section",
+        "hook",
+        "cue",
+        "accent"
+      ]
+    },
+    {
+      "id": "mrk-6",
+      "name": "Tire Tread Detail",
+      "beat": 64.0,
+      "bar": 17,
+      "sample_frame": 1843200,
+      "end_sample_frame": 2073600,
+      "secs": 38.4,
+      "tags": [
+        "cue",
+        "detail"
+      ]
+    },
+    {
+      "id": "mrk-7",
+      "name": "Canyon Breakdown",
+      "beat": 72.0,
+      "bar": 19,
+      "sample_frame": 2073600,
+      "end_sample_frame": 2304000,
+      "secs": 43.2,
+      "tags": [
+        "section",
+        "breakdown",
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "id": "mrk-8",
+      "name": "Monster Showcase",
+      "beat": 80.0,
+      "bar": 21,
+      "sample_frame": 2304000,
+      "end_sample_frame": 2649600,
+      "secs": 48.0,
+      "tags": [
+        "section",
+        "showcase",
+        "cue",
+        "hero"
+      ]
+    },
+    {
+      "id": "mrk-9",
+      "name": "Stunt Turnaround",
+      "beat": 92.0,
+      "bar": 24,
+      "sample_frame": 2649600,
+      "end_sample_frame": 2764800,
+      "secs": 55.2,
+      "tags": [
+        "cue",
+        "turnaround"
+      ]
+    }
+  ],
+  "cues": [
+    {
+      "kind": "marker",
+      "id": "mrk-1",
+      "name": "Axle Flex Intro",
+      "beat": 0.0,
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 460800,
+      "secs": 0.0,
+      "tags": [
+        "section",
+        "intro",
+        "cue",
+        "hero"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-2",
+      "name": "Suspension Low Cut",
+      "beat": 16.0,
+      "bar": 5,
+      "sample_frame": 460800,
+      "end_sample_frame": 691200,
+      "secs": 9.6,
+      "tags": [
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-3",
+      "name": "BigGulch Stomp",
+      "beat": 24.0,
+      "bar": 7,
+      "sample_frame": 691200,
+      "end_sample_frame": 1152000,
+      "secs": 14.4,
+      "tags": [
+        "section",
+        "groove",
+        "cue",
+        "drop"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-4",
+      "name": "Rock Crawl Overhead",
+      "beat": 40.0,
+      "bar": 11,
+      "sample_frame": 1152000,
+      "end_sample_frame": 1382400,
+      "secs": 24.0,
+      "tags": [
+        "cue",
+        "overhead"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-5",
+      "name": "Ridgeback Hook",
+      "beat": 48.0,
+      "bar": 13,
+      "sample_frame": 1382400,
+      "end_sample_frame": 1843200,
+      "secs": 28.8,
+      "tags": [
+        "section",
+        "hook",
+        "cue",
+        "accent"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-6",
+      "name": "Tire Tread Detail",
+      "beat": 64.0,
+      "bar": 17,
+      "sample_frame": 1843200,
+      "end_sample_frame": 2073600,
+      "secs": 38.4,
+      "tags": [
+        "cue",
+        "detail"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-7",
+      "name": "Canyon Breakdown",
+      "beat": 72.0,
+      "bar": 19,
+      "sample_frame": 2073600,
+      "end_sample_frame": 2304000,
+      "secs": 43.2,
+      "tags": [
+        "section",
+        "breakdown",
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-8",
+      "name": "Monster Showcase",
+      "beat": 80.0,
+      "bar": 21,
+      "sample_frame": 2304000,
+      "end_sample_frame": 2649600,
+      "secs": 48.0,
+      "tags": [
+        "section",
+        "showcase",
+        "cue",
+        "hero"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-9",
+      "name": "Stunt Turnaround",
+      "beat": 92.0,
+      "bar": 24,
+      "sample_frame": 2649600,
+      "end_sample_frame": 2764800,
+      "secs": 55.2,
+      "tags": [
+        "cue",
+        "turnaround"
+      ]
+    }
+  ]
+}

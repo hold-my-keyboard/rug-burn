@@ -26,6 +26,8 @@ Useful game arguments (`rug_burn --help` lists all):
   the camera around the car, in degrees per second
 * `GAME_TV=1` (environment variable, developer builds): a camera team that stands beside the way of your car and
   follows it with a long lens. Another number finds other places
+* `GAME_TOUR="bar,speed"` (environment variable, developer builds): the camera of the title screen begins at this bar of the
+  song and runs so many times faster. `GAME_TOUR="0,8"` shows the whole tour in half a minute
 * `--film clip.mp4 --sound clip.wav` with `--offscreen --fixed-step --frames N` films a match at 60 pictures per
   second, however long a picture takes. `clip.txt` next to it says what happened when, and where the film begins in
   the sound. `GAME_FILM_CODEC` replaces the encoder's options

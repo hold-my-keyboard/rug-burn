@@ -17,7 +17,7 @@ use render_rt::prelude::*;
 const HOLD: &str = "garage";
 /// The desk lamp: a warm 15 W bulb, in the lumens of this world (see the renderer's notes). It fills
 /// the side of the car the sun does not reach, at about a quarter of the sun.
-const LAMP_LUMENS: f32 = 1_500.0 * 10_000.0;
+pub(super) const LAMP_LUMENS: f32 = 1_500.0 * 10_000.0;
 /// The colours of the sky, in nits: the afternoon of the bedroom, seen from a yard. A sky as bright as
 /// over there would light the car from everywhere, and all its edges would look soft.
 const SKY: SkyPortal = SkyPortal {
@@ -42,6 +42,10 @@ pub struct Bench;
 /// The platter. The car is its child.
 #[derive(Component)]
 pub struct Turntable;
+
+/// Marker on the workbench desk lamp spotlight for beat-synced pulse modulation.
+#[derive(Component)]
+pub(super) struct DeskLamp;
 
 /// One of the three cores on the bench.
 #[derive(Component)]
@@ -187,6 +191,7 @@ fn lamp(bench: &mut ChildSpawnerCommands) {
     let aim = (bench::LAMP_TARGET - bench::LAMP_HEAD).normalize();
     bench.spawn((
         Name::new("Desk lamp"),
+        DeskLamp,
         SpotLight {
             color: Color::srgb(1.0, 0.80, 0.56),
             intensity: LAMP_LUMENS,
@@ -248,8 +253,74 @@ fn move_cores(
     }
 }
 
+fn animate_lamp(
+    choreo: Option<Res<super::choreography::ChoreographyState>>,
+    mut lamps: Query<&mut SpotLight, With<DeskLamp>>,
+) {
+    let factor = choreo
+        .as_deref()
+        .filter(|c| c.playback_active)
+        .map_or(1.0, |c| c.lamp_factor)
+        .clamp(
+            super::choreography::LAMP_FACTOR_MIN,
+            super::choreography::LAMP_FACTOR_MAX,
+        );
+    let target = LAMP_LUMENS * factor;
+    for mut light in &mut lamps {
+        if (light.intensity - target).abs() > 1.0 {
+            light.intensity = target;
+        }
+    }
+}
+
 pub(super) fn plugin(app: &mut App) {
     app.add_systems(Startup, start)
         .add_systems(OnEnter(AppState::Garage), hold_curtain)
-        .add_systems(Update, (furnish, move_cores).chain().run_if(super::open));
+        .add_systems(
+            Update,
+            (
+                (furnish, move_cores).chain(),
+                animate_lamp.after(super::choreography::ChoreographySet),
+            )
+                .run_if(super::open),
+        );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bevy::ecs::system::RunSystemOnce;
+
+    #[test]
+    fn desk_lamp_modulates_within_bounds_and_restores_on_inactive() {
+        let mut world = World::new();
+        let lamp = world
+            .spawn((
+                DeskLamp,
+                SpotLight {
+                    intensity: LAMP_LUMENS,
+                    ..default()
+                },
+            ))
+            .id();
+
+        let mut state = super::super::choreography::ChoreographyState::default();
+        state.playback_active = true;
+        state.lamp_factor = 2.5;
+        world.insert_resource(state);
+        world
+            .run_system_once(animate_lamp)
+            .expect("animate_lamp runs");
+        let pulsed = world.get::<SpotLight>(lamp).expect("lamp exists").intensity;
+        assert!((pulsed - LAMP_LUMENS * super::super::choreography::LAMP_FACTOR_MAX).abs() < 1e-2);
+
+        world
+            .resource_mut::<super::super::choreography::ChoreographyState>()
+            .playback_active = false;
+        world
+            .run_system_once(animate_lamp)
+            .expect("animate_lamp runs");
+        let restored = world.get::<SpotLight>(lamp).expect("lamp exists").intensity;
+        assert!((restored - LAMP_LUMENS).abs() < 1e-2);
+    }
 }

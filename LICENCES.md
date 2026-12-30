@@ -14,7 +14,9 @@ every finished game that `tools/game release` or `tools/game install` builds, ne
 | Bevy and about 600 other open source packages | inside the two programs | Each under its own licence, see below |
 | Fonts | `assets/fonts/`, two files of letter shapes in `crates/asset_gen/`, and inside the game | SIL Open Font License 1.1, see below |
 | Models, textures, pictures, names, logos | `assets/models/`, `assets/textures/`, `crates/asset_gen/`, `docs/pictures/`, `tools/arch/icons/` | Made for this game, by scripts in Blender and by the game itself. PolyForm Noncommercial 1.0.0 |
-| Sounds and music | `crates/sound_gen/` | Computed by the game, there are no recordings, see below. PolyForm Noncommercial 1.0.0 |
+| Sounds and music that the game computes | `crates/sound_gen/` | See below. PolyForm Noncommercial 1.0.0 |
+| Sound effects | `assets/audio/`, `tools/audio/` | Made for this game, see below. PolyForm Noncommercial 1.0.0 |
+| Songs | `assets/songs/`, `music/` | Made for this game, see below. PolyForm Noncommercial 1.0.0 |
 | Texts | `README.md`, `docs/` and the other pages | PolyForm Noncommercial 1.0.0 |
 
 ## Scope of rights and AI-generated material
@@ -73,8 +75,21 @@ not sold on their own, and their licence has to come along.
 
 ## Sounds and music
 
-Every sound and every tune is computed by the code in `crates/sound_gen`. There is no recording in this repository, nor in a game
-that is built from it.
+The sound effects in `assets/audio/` were made in Faber Studio from the recipes in `tools/audio/faber_recipes/`. All of them are
+synthesised: no recording of anybody else and no audio from an AI service is in them.
 
-The game can also play a set of recordings that somebody puts into `assets/audio/` on their own computer. Git ignores that folder.
-The terms of such a set are those of whoever made it, not the ones on this page.
+The songs in `assets/songs/`, one for the title screen and six for the garage, were written note by note by AI models under human
+direction and mixed in Faber Studio; no part of them was generated as audio. They are played by instruments that Faber models and by
+recorded ones from sample packs under CC0 1.0, which asks for nothing:
+
+* Virtuosity Drums by Versilian Studios and Karoryfer Samples
+* VSCO 2 Community Edition by Versilian Studios
+* Big Rusty Drums, Frankensnare, and Black and Blue Basses by Karoryfer Samples
+* the electric bass (YR) and electric guitar (FSBS) of FreePats
+* speaker cabinets by Basilica and by Jester Dyne
+
+The packs themselves are not in this repository. The music of the matches, and every sound that has no file, is computed by the code
+in `crates/sound_gen`.
+
+A finished game can be built with another set of sounds, from a folder that `GAME_AUDIO` names. The terms of such a set are those of
+whoever made it, not the ones on this page.

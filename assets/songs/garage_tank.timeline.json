@@ -1,0 +1,663 @@
+{
+  "document_id": "0b4b5f8f-c6f6-454c-9af7-c45ec7a1346b",
+  "document_name": "Rug Burn Garage - Tank",
+  "revision": 18,
+  "sample_rate": 48000,
+  "total_frames": 2513455,
+  "duration_secs": 52.36364583333334,
+  "start_beat": 0.0,
+  "end_beat": 96.0,
+  "seamless_loop": true,
+  "tempos": [
+    {
+      "sample_frame": 0,
+      "secs": 0.0,
+      "beat": 0.0,
+      "bpm": 110.0,
+      "ramp_from_previous": false
+    }
+  ],
+  "signatures": [
+    {
+      "sample_frame": 0,
+      "secs": 0.0,
+      "beat": 0.0,
+      "numerator": 4,
+      "denominator": 4
+    }
+  ],
+  "bars": [
+    {
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 104727,
+      "secs": 0.0,
+      "start_beat": 0.0,
+      "end_beat": 4.0
+    },
+    {
+      "bar": 2,
+      "sample_frame": 104727,
+      "end_sample_frame": 209455,
+      "secs": 2.1818181818181817,
+      "start_beat": 4.0,
+      "end_beat": 8.0
+    },
+    {
+      "bar": 3,
+      "sample_frame": 209455,
+      "end_sample_frame": 314182,
+      "secs": 4.363636363636363,
+      "start_beat": 8.0,
+      "end_beat": 12.0
+    },
+    {
+      "bar": 4,
+      "sample_frame": 314182,
+      "end_sample_frame": 418909,
+      "secs": 6.545454545454546,
+      "start_beat": 12.0,
+      "end_beat": 16.0
+    },
+    {
+      "bar": 5,
+      "sample_frame": 418909,
+      "end_sample_frame": 523636,
+      "secs": 8.727272727272727,
+      "start_beat": 16.0,
+      "end_beat": 20.0
+    },
+    {
+      "bar": 6,
+      "sample_frame": 523636,
+      "end_sample_frame": 628364,
+      "secs": 10.909090909090908,
+      "start_beat": 20.0,
+      "end_beat": 24.0
+    },
+    {
+      "bar": 7,
+      "sample_frame": 628364,
+      "end_sample_frame": 733091,
+      "secs": 13.090909090909092,
+      "start_beat": 24.0,
+      "end_beat": 28.0
+    },
+    {
+      "bar": 8,
+      "sample_frame": 733091,
+      "end_sample_frame": 837818,
+      "secs": 15.272727272727273,
+      "start_beat": 28.0,
+      "end_beat": 32.0
+    },
+    {
+      "bar": 9,
+      "sample_frame": 837818,
+      "end_sample_frame": 942545,
+      "secs": 17.454545454545453,
+      "start_beat": 32.0,
+      "end_beat": 36.0
+    },
+    {
+      "bar": 10,
+      "sample_frame": 942545,
+      "end_sample_frame": 1047273,
+      "secs": 19.636363636363637,
+      "start_beat": 36.0,
+      "end_beat": 40.0
+    },
+    {
+      "bar": 11,
+      "sample_frame": 1047273,
+      "end_sample_frame": 1152000,
+      "secs": 21.818181818181817,
+      "start_beat": 40.0,
+      "end_beat": 44.0
+    },
+    {
+      "bar": 12,
+      "sample_frame": 1152000,
+      "end_sample_frame": 1256727,
+      "secs": 24.0,
+      "start_beat": 44.0,
+      "end_beat": 48.0
+    },
+    {
+      "bar": 13,
+      "sample_frame": 1256727,
+      "end_sample_frame": 1361455,
+      "secs": 26.181818181818183,
+      "start_beat": 48.0,
+      "end_beat": 52.0
+    },
+    {
+      "bar": 14,
+      "sample_frame": 1361455,
+      "end_sample_frame": 1466182,
+      "secs": 28.363636363636363,
+      "start_beat": 52.0,
+      "end_beat": 56.0
+    },
+    {
+      "bar": 15,
+      "sample_frame": 1466182,
+      "end_sample_frame": 1570909,
+      "secs": 30.545454545454547,
+      "start_beat": 56.0,
+      "end_beat": 60.0
+    },
+    {
+      "bar": 16,
+      "sample_frame": 1570909,
+      "end_sample_frame": 1675636,
+      "secs": 32.72727272727273,
+      "start_beat": 60.0,
+      "end_beat": 64.0
+    },
+    {
+      "bar": 17,
+      "sample_frame": 1675636,
+      "end_sample_frame": 1780364,
+      "secs": 34.90909090909091,
+      "start_beat": 64.0,
+      "end_beat": 68.0
+    },
+    {
+      "bar": 18,
+      "sample_frame": 1780364,
+      "end_sample_frame": 1885091,
+      "secs": 37.09090909090909,
+      "start_beat": 68.0,
+      "end_beat": 72.0
+    },
+    {
+      "bar": 19,
+      "sample_frame": 1885091,
+      "end_sample_frame": 1989818,
+      "secs": 39.27272727272727,
+      "start_beat": 72.0,
+      "end_beat": 76.0
+    },
+    {
+      "bar": 20,
+      "sample_frame": 1989818,
+      "end_sample_frame": 2094545,
+      "secs": 41.45454545454545,
+      "start_beat": 76.0,
+      "end_beat": 80.0
+    },
+    {
+      "bar": 21,
+      "sample_frame": 2094545,
+      "end_sample_frame": 2199273,
+      "secs": 43.63636363636363,
+      "start_beat": 80.0,
+      "end_beat": 84.0
+    },
+    {
+      "bar": 22,
+      "sample_frame": 2199273,
+      "end_sample_frame": 2304000,
+      "secs": 45.81818181818182,
+      "start_beat": 84.0,
+      "end_beat": 88.0
+    },
+    {
+      "bar": 23,
+      "sample_frame": 2304000,
+      "end_sample_frame": 2408727,
+      "secs": 48.0,
+      "start_beat": 88.0,
+      "end_beat": 92.0
+    },
+    {
+      "bar": 24,
+      "sample_frame": 2408727,
+      "end_sample_frame": 2513455,
+      "secs": 50.18181818181818,
+      "start_beat": 92.0,
+      "end_beat": 96.0
+    }
+  ],
+  "sections": [
+    {
+      "id": "mrk-1",
+      "name": "Turret Wake",
+      "beat": 0.0,
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 0,
+      "secs": 0.0,
+      "tags": [
+        "section",
+        "intro"
+      ]
+    },
+    {
+      "id": "mrk-2",
+      "name": "Armored Front",
+      "beat": 0.0,
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 209455,
+      "secs": 0.0,
+      "tags": [
+        "cue",
+        "hero"
+      ]
+    },
+    {
+      "id": "mrk-3",
+      "name": "Tread Check",
+      "beat": 8.0,
+      "bar": 3,
+      "sample_frame": 209455,
+      "end_sample_frame": 418909,
+      "secs": 4.363636363636363,
+      "tags": [
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "id": "mrk-4",
+      "name": "Tin-Soldier March",
+      "beat": 16.0,
+      "bar": 5,
+      "sample_frame": 418909,
+      "end_sample_frame": 418909,
+      "secs": 8.727272727272727,
+      "tags": [
+        "section",
+        "groove"
+      ]
+    },
+    {
+      "id": "mrk-5",
+      "name": "Track Drop",
+      "beat": 16.0,
+      "bar": 5,
+      "sample_frame": 418909,
+      "end_sample_frame": 733091,
+      "secs": 8.727272727272727,
+      "tags": [
+        "cue",
+        "drop"
+      ]
+    },
+    {
+      "id": "mrk-6",
+      "name": "Turret Ring",
+      "beat": 28.0,
+      "bar": 8,
+      "sample_frame": 733091,
+      "end_sample_frame": 942545,
+      "secs": 15.272727272727273,
+      "tags": [
+        "cue",
+        "detail"
+      ]
+    },
+    {
+      "id": "mrk-7",
+      "name": "Bulwark Advance",
+      "beat": 36.0,
+      "bar": 10,
+      "sample_frame": 942545,
+      "end_sample_frame": 1256727,
+      "secs": 19.636363636363637,
+      "tags": [
+        "cue",
+        "accent"
+      ]
+    },
+    {
+      "id": "mrk-8",
+      "name": "Command Showcase",
+      "beat": 48.0,
+      "bar": 13,
+      "sample_frame": 1256727,
+      "end_sample_frame": 1256727,
+      "secs": 26.181818181818183,
+      "tags": [
+        "section",
+        "showcase"
+      ]
+    },
+    {
+      "id": "mrk-9",
+      "name": "Overhead Parade",
+      "beat": 48.0,
+      "bar": 13,
+      "sample_frame": 1256727,
+      "end_sample_frame": 1570909,
+      "secs": 26.181818181818183,
+      "tags": [
+        "cue",
+        "overhead",
+        "hero"
+      ]
+    },
+    {
+      "id": "mrk-10",
+      "name": "Hull Profile",
+      "beat": 60.0,
+      "bar": 16,
+      "sample_frame": 1570909,
+      "end_sample_frame": 1675636,
+      "secs": 32.72727272727273,
+      "tags": [
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "id": "mrk-11",
+      "name": "Clockwork Interlude",
+      "beat": 64.0,
+      "bar": 17,
+      "sample_frame": 1675636,
+      "end_sample_frame": 1675636,
+      "secs": 34.90909090909091,
+      "tags": [
+        "section",
+        "breakdown"
+      ]
+    },
+    {
+      "id": "mrk-12",
+      "name": "Glockenspiel Inspection",
+      "beat": 64.0,
+      "bar": 17,
+      "sample_frame": 1675636,
+      "end_sample_frame": 1989818,
+      "secs": 34.90909090909091,
+      "tags": [
+        "cue",
+        "detail"
+      ]
+    },
+    {
+      "id": "mrk-13",
+      "name": "Reload Build",
+      "beat": 76.0,
+      "bar": 20,
+      "sample_frame": 1989818,
+      "end_sample_frame": 2094545,
+      "secs": 41.45454545454545,
+      "tags": [
+        "cue",
+        "turnaround"
+      ]
+    },
+    {
+      "id": "mrk-14",
+      "name": "Iron Citadel Finale",
+      "beat": 80.0,
+      "bar": 21,
+      "sample_frame": 2094545,
+      "end_sample_frame": 2094545,
+      "secs": 43.63636363636363,
+      "tags": [
+        "section",
+        "hook"
+      ]
+    },
+    {
+      "id": "mrk-15",
+      "name": "Heavy Salvo",
+      "beat": 80.0,
+      "bar": 21,
+      "sample_frame": 2094545,
+      "end_sample_frame": 2408727,
+      "secs": 43.63636363636363,
+      "tags": [
+        "cue",
+        "drop",
+        "hero"
+      ]
+    },
+    {
+      "id": "mrk-16",
+      "name": "Parade Turnaround",
+      "beat": 92.0,
+      "bar": 24,
+      "sample_frame": 2408727,
+      "end_sample_frame": 2513455,
+      "secs": 50.18181818181818,
+      "tags": [
+        "cue",
+        "turnaround"
+      ]
+    }
+  ],
+  "cues": [
+    {
+      "kind": "marker",
+      "id": "mrk-1",
+      "name": "Turret Wake",
+      "beat": 0.0,
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 0,
+      "secs": 0.0,
+      "tags": [
+        "section",
+        "intro"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-2",
+      "name": "Armored Front",
+      "beat": 0.0,
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 209455,
+      "secs": 0.0,
+      "tags": [
+        "cue",
+        "hero"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-3",
+      "name": "Tread Check",
+      "beat": 8.0,
+      "bar": 3,
+      "sample_frame": 209455,
+      "end_sample_frame": 418909,
+      "secs": 4.363636363636363,
+      "tags": [
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-4",
+      "name": "Tin-Soldier March",
+      "beat": 16.0,
+      "bar": 5,
+      "sample_frame": 418909,
+      "end_sample_frame": 418909,
+      "secs": 8.727272727272727,
+      "tags": [
+        "section",
+        "groove"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-5",
+      "name": "Track Drop",
+      "beat": 16.0,
+      "bar": 5,
+      "sample_frame": 418909,
+      "end_sample_frame": 733091,
+      "secs": 8.727272727272727,
+      "tags": [
+        "cue",
+        "drop"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-6",
+      "name": "Turret Ring",
+      "beat": 28.0,
+      "bar": 8,
+      "sample_frame": 733091,
+      "end_sample_frame": 942545,
+      "secs": 15.272727272727273,
+      "tags": [
+        "cue",
+        "detail"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-7",
+      "name": "Bulwark Advance",
+      "beat": 36.0,
+      "bar": 10,
+      "sample_frame": 942545,
+      "end_sample_frame": 1256727,
+      "secs": 19.636363636363637,
+      "tags": [
+        "cue",
+        "accent"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-8",
+      "name": "Command Showcase",
+      "beat": 48.0,
+      "bar": 13,
+      "sample_frame": 1256727,
+      "end_sample_frame": 1256727,
+      "secs": 26.181818181818183,
+      "tags": [
+        "section",
+        "showcase"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-9",
+      "name": "Overhead Parade",
+      "beat": 48.0,
+      "bar": 13,
+      "sample_frame": 1256727,
+      "end_sample_frame": 1570909,
+      "secs": 26.181818181818183,
+      "tags": [
+        "cue",
+        "overhead",
+        "hero"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-10",
+      "name": "Hull Profile",
+      "beat": 60.0,
+      "bar": 16,
+      "sample_frame": 1570909,
+      "end_sample_frame": 1675636,
+      "secs": 32.72727272727273,
+      "tags": [
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-11",
+      "name": "Clockwork Interlude",
+      "beat": 64.0,
+      "bar": 17,
+      "sample_frame": 1675636,
+      "end_sample_frame": 1675636,
+      "secs": 34.90909090909091,
+      "tags": [
+        "section",
+        "breakdown"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-12",
+      "name": "Glockenspiel Inspection",
+      "beat": 64.0,
+      "bar": 17,
+      "sample_frame": 1675636,
+      "end_sample_frame": 1989818,
+      "secs": 34.90909090909091,
+      "tags": [
+        "cue",
+        "detail"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-13",
+      "name": "Reload Build",
+      "beat": 76.0,
+      "bar": 20,
+      "sample_frame": 1989818,
+      "end_sample_frame": 2094545,
+      "secs": 41.45454545454545,
+      "tags": [
+        "cue",
+        "turnaround"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-14",
+      "name": "Iron Citadel Finale",
+      "beat": 80.0,
+      "bar": 21,
+      "sample_frame": 2094545,
+      "end_sample_frame": 2094545,
+      "secs": 43.63636363636363,
+      "tags": [
+        "section",
+        "hook"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-15",
+      "name": "Heavy Salvo",
+      "beat": 80.0,
+      "bar": 21,
+      "sample_frame": 2094545,
+      "end_sample_frame": 2408727,
+      "secs": 43.63636363636363,
+      "tags": [
+        "cue",
+        "drop",
+        "hero"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-16",
+      "name": "Parade Turnaround",
+      "beat": 92.0,
+      "bar": 24,
+      "sample_frame": 2408727,
+      "end_sample_frame": 2513455,
+      "secs": 50.18181818181818,
+      "tags": [
+        "cue",
+        "turnaround"
+      ]
+    }
+  ]
+}

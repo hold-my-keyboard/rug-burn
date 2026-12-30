@@ -1,4 +1,5 @@
-//! The recorded sounds: what lies in `assets/audio`, as told by its `manifest.ron`.
+//! The recorded sounds: what lies in `assets/audio`, as told by its `manifest.ron`. The songs that come with the game
+//! lie in `assets/songs`, with a manifest of the same kind.
 //!
 //! `tools/audio` cuts the files and writes the manifest. This crate describes, decodes and checks them. It knows
 //! nothing about the game; how sounds are chosen and mixed is the business of the client.
@@ -13,10 +14,15 @@
 mod check;
 mod decode;
 mod pack;
+mod timeline;
 
 pub use check::problems;
 pub use decode::Wave;
 pub use pack::write as write_pack;
+pub use timeline::{
+    SignatureEvent, TempoEvent, Timeline, TimelineBar, TimelineCue, TimelineMarker,
+    TimelineSnapshot,
+};
 
 use pack::{MANIFEST, Pack};
 
@@ -132,6 +138,12 @@ impl Library {
         })
     }
 
+    /// Opens the songs that come with the game. They lie open in a release too, where the recordings of
+    /// [`Library::open`] are one file.
+    pub fn songs(assets: impl AsRef<Path>) -> Result<Self, String> {
+        Self::load(assets.as_ref().join("songs"))
+    }
+
     /// Reads the manifest of a folder. The error says what is wrong, for the log.
     pub fn load(folder: impl AsRef<Path>) -> Result<Self, String> {
         let folder = folder.as_ref().to_path_buf();
@@ -164,6 +176,24 @@ impl Library {
         Wave::from_bytes(bytes).map_err(wrong)
     }
 
+    /// Reads the `.timeline.json` sidecar next to `take` when reading from a folder library.
+    /// Returns `None` when reading from a packed `audio.pack` or when no sidecar file exists.
+    pub fn timeline(&self, take: &Take) -> Option<Result<Timeline, String>> {
+        if self.pack.is_some() {
+            return None;
+        }
+        let path = self.path(take).with_extension("timeline.json");
+        if !path.exists() {
+            return None;
+        }
+        let wrong = |e: String| format!("{}: {e}", path.display());
+        let text = match std::fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(err) => return Some(Err(wrong(err.to_string()))),
+        };
+        Some(Timeline::from_json_str(&text).map_err(wrong))
+    }
+
     pub fn get(&self, name: &str) -> Option<&Sound> {
         self.sounds.get(name)
     }
@@ -192,4 +222,39 @@ fn sounds(manifest: &str) -> Result<BTreeMap<String, Sound>, String> {
         }
     }
     Ok(sounds)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn dummy_take(file: &str) -> Take {
+        Take {
+            file: file.to_string(),
+            seconds: 4.0,
+            frames: 192_000,
+            channels: 2,
+            loudness: -20.0,
+            peak: -1.5,
+            hz: None,
+            notes: Vec::new(),
+            bars: 2,
+            text: None,
+            maker: String::new(),
+            model: String::new(),
+            date: String::new(),
+            generation: String::new(),
+            prompt: String::new(),
+        }
+    }
+
+    #[test]
+    fn library_timeline_returns_none_when_missing_or_packed() {
+        let bare = Library::default();
+        assert!(bare.timeline(&dummy_take("does_not_exist.ogg")).is_none());
+
+        let songs = Library::songs(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets")).unwrap();
+        let title = songs.get("music/menu").unwrap();
+        assert!(songs.timeline(&title.takes[0]).is_none());
+    }
 }

@@ -1,0 +1,781 @@
+{
+  "document_id": "16a0a2f9-cfca-4372-9f07-8147573fe16e",
+  "document_name": "Rug Burn Garage - Big Rig",
+  "revision": 32,
+  "sample_rate": 48000,
+  "total_frames": 2880000,
+  "duration_secs": 60.0,
+  "start_beat": 0.0,
+  "end_beat": 128.0,
+  "seamless_loop": true,
+  "tempos": [
+    {
+      "sample_frame": 0,
+      "secs": 0.0,
+      "beat": 0.0,
+      "bpm": 128.0,
+      "ramp_from_previous": false
+    }
+  ],
+  "signatures": [
+    {
+      "sample_frame": 0,
+      "secs": 0.0,
+      "beat": 0.0,
+      "numerator": 4,
+      "denominator": 4
+    }
+  ],
+  "bars": [
+    {
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 90000,
+      "secs": 0.0,
+      "start_beat": 0.0,
+      "end_beat": 4.0
+    },
+    {
+      "bar": 2,
+      "sample_frame": 90000,
+      "end_sample_frame": 180000,
+      "secs": 1.875,
+      "start_beat": 4.0,
+      "end_beat": 8.0
+    },
+    {
+      "bar": 3,
+      "sample_frame": 180000,
+      "end_sample_frame": 270000,
+      "secs": 3.75,
+      "start_beat": 8.0,
+      "end_beat": 12.0
+    },
+    {
+      "bar": 4,
+      "sample_frame": 270000,
+      "end_sample_frame": 360000,
+      "secs": 5.625,
+      "start_beat": 12.0,
+      "end_beat": 16.0
+    },
+    {
+      "bar": 5,
+      "sample_frame": 360000,
+      "end_sample_frame": 450000,
+      "secs": 7.5,
+      "start_beat": 16.0,
+      "end_beat": 20.0
+    },
+    {
+      "bar": 6,
+      "sample_frame": 450000,
+      "end_sample_frame": 540000,
+      "secs": 9.375,
+      "start_beat": 20.0,
+      "end_beat": 24.0
+    },
+    {
+      "bar": 7,
+      "sample_frame": 540000,
+      "end_sample_frame": 630000,
+      "secs": 11.25,
+      "start_beat": 24.0,
+      "end_beat": 28.0
+    },
+    {
+      "bar": 8,
+      "sample_frame": 630000,
+      "end_sample_frame": 720000,
+      "secs": 13.125,
+      "start_beat": 28.0,
+      "end_beat": 32.0
+    },
+    {
+      "bar": 9,
+      "sample_frame": 720000,
+      "end_sample_frame": 810000,
+      "secs": 15.0,
+      "start_beat": 32.0,
+      "end_beat": 36.0
+    },
+    {
+      "bar": 10,
+      "sample_frame": 810000,
+      "end_sample_frame": 900000,
+      "secs": 16.875,
+      "start_beat": 36.0,
+      "end_beat": 40.0
+    },
+    {
+      "bar": 11,
+      "sample_frame": 900000,
+      "end_sample_frame": 990000,
+      "secs": 18.75,
+      "start_beat": 40.0,
+      "end_beat": 44.0
+    },
+    {
+      "bar": 12,
+      "sample_frame": 990000,
+      "end_sample_frame": 1080000,
+      "secs": 20.625,
+      "start_beat": 44.0,
+      "end_beat": 48.0
+    },
+    {
+      "bar": 13,
+      "sample_frame": 1080000,
+      "end_sample_frame": 1170000,
+      "secs": 22.5,
+      "start_beat": 48.0,
+      "end_beat": 52.0
+    },
+    {
+      "bar": 14,
+      "sample_frame": 1170000,
+      "end_sample_frame": 1260000,
+      "secs": 24.375,
+      "start_beat": 52.0,
+      "end_beat": 56.0
+    },
+    {
+      "bar": 15,
+      "sample_frame": 1260000,
+      "end_sample_frame": 1350000,
+      "secs": 26.25,
+      "start_beat": 56.0,
+      "end_beat": 60.0
+    },
+    {
+      "bar": 16,
+      "sample_frame": 1350000,
+      "end_sample_frame": 1440000,
+      "secs": 28.125,
+      "start_beat": 60.0,
+      "end_beat": 64.0
+    },
+    {
+      "bar": 17,
+      "sample_frame": 1440000,
+      "end_sample_frame": 1530000,
+      "secs": 30.0,
+      "start_beat": 64.0,
+      "end_beat": 68.0
+    },
+    {
+      "bar": 18,
+      "sample_frame": 1530000,
+      "end_sample_frame": 1620000,
+      "secs": 31.875,
+      "start_beat": 68.0,
+      "end_beat": 72.0
+    },
+    {
+      "bar": 19,
+      "sample_frame": 1620000,
+      "end_sample_frame": 1710000,
+      "secs": 33.75,
+      "start_beat": 72.0,
+      "end_beat": 76.0
+    },
+    {
+      "bar": 20,
+      "sample_frame": 1710000,
+      "end_sample_frame": 1800000,
+      "secs": 35.625,
+      "start_beat": 76.0,
+      "end_beat": 80.0
+    },
+    {
+      "bar": 21,
+      "sample_frame": 1800000,
+      "end_sample_frame": 1890000,
+      "secs": 37.5,
+      "start_beat": 80.0,
+      "end_beat": 84.0
+    },
+    {
+      "bar": 22,
+      "sample_frame": 1890000,
+      "end_sample_frame": 1980000,
+      "secs": 39.375,
+      "start_beat": 84.0,
+      "end_beat": 88.0
+    },
+    {
+      "bar": 23,
+      "sample_frame": 1980000,
+      "end_sample_frame": 2070000,
+      "secs": 41.25,
+      "start_beat": 88.0,
+      "end_beat": 92.0
+    },
+    {
+      "bar": 24,
+      "sample_frame": 2070000,
+      "end_sample_frame": 2160000,
+      "secs": 43.125,
+      "start_beat": 92.0,
+      "end_beat": 96.0
+    },
+    {
+      "bar": 25,
+      "sample_frame": 2160000,
+      "end_sample_frame": 2250000,
+      "secs": 45.0,
+      "start_beat": 96.0,
+      "end_beat": 100.0
+    },
+    {
+      "bar": 26,
+      "sample_frame": 2250000,
+      "end_sample_frame": 2340000,
+      "secs": 46.875,
+      "start_beat": 100.0,
+      "end_beat": 104.0
+    },
+    {
+      "bar": 27,
+      "sample_frame": 2340000,
+      "end_sample_frame": 2430000,
+      "secs": 48.75,
+      "start_beat": 104.0,
+      "end_beat": 108.0
+    },
+    {
+      "bar": 28,
+      "sample_frame": 2430000,
+      "end_sample_frame": 2520000,
+      "secs": 50.625,
+      "start_beat": 108.0,
+      "end_beat": 112.0
+    },
+    {
+      "bar": 29,
+      "sample_frame": 2520000,
+      "end_sample_frame": 2610000,
+      "secs": 52.5,
+      "start_beat": 112.0,
+      "end_beat": 116.0
+    },
+    {
+      "bar": 30,
+      "sample_frame": 2610000,
+      "end_sample_frame": 2700000,
+      "secs": 54.375,
+      "start_beat": 116.0,
+      "end_beat": 120.0
+    },
+    {
+      "bar": 31,
+      "sample_frame": 2700000,
+      "end_sample_frame": 2790000,
+      "secs": 56.25,
+      "start_beat": 120.0,
+      "end_beat": 124.0
+    },
+    {
+      "bar": 32,
+      "sample_frame": 2790000,
+      "end_sample_frame": 2880000,
+      "secs": 58.125,
+      "start_beat": 124.0,
+      "end_beat": 128.0
+    }
+  ],
+  "sections": [
+    {
+      "id": "mrk-1",
+      "name": "Ignition Stomp",
+      "beat": 0.0,
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 0,
+      "secs": 0.0,
+      "tags": [
+        "section",
+        "intro"
+      ]
+    },
+    {
+      "id": "mrk-2",
+      "name": "Hero Establishing",
+      "beat": 0.0,
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 180000,
+      "secs": 0.0,
+      "tags": [
+        "cue",
+        "hero"
+      ]
+    },
+    {
+      "id": "mrk-3",
+      "name": "Cab Sweep",
+      "beat": 8.0,
+      "bar": 3,
+      "sample_frame": 180000,
+      "end_sample_frame": 360000,
+      "secs": 3.75,
+      "tags": [
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "id": "mrk-4",
+      "name": "Open Highway Groove",
+      "beat": 16.0,
+      "bar": 5,
+      "sample_frame": 360000,
+      "end_sample_frame": 360000,
+      "secs": 7.5,
+      "tags": [
+        "section",
+        "groove"
+      ]
+    },
+    {
+      "id": "mrk-5",
+      "name": "Rolling Drop",
+      "beat": 16.0,
+      "bar": 5,
+      "sample_frame": 360000,
+      "end_sample_frame": 630000,
+      "secs": 7.5,
+      "tags": [
+        "cue",
+        "drop"
+      ]
+    },
+    {
+      "id": "mrk-6",
+      "name": "Wheel & Axle",
+      "beat": 28.0,
+      "bar": 8,
+      "sample_frame": 630000,
+      "end_sample_frame": 900000,
+      "secs": 13.125,
+      "tags": [
+        "cue",
+        "detail"
+      ]
+    },
+    {
+      "id": "mrk-7",
+      "name": "Rig Overhead",
+      "beat": 40.0,
+      "bar": 11,
+      "sample_frame": 900000,
+      "end_sample_frame": 1080000,
+      "secs": 18.75,
+      "tags": [
+        "cue",
+        "overhead"
+      ]
+    },
+    {
+      "id": "mrk-8",
+      "name": "Convoy Showcase",
+      "beat": 48.0,
+      "bar": 13,
+      "sample_frame": 1080000,
+      "end_sample_frame": 1080000,
+      "secs": 22.5,
+      "tags": [
+        "section",
+        "showcase"
+      ]
+    },
+    {
+      "id": "mrk-9",
+      "name": "Brass Fanfare",
+      "beat": 48.0,
+      "bar": 13,
+      "sample_frame": 1080000,
+      "end_sample_frame": 1440000,
+      "secs": 22.5,
+      "tags": [
+        "cue",
+        "hero",
+        "accent"
+      ]
+    },
+    {
+      "id": "mrk-10",
+      "name": "Exhaust Stack",
+      "beat": 64.0,
+      "bar": 17,
+      "sample_frame": 1440000,
+      "end_sample_frame": 1710000,
+      "secs": 30.0,
+      "tags": [
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "id": "mrk-11",
+      "name": "Convoy Turnaround",
+      "beat": 76.0,
+      "bar": 20,
+      "sample_frame": 1710000,
+      "end_sample_frame": 1800000,
+      "secs": 35.625,
+      "tags": [
+        "cue",
+        "turnaround"
+      ]
+    },
+    {
+      "id": "mrk-12",
+      "name": "Diesel Breakdown",
+      "beat": 80.0,
+      "bar": 21,
+      "sample_frame": 1800000,
+      "end_sample_frame": 1800000,
+      "secs": 37.5,
+      "tags": [
+        "section",
+        "breakdown"
+      ]
+    },
+    {
+      "id": "mrk-13",
+      "name": "Engine Idle",
+      "beat": 80.0,
+      "bar": 21,
+      "sample_frame": 1800000,
+      "end_sample_frame": 2070000,
+      "secs": 37.5,
+      "tags": [
+        "cue",
+        "detail"
+      ]
+    },
+    {
+      "id": "mrk-14",
+      "name": "Turbo Spool",
+      "beat": 92.0,
+      "bar": 24,
+      "sample_frame": 2070000,
+      "end_sample_frame": 2160000,
+      "secs": 43.125,
+      "tags": [
+        "cue",
+        "accent"
+      ]
+    },
+    {
+      "id": "mrk-15",
+      "name": "Juggernaut Finale",
+      "beat": 96.0,
+      "bar": 25,
+      "sample_frame": 2160000,
+      "end_sample_frame": 2160000,
+      "secs": 45.0,
+      "tags": [
+        "section",
+        "hook"
+      ]
+    },
+    {
+      "id": "mrk-16",
+      "name": "Full Throttle",
+      "beat": 96.0,
+      "bar": 25,
+      "sample_frame": 2160000,
+      "end_sample_frame": 2520000,
+      "secs": 45.0,
+      "tags": [
+        "cue",
+        "drop",
+        "hero"
+      ]
+    },
+    {
+      "id": "mrk-17",
+      "name": "Wide Profile",
+      "beat": 112.0,
+      "bar": 29,
+      "sample_frame": 2520000,
+      "end_sample_frame": 2790000,
+      "secs": 52.5,
+      "tags": [
+        "cue",
+        "overhead"
+      ]
+    },
+    {
+      "id": "mrk-18",
+      "name": "Loop Pickup",
+      "beat": 124.0,
+      "bar": 32,
+      "sample_frame": 2790000,
+      "end_sample_frame": 2880000,
+      "secs": 58.125,
+      "tags": [
+        "cue",
+        "turnaround"
+      ]
+    }
+  ],
+  "cues": [
+    {
+      "kind": "marker",
+      "id": "mrk-1",
+      "name": "Ignition Stomp",
+      "beat": 0.0,
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 0,
+      "secs": 0.0,
+      "tags": [
+        "section",
+        "intro"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-2",
+      "name": "Hero Establishing",
+      "beat": 0.0,
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 180000,
+      "secs": 0.0,
+      "tags": [
+        "cue",
+        "hero"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-3",
+      "name": "Cab Sweep",
+      "beat": 8.0,
+      "bar": 3,
+      "sample_frame": 180000,
+      "end_sample_frame": 360000,
+      "secs": 3.75,
+      "tags": [
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-4",
+      "name": "Open Highway Groove",
+      "beat": 16.0,
+      "bar": 5,
+      "sample_frame": 360000,
+      "end_sample_frame": 360000,
+      "secs": 7.5,
+      "tags": [
+        "section",
+        "groove"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-5",
+      "name": "Rolling Drop",
+      "beat": 16.0,
+      "bar": 5,
+      "sample_frame": 360000,
+      "end_sample_frame": 630000,
+      "secs": 7.5,
+      "tags": [
+        "cue",
+        "drop"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-6",
+      "name": "Wheel & Axle",
+      "beat": 28.0,
+      "bar": 8,
+      "sample_frame": 630000,
+      "end_sample_frame": 900000,
+      "secs": 13.125,
+      "tags": [
+        "cue",
+        "detail"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-7",
+      "name": "Rig Overhead",
+      "beat": 40.0,
+      "bar": 11,
+      "sample_frame": 900000,
+      "end_sample_frame": 1080000,
+      "secs": 18.75,
+      "tags": [
+        "cue",
+        "overhead"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-8",
+      "name": "Convoy Showcase",
+      "beat": 48.0,
+      "bar": 13,
+      "sample_frame": 1080000,
+      "end_sample_frame": 1080000,
+      "secs": 22.5,
+      "tags": [
+        "section",
+        "showcase"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-9",
+      "name": "Brass Fanfare",
+      "beat": 48.0,
+      "bar": 13,
+      "sample_frame": 1080000,
+      "end_sample_frame": 1440000,
+      "secs": 22.5,
+      "tags": [
+        "cue",
+        "hero",
+        "accent"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-10",
+      "name": "Exhaust Stack",
+      "beat": 64.0,
+      "bar": 17,
+      "sample_frame": 1440000,
+      "end_sample_frame": 1710000,
+      "secs": 30.0,
+      "tags": [
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-11",
+      "name": "Convoy Turnaround",
+      "beat": 76.0,
+      "bar": 20,
+      "sample_frame": 1710000,
+      "end_sample_frame": 1800000,
+      "secs": 35.625,
+      "tags": [
+        "cue",
+        "turnaround"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-12",
+      "name": "Diesel Breakdown",
+      "beat": 80.0,
+      "bar": 21,
+      "sample_frame": 1800000,
+      "end_sample_frame": 1800000,
+      "secs": 37.5,
+      "tags": [
+        "section",
+        "breakdown"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-13",
+      "name": "Engine Idle",
+      "beat": 80.0,
+      "bar": 21,
+      "sample_frame": 1800000,
+      "end_sample_frame": 2070000,
+      "secs": 37.5,
+      "tags": [
+        "cue",
+        "detail"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-14",
+      "name": "Turbo Spool",
+      "beat": 92.0,
+      "bar": 24,
+      "sample_frame": 2070000,
+      "end_sample_frame": 2160000,
+      "secs": 43.125,
+      "tags": [
+        "cue",
+        "accent"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-15",
+      "name": "Juggernaut Finale",
+      "beat": 96.0,
+      "bar": 25,
+      "sample_frame": 2160000,
+      "end_sample_frame": 2160000,
+      "secs": 45.0,
+      "tags": [
+        "section",
+        "hook"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-16",
+      "name": "Full Throttle",
+      "beat": 96.0,
+      "bar": 25,
+      "sample_frame": 2160000,
+      "end_sample_frame": 2520000,
+      "secs": 45.0,
+      "tags": [
+        "cue",
+        "drop",
+        "hero"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-17",
+      "name": "Wide Profile",
+      "beat": 112.0,
+      "bar": 29,
+      "sample_frame": 2520000,
+      "end_sample_frame": 2790000,
+      "secs": 52.5,
+      "tags": [
+        "cue",
+        "overhead"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-18",
+      "name": "Loop Pickup",
+      "beat": 124.0,
+      "bar": 32,
+      "sample_frame": 2790000,
+      "end_sample_frame": 2880000,
+      "secs": 58.125,
+      "tags": [
+        "cue",
+        "turnaround"
+      ]
+    }
+  ]
+}

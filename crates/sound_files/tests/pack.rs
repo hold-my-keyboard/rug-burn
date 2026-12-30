@@ -7,15 +7,6 @@ fn assets() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets")
 }
 
-/// A public copy of the repository has no recordings, see docs/notes/sounds.md: nothing to pack.
-fn nothing_recorded() -> bool {
-    let nothing = !assets().join("audio").exists();
-    if nothing {
-        println!("no recorded sounds here");
-    }
-    nothing
-}
-
 /// A folder of a release: the pack and nothing else.
 fn release(name: &str) -> PathBuf {
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
@@ -25,9 +16,6 @@ fn release(name: &str) -> PathBuf {
 
 #[test]
 fn a_pack_holds_the_same_sounds_as_the_folder() {
-    if nothing_recorded() {
-        return;
-    }
     let release = release("whole");
     write_pack(&assets().join("audio"), &release.join("audio.pack"), true).unwrap();
     let folder = Library::open(assets()).unwrap();
@@ -46,9 +34,6 @@ fn a_pack_holds_the_same_sounds_as_the_folder() {
 
 #[test]
 fn a_release_can_leave_the_music_out() {
-    if nothing_recorded() {
-        return;
-    }
     let release = release("quiet");
     let file = release.join("audio.pack");
     let size = write_pack(&assets().join("audio"), &file, false).unwrap();
@@ -68,9 +53,6 @@ fn a_release_can_leave_the_music_out() {
 
 #[test]
 fn a_damaged_pack_is_an_error_and_no_crash() {
-    if nothing_recorded() {
-        return;
-    }
     let release = release("damaged");
     let file = release.join("audio.pack");
     write_pack(&assets().join("audio"), &file, true).unwrap();

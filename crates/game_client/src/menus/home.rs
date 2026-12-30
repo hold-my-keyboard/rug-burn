@@ -1,6 +1,7 @@
 //! The main menu.
 
 use super::stage::{Stage, View};
+use super::tour;
 use crate::flow::Go;
 use crate::prefs::{PlayerBuild, Profile};
 use crate::state::MenuPage;
@@ -19,14 +20,12 @@ const LETTERS: f32 = 184.0;
 #[derive(Component)]
 struct Home;
 
-fn build(
-    mut commands: Commands,
-    mut stage: ResMut<Stage>,
-    build: Res<PlayerBuild>,
-    profile: Res<Profile>,
-) {
-    stage.view = View::Car;
-    let ride = format!("{}'s {}", profile.name, build.0.shell.spec().name);
+/// Says whose car the camera is at.
+#[derive(Component, Default)]
+struct RideTag(String);
+
+fn build(mut commands: Commands, mut stage: ResMut<Stage>) {
+    stage.view = View::Tour;
     commands.spawn((
         DespawnOnExit(MenuPage::Home),
         Home,
@@ -60,9 +59,9 @@ fn build(
                                 ],
                             ),
                             (
+                                RideTag::default(),
                                 SlideIn::from_right(0.35),
                                 Node::default(),
-                                children![price_tag(ride)]
                             ),
                         ],
                     ),
@@ -70,6 +69,31 @@ fn build(
             ),
         ),
     ));
+}
+
+fn name_the_ride(
+    mut commands: Commands,
+    stage: Res<Stage>,
+    build: Res<PlayerBuild>,
+    profile: Res<Profile>,
+    mut tags: Query<(Entity, &mut RideTag)>,
+) {
+    let name = |car: usize| tour::cars(&build.0)[car].shell.spec().name;
+    let ride = match stage.car {
+        Some(tour::OWN) => format!("{}'s {}", profile.name, name(tour::OWN)),
+        Some(car) => name(car).to_owned(),
+        None => String::new(),
+    };
+    for (entity, mut tag) in &mut tags {
+        if tag.0 == ride {
+            continue;
+        }
+        commands.entity(entity).despawn_children();
+        if !ride.is_empty() {
+            commands.entity(entity).with_child(price_tag(ride.clone()));
+        }
+        tag.0.clone_from(&ride);
+    }
 }
 
 fn logo() -> impl Bundle {
@@ -204,6 +228,8 @@ fn answer(mut answers: MessageReader<ConfirmAnswer>, mut go: MessageWriter<Go>) 
 }
 
 pub(super) fn plugin(app: &mut App) {
-    app.add_systems(OnEnter(MenuPage::Home), build)
-        .add_systems(Update, (escape, answer).run_if(in_state(MenuPage::Home)));
+    app.add_systems(OnEnter(MenuPage::Home), build).add_systems(
+        Update,
+        (escape, answer, name_the_ride).run_if(in_state(MenuPage::Home)),
+    );
 }

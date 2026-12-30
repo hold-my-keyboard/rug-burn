@@ -1,10 +1,13 @@
 //! The workbench in 3D: the car on its turntable, and the camera that looks at it.
 
+use super::choreography::{ChoreoStepInput, ChoreographySet, ChoreographyState};
+use super::drop::{Drops, move_parts};
 use super::paint::{Brush, sticker_face};
 use super::parts::Slot;
 use super::set::{Bench, Turntable};
 use super::show_off::ShowOff;
 use super::{Section, draft::Draft};
+use crate::audio::GaragePlayback;
 use crate::cli::Args;
 use crate::input::ActivePad;
 use crate::state::AppState;
@@ -244,6 +247,7 @@ fn drag(
     view: Res<ViewMetrics>,
     scale: Res<UiScale>,
     time: Res<Time<Real>>,
+    mut choreo: Option<ResMut<ChoreographyState>>,
 ) {
     // A drag across the height of the window is half a turn, on every screen.
     let step = ev.delta / (view.size.y * scale.0).max(1.0);
@@ -253,14 +257,24 @@ fn drag(
     rig.tilt = (rig.tilt + step.y * 1.6).clamp(TILT.0, TILT.1);
     rig.spin = rig.spin.lerp(turn / time.delta_secs().max(1e-3), 0.35);
     hand_over(&mut rig);
+    if let Some(choreo) = choreo.as_deref_mut() {
+        choreo.note_manual_input();
+    }
 }
 
-fn scroll(ev: On<PointerScroll>, mut rig: ResMut<Rig>) {
+fn scroll(
+    ev: On<PointerScroll>,
+    mut rig: ResMut<Rig>,
+    mut choreo: Option<ResMut<ChoreographyState>>,
+) {
     let notches = match ev.unit {
         bevy::input::mouse::MouseScrollUnit::Line => ev.y,
         bevy::input::mouse::MouseScrollUnit::Pixel => ev.y / 60.0,
     };
     rig.zoom = (rig.zoom * (-0.12 * notches).exp()).clamp(ZOOM.0, ZOOM.1);
+    if let Some(choreo) = choreo.as_deref_mut() {
+        choreo.note_manual_input();
+    }
 }
 
 /// The right stick and the letters WASD turn the car, the triggers and the letters Q and E zoom.
@@ -270,6 +284,7 @@ fn hold_and_turn(
     pads: Query<&Gamepad>,
     active: Res<ActivePad>,
     mut rig: ResMut<Rig>,
+    mut choreo: Option<ResMut<ChoreographyState>>,
 ) {
     let pair = |more, less| f32::from(keys.pressed(more)) - f32::from(keys.pressed(less));
     let mut turn = pair(KeyCode::KeyD, KeyCode::KeyA);
@@ -285,14 +300,27 @@ fn hold_and_turn(
         nearer += pull(GamepadButton::RightTrigger2) - pull(GamepadButton::LeftTrigger2);
     }
     let dt = time.delta_secs().min(0.05);
+    let mut manual = keys.any_pressed([
+        KeyCode::KeyW,
+        KeyCode::KeyA,
+        KeyCode::KeyS,
+        KeyCode::KeyD,
+        KeyCode::KeyQ,
+        KeyCode::KeyE,
+    ]);
     if turn != 0.0 || tilt != 0.0 {
         rig.turn += turn * TURN_SPEED * dt;
         rig.tilt = (rig.tilt + tilt * TILT_SPEED * dt).clamp(TILT.0, TILT.1);
         rig.spin = 0.0;
         hand_over(&mut rig);
+        manual = true;
     }
     if nearer.abs() > STICK_REST {
         rig.zoom = (rig.zoom * (-nearer * ZOOM_SPEED * dt).exp()).clamp(ZOOM.0, ZOOM.1);
+        manual = true;
+    }
+    if manual && let Some(choreo) = choreo.as_deref_mut() {
+        choreo.note_manual_input();
     }
 }
 
@@ -345,9 +373,77 @@ fn plan_move(
     *last = Some(subject);
 }
 
+fn choreograph(
+    time: Res<Time<Real>>,
+    args: Option<Res<Args>>,
+    section: Res<Section>,
+    draft: Res<Draft>,
+    brush: Option<Res<Brush>>,
+    playback: Option<Res<GaragePlayback>>,
+    mut rig: ResMut<Rig>,
+    mut choreo: Option<ResMut<ChoreographyState>>,
+) {
+    let Some(choreo) = choreo.as_deref_mut() else {
+        return;
+    };
+    let build = draft.build();
+    let face = brush
+        .as_deref()
+        .and_then(|b| sticker_face(b, build))
+        .filter(|_| *section == Section::Paint);
+    let pose = pose_for(*section, build);
+    let locked_framing = pose.pad || face.is_some();
+    let fixed_camera = args.as_deref().is_some_and(|a| a.camera.is_some());
+    let dt = time.delta_secs().min(0.05);
+    if let Some(shot_pose) = choreo.step(ChoreoStepInput {
+        dt,
+        section: *section,
+        build,
+        locked_framing,
+        fixed_camera,
+        rig_spin: rig.spin,
+        playback: playback.as_deref(),
+    }) {
+        rig.goal = Some(Pose {
+            turn: shot_pose.turn,
+            tilt: shot_pose.tilt,
+            distance: shot_pose.distance,
+            aim: shot_pose.aim,
+            pad: false,
+        });
+        let ease = 1.0 - (-2.5 * dt).exp();
+        rig.zoom += (1.0 - rig.zoom) * ease;
+    }
+}
+
+/// Applies subtle beat-synced chassis bounce directly from the rest pose while parts are at rest.
+fn animate_chassis(
+    args: Option<Res<Args>>,
+    drops: Option<Res<Drops>>,
+    choreo: Option<Res<ChoreographyState>>,
+    mut cars: Query<&mut Transform, With<DisplayCar>>,
+) {
+    if drops.as_deref().is_some_and(|d| !d.is_still()) {
+        return;
+    }
+    let fixed_camera = args.as_deref().is_some_and(|a| a.camera.is_some());
+    let rest = Transform::from_xyz(0.0, TABLE_HEIGHT, 0.0);
+    let target = match choreo.as_deref() {
+        Some(c) if c.playback_active && !fixed_camera => {
+            Transform::from_translation(rest.translation + c.chassis_offset)
+                .with_rotation(c.chassis_rotation)
+        }
+        _ => rest,
+    };
+    for mut at in &mut cars {
+        at.set_if_neq(target);
+    }
+}
+
 fn move_rig(
     time: Res<Time<Real>>,
     args: Res<Args>,
+    choreo: Option<Res<ChoreographyState>>,
     mut rig: ResMut<Rig>,
     mut table: Query<&mut Transform, With<Turntable>>,
     mut camera: Query<
@@ -357,15 +453,22 @@ fn move_rig(
 ) {
     let dt = time.delta_secs().min(0.05);
     let ease = |rate: f32| 1.0 - (-rate * dt).exp();
+    let driving = choreo.as_deref().is_some_and(|c| c.driving_camera);
+    let (turn_rate, dist_rate, aim_rate) = if driving {
+        let g = choreo.as_deref().map_or(4.0, |c| c.glide_rate);
+        (g, (g * 1.15).max(3.0), (g * 1.1).max(3.0))
+    } else {
+        (4.0, 5.0, 4.5)
+    };
     if let Some(goal) = rig.goal {
         let away = (goal.turn - rig.turn + PI).rem_euclid(TAU) - PI;
-        rig.turn += away * ease(4.0);
-        rig.tilt += (goal.tilt - rig.tilt) * ease(4.0);
+        rig.turn += away * ease(turn_rate);
+        rig.tilt += (goal.tilt - rig.tilt) * ease(turn_rate);
         let distance = goal.distance * rig.zoom;
-        rig.distance += (distance - rig.distance) * ease(5.0);
-        rig.aim = rig.aim.lerp(goal.aim, ease(4.5));
+        rig.distance += (distance - rig.distance) * ease(dist_rate);
+        rig.aim = rig.aim.lerp(goal.aim, ease(aim_rate));
         let pad = if goal.pad { 1.0 } else { 0.0 };
-        rig.pad += (pad - rig.pad) * ease(4.5);
+        rig.pad += (pad - rig.pad) * ease(aim_rate);
     }
     if rig.spin.abs() > 1e-3 {
         // Let go of, the platter runs on for a moment.
@@ -423,8 +526,18 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(OnExit(AppState::Garage), leave)
         .add_systems(
             Update,
-            (hold_and_turn.run_if(not(typing)), plan_move)
-                .chain()
+            (
+                (
+                    hold_and_turn.run_if(not(typing)),
+                    plan_move,
+                    choreograph.in_set(ChoreographySet),
+                )
+                    .chain(),
+                animate_chassis
+                    .after(move_parts)
+                    .after(ChoreographySet)
+                    .before(crate::vehicles::VehicleVisuals),
+            )
                 .run_if(super::open),
         )
         .add_systems(
@@ -476,5 +589,93 @@ mod tests {
         assert_eq!(world.get::<Studio>(camera), Some(&STUDIO));
         world.run_system_once(leave).expect("the garage is left");
         assert_eq!(world.get::<Studio>(camera), None);
+    }
+
+    #[test]
+    fn chassis_micro_motion_resets_to_rest_pose_and_respects_drops() {
+        let mut world = World::new();
+        let car = world
+            .spawn((DisplayCar, Transform::from_xyz(0.0, TABLE_HEIGHT, 0.0)))
+            .id();
+        let drops = Drops::default();
+        assert!(!drops.is_still());
+        world.insert_resource(drops);
+        let mut state = ChoreographyState::default();
+        state.playback_active = true;
+        state.chassis_offset = Vec3::new(0.0, 0.03, 0.0);
+        state.chassis_rotation = Quat::from_rotation_x(0.01);
+        world.insert_resource(state);
+
+        // While drops is not still, animate_chassis must not overwrite DisplayCar's Transform.
+        world
+            .run_system_once(animate_chassis)
+            .expect("animate_chassis runs");
+        assert_eq!(
+            world.get::<Transform>(car).copied(),
+            Some(Transform::from_xyz(0.0, TABLE_HEIGHT, 0.0))
+        );
+
+        // Once drops is settled/removed and playback is active, micro-motion applies from rest pose.
+        world.remove_resource::<Drops>();
+        world
+            .run_system_once(animate_chassis)
+            .expect("animate_chassis runs");
+        let moved = world.get::<Transform>(car).expect("car has transform");
+        assert!((moved.translation.y - (TABLE_HEIGHT + 0.03)).abs() < 1e-6);
+
+        // When playback stops, animate_chassis resets cleanly back to exact rest pose.
+        world.resource_mut::<ChoreographyState>().playback_active = false;
+        world
+            .run_system_once(animate_chassis)
+            .expect("animate_chassis runs");
+        assert_eq!(
+            world.get::<Transform>(car).copied(),
+            Some(Transform::from_xyz(0.0, TABLE_HEIGHT, 0.0))
+        );
+    }
+
+    #[test]
+    fn choreograph_respects_fixed_camera_and_locked_framing() {
+        let mut world = World::new();
+        world.init_resource::<Time<Real>>();
+        world.insert_resource(Draft::new(Loadout::stock(Shell::Brickhouse)));
+        world.insert_resource(Section::Core);
+        world.insert_resource(Rig::default());
+        world.insert_resource(ChoreographyState::default());
+        let tl = sound_files::Timeline::synthetic(8, 16.0);
+        let snap = tl.snapshot_at(4.0);
+        world.insert_resource(GaragePlayback {
+            active: true,
+            class: Some(VehicleClass::Muscle),
+            position_secs: snap.loop_secs,
+            position_frames: snap.sample_frame,
+            duration_secs: tl.duration_secs,
+            timeline: None,
+            snapshot: Some(snap),
+        });
+
+        // Core section has pose.pad == true -> locked_framing == true -> goal stays None.
+        world
+            .run_system_once(choreograph)
+            .expect("choreograph runs");
+        assert!(world.resource::<Rig>().goal.is_none());
+
+        // Switch to Shell with fixed CLI --camera -> still does not overwrite Rig.goal.
+        *world.resource_mut::<Section>() = Section::Shell;
+        let fixed_args =
+            <Args as argh::FromArgs>::from_args(&["rug_burn"], &["--camera", "0,1,2,0,0,0"])
+                .expect("valid camera arg");
+        world.insert_resource(fixed_args);
+        world
+            .run_system_once(choreograph)
+            .expect("choreograph runs");
+        assert!(world.resource::<Rig>().goal.is_none());
+
+        // Clear fixed --camera -> choreography writes Rig.goal.
+        world.remove_resource::<Args>();
+        world
+            .run_system_once(choreograph)
+            .expect("choreograph runs");
+        assert!(world.resource::<Rig>().goal.is_some());
     }
 }

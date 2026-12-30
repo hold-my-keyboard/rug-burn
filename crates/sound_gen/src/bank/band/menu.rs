@@ -1,4 +1,4 @@
-//! The tune of the main menu.
+//! The tune of the main menu, for a game without its title song (`assets/songs`).
 
 use super::players::{brass, brush, clap, piano, shaker};
 use super::{Line, Score, oompah};

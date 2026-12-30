@@ -5,8 +5,7 @@
 #   makepkg -si           in this folder, or
 #   tools/game install    from anywhere in the repository, which leaves nothing lying here
 #
-# Recorded sounds come along if there are any (GAME_AUDIO, else assets/audio, see docs/notes/sounds.md). Without them the game
-# plays the ones it computes.
+# The recorded sounds come along: those of assets/audio, or of the folder that GAME_AUDIO names, see docs/notes/sounds.md.
 
 _repo=$startdir/../..
 

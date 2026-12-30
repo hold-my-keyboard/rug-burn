@@ -5,7 +5,7 @@ use super::library::Recordings;
 use asset_gen::cache;
 use bevy::prelude::*;
 use rayon::prelude::*;
-use sound_files::Library;
+use sound_files::{Library, Timeline};
 use sound_gen::RECIPES;
 use sound_gen::bank::{Sfx, Tune};
 use sound_gen::live::{Controls, EngineId, Instrument, Kit, LevelGrid, Levels, Patch};
@@ -26,6 +26,8 @@ pub struct Track {
     pub sample: Arc<Sample>,
     /// Seconds of one bar.
     pub bar: f32,
+    /// Optional Faber `.timeline.json` sidecar for timeline-synced choreography.
+    pub timeline: Option<Arc<Timeline>>,
 }
 
 /// Every tune can have a second one for the same purpose.
@@ -51,7 +53,7 @@ impl Bank {
             content: OnceLock::new(),
             done: AtomicUsize::new(0),
             tunes: [const { OnceLock::new() }; SONGS],
-            ordered: Default::default(),
+            ordered: [const { std::sync::atomic::AtomicBool::new(false) }; SONGS],
         }))
     }
 
@@ -134,17 +136,26 @@ impl Bank {
         ready
     }
 
+    #[cfg(test)]
+    pub(super) fn seed_tune(&self, tune: Tune, side: usize, track: Track) {
+        let _ = self.0.tunes[tune as usize + side * Tune::ALL.len()].set(track);
+    }
+
     fn make_tune(&self, tune: Tune, side: usize) {
         let Some(content) = self.0.content.get() else {
             return;
         };
-        let (sample, bars) = content.recordings.tune(tune, side).unwrap_or_else(|| {
-            let key = format!("tune {RECIPES:x} {tune:?}");
-            (cached(&key, || tune.sample()), tune.bars())
-        });
+        let (sample, bars, timeline) = match content.recordings.tune(tune, side) {
+            Some((sample, bars)) => (sample, bars, content.recordings.timeline(tune, side)),
+            None => {
+                let key = format!("tune {RECIPES:x} {tune:?}");
+                (cached(&key, || tune.sample()), tune.bars(), None)
+            }
+        };
         let track = Track {
             bar: sample.seconds() / bars.max(1) as f32,
             sample: Arc::new(sample),
+            timeline,
         };
         let _ = self.0.tunes[tune as usize + side * Tune::ALL.len()].set(track);
     }
@@ -155,7 +166,11 @@ impl Bank {
             info!("no recorded sounds, all of them are made in code: {why}");
             Library::default()
         });
-        let mut recordings = Recordings::read(files);
+        let songs = Library::songs(asset_gen::assets_dir()).unwrap_or_else(|why| {
+            warn!("the songs of the game are missing, their tunes are made in code: {why}");
+            Library::default()
+        });
+        let mut recordings = Recordings::read(files, songs);
         let takes: Vec<Vec<Arc<Sample>>> = Sfx::ALL
             .par_iter()
             .map(|sfx| match recordings.shots.get(sfx) {
@@ -255,5 +270,29 @@ mod tests {
     fn a_sample_survives_the_cache() {
         let sample = Sfx::UiClick.sample(0);
         assert_eq!(from_bytes(&to_bytes(&sample)), Some(sample));
+    }
+
+    #[test]
+    fn bank_falls_back_to_synthetic_garage_tunes_without_recordings() {
+        let bank = Bank::empty();
+        let _ = bank.0.content.set(Content {
+            kit: Kit::bare(),
+            takes: Vec::new(),
+            recordings: Recordings::default(),
+        });
+        for tune in [
+            Tune::GarageBuggy,
+            Tune::GarageMuscle,
+            Tune::GarageCrawler,
+            Tune::GarageBigRig,
+            Tune::GarageTank,
+            Tune::GarageLoader,
+        ] {
+            bank.make_tune(tune, 0);
+            let track = bank.tune(tune, 0).expect("fallback track");
+            assert!(track.timeline.is_none());
+            assert!(track.sample.seconds() > 1.0);
+            assert!(track.bar > 0.1);
+        }
     }
 }

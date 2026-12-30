@@ -1,0 +1,554 @@
+{
+  "document_id": "7443cf4a-2487-462b-81b6-fa820c372765",
+  "document_name": "Garage Buggy",
+  "revision": 18,
+  "sample_rate": 48000,
+  "total_frames": 2425263,
+  "duration_secs": 50.5263125,
+  "start_beat": 0.0,
+  "end_beat": 128.0,
+  "seamless_loop": true,
+  "tempos": [
+    {
+      "sample_frame": 0,
+      "secs": 0.0,
+      "beat": 0.0,
+      "bpm": 152.0,
+      "ramp_from_previous": false
+    }
+  ],
+  "signatures": [
+    {
+      "sample_frame": 0,
+      "secs": 0.0,
+      "beat": 0.0,
+      "numerator": 4,
+      "denominator": 4
+    }
+  ],
+  "bars": [
+    {
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 75789,
+      "secs": 0.0,
+      "start_beat": 0.0,
+      "end_beat": 4.0
+    },
+    {
+      "bar": 2,
+      "sample_frame": 75789,
+      "end_sample_frame": 151579,
+      "secs": 1.5789473684210527,
+      "start_beat": 4.0,
+      "end_beat": 8.0
+    },
+    {
+      "bar": 3,
+      "sample_frame": 151579,
+      "end_sample_frame": 227368,
+      "secs": 3.1578947368421053,
+      "start_beat": 8.0,
+      "end_beat": 12.0
+    },
+    {
+      "bar": 4,
+      "sample_frame": 227368,
+      "end_sample_frame": 303158,
+      "secs": 4.7368421052631575,
+      "start_beat": 12.0,
+      "end_beat": 16.0
+    },
+    {
+      "bar": 5,
+      "sample_frame": 303158,
+      "end_sample_frame": 378947,
+      "secs": 6.315789473684211,
+      "start_beat": 16.0,
+      "end_beat": 20.0
+    },
+    {
+      "bar": 6,
+      "sample_frame": 378947,
+      "end_sample_frame": 454737,
+      "secs": 7.894736842105263,
+      "start_beat": 20.0,
+      "end_beat": 24.0
+    },
+    {
+      "bar": 7,
+      "sample_frame": 454737,
+      "end_sample_frame": 530526,
+      "secs": 9.473684210526315,
+      "start_beat": 24.0,
+      "end_beat": 28.0
+    },
+    {
+      "bar": 8,
+      "sample_frame": 530526,
+      "end_sample_frame": 606316,
+      "secs": 11.052631578947368,
+      "start_beat": 28.0,
+      "end_beat": 32.0
+    },
+    {
+      "bar": 9,
+      "sample_frame": 606316,
+      "end_sample_frame": 682105,
+      "secs": 12.631578947368421,
+      "start_beat": 32.0,
+      "end_beat": 36.0
+    },
+    {
+      "bar": 10,
+      "sample_frame": 682105,
+      "end_sample_frame": 757895,
+      "secs": 14.210526315789474,
+      "start_beat": 36.0,
+      "end_beat": 40.0
+    },
+    {
+      "bar": 11,
+      "sample_frame": 757895,
+      "end_sample_frame": 833684,
+      "secs": 15.789473684210526,
+      "start_beat": 40.0,
+      "end_beat": 44.0
+    },
+    {
+      "bar": 12,
+      "sample_frame": 833684,
+      "end_sample_frame": 909474,
+      "secs": 17.36842105263158,
+      "start_beat": 44.0,
+      "end_beat": 48.0
+    },
+    {
+      "bar": 13,
+      "sample_frame": 909474,
+      "end_sample_frame": 985263,
+      "secs": 18.94736842105263,
+      "start_beat": 48.0,
+      "end_beat": 52.0
+    },
+    {
+      "bar": 14,
+      "sample_frame": 985263,
+      "end_sample_frame": 1061053,
+      "secs": 20.526315789473685,
+      "start_beat": 52.0,
+      "end_beat": 56.0
+    },
+    {
+      "bar": 15,
+      "sample_frame": 1061053,
+      "end_sample_frame": 1136842,
+      "secs": 22.105263157894736,
+      "start_beat": 56.0,
+      "end_beat": 60.0
+    },
+    {
+      "bar": 16,
+      "sample_frame": 1136842,
+      "end_sample_frame": 1212632,
+      "secs": 23.68421052631579,
+      "start_beat": 60.0,
+      "end_beat": 64.0
+    },
+    {
+      "bar": 17,
+      "sample_frame": 1212632,
+      "end_sample_frame": 1288421,
+      "secs": 25.263157894736842,
+      "start_beat": 64.0,
+      "end_beat": 68.0
+    },
+    {
+      "bar": 18,
+      "sample_frame": 1288421,
+      "end_sample_frame": 1364211,
+      "secs": 26.842105263157894,
+      "start_beat": 68.0,
+      "end_beat": 72.0
+    },
+    {
+      "bar": 19,
+      "sample_frame": 1364211,
+      "end_sample_frame": 1440000,
+      "secs": 28.42105263157895,
+      "start_beat": 72.0,
+      "end_beat": 76.0
+    },
+    {
+      "bar": 20,
+      "sample_frame": 1440000,
+      "end_sample_frame": 1515789,
+      "secs": 30.0,
+      "start_beat": 76.0,
+      "end_beat": 80.0
+    },
+    {
+      "bar": 21,
+      "sample_frame": 1515789,
+      "end_sample_frame": 1591579,
+      "secs": 31.57894736842105,
+      "start_beat": 80.0,
+      "end_beat": 84.0
+    },
+    {
+      "bar": 22,
+      "sample_frame": 1591579,
+      "end_sample_frame": 1667368,
+      "secs": 33.1578947368421,
+      "start_beat": 84.0,
+      "end_beat": 88.0
+    },
+    {
+      "bar": 23,
+      "sample_frame": 1667368,
+      "end_sample_frame": 1743158,
+      "secs": 34.73684210526316,
+      "start_beat": 88.0,
+      "end_beat": 92.0
+    },
+    {
+      "bar": 24,
+      "sample_frame": 1743158,
+      "end_sample_frame": 1818947,
+      "secs": 36.31578947368421,
+      "start_beat": 92.0,
+      "end_beat": 96.0
+    },
+    {
+      "bar": 25,
+      "sample_frame": 1818947,
+      "end_sample_frame": 1894737,
+      "secs": 37.89473684210526,
+      "start_beat": 96.0,
+      "end_beat": 100.0
+    },
+    {
+      "bar": 26,
+      "sample_frame": 1894737,
+      "end_sample_frame": 1970526,
+      "secs": 39.473684210526315,
+      "start_beat": 100.0,
+      "end_beat": 104.0
+    },
+    {
+      "bar": 27,
+      "sample_frame": 1970526,
+      "end_sample_frame": 2046316,
+      "secs": 41.05263157894737,
+      "start_beat": 104.0,
+      "end_beat": 108.0
+    },
+    {
+      "bar": 28,
+      "sample_frame": 2046316,
+      "end_sample_frame": 2122105,
+      "secs": 42.63157894736842,
+      "start_beat": 108.0,
+      "end_beat": 112.0
+    },
+    {
+      "bar": 29,
+      "sample_frame": 2122105,
+      "end_sample_frame": 2197895,
+      "secs": 44.21052631578947,
+      "start_beat": 112.0,
+      "end_beat": 116.0
+    },
+    {
+      "bar": 30,
+      "sample_frame": 2197895,
+      "end_sample_frame": 2273684,
+      "secs": 45.78947368421053,
+      "start_beat": 116.0,
+      "end_beat": 120.0
+    },
+    {
+      "bar": 31,
+      "sample_frame": 2273684,
+      "end_sample_frame": 2349474,
+      "secs": 47.36842105263158,
+      "start_beat": 120.0,
+      "end_beat": 124.0
+    },
+    {
+      "bar": 32,
+      "sample_frame": 2349474,
+      "end_sample_frame": 2425263,
+      "secs": 48.94736842105263,
+      "start_beat": 124.0,
+      "end_beat": 128.0
+    }
+  ],
+  "sections": [
+    {
+      "id": "mrk-15",
+      "name": "Intro Riff",
+      "beat": 0.0,
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 303158,
+      "secs": 0.0,
+      "tags": [
+        "section",
+        "intro",
+        "cue",
+        "hero"
+      ]
+    },
+    {
+      "id": "mrk-16",
+      "name": "Wheel Focus",
+      "beat": 16.0,
+      "bar": 5,
+      "sample_frame": 303158,
+      "end_sample_frame": 606316,
+      "secs": 6.315789473684211,
+      "tags": [
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "id": "mrk-17",
+      "name": "Pit Lane Groove",
+      "beat": 32.0,
+      "bar": 9,
+      "sample_frame": 606316,
+      "end_sample_frame": 909474,
+      "secs": 12.631578947368421,
+      "tags": [
+        "section",
+        "groove",
+        "cue",
+        "drop"
+      ]
+    },
+    {
+      "id": "mrk-18",
+      "name": "Overhead Sweep",
+      "beat": 48.0,
+      "bar": 13,
+      "sample_frame": 909474,
+      "end_sample_frame": 1212632,
+      "secs": 18.94736842105263,
+      "tags": [
+        "cue",
+        "overhead"
+      ]
+    },
+    {
+      "id": "mrk-19",
+      "name": "Stunt Ramp Hook",
+      "beat": 64.0,
+      "bar": 17,
+      "sample_frame": 1212632,
+      "end_sample_frame": 1515789,
+      "secs": 25.263157894736842,
+      "tags": [
+        "section",
+        "hook",
+        "cue",
+        "accent"
+      ]
+    },
+    {
+      "id": "mrk-20",
+      "name": "Wing Detail",
+      "beat": 80.0,
+      "bar": 21,
+      "sample_frame": 1515789,
+      "end_sample_frame": 1818947,
+      "secs": 31.57894736842105,
+      "tags": [
+        "cue",
+        "detail"
+      ]
+    },
+    {
+      "id": "mrk-21",
+      "name": "Toybox Breakdown",
+      "beat": 96.0,
+      "bar": 25,
+      "sample_frame": 1818947,
+      "end_sample_frame": 2122105,
+      "secs": 37.89473684210526,
+      "tags": [
+        "section",
+        "breakdown",
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "id": "mrk-22",
+      "name": "Final Sprint",
+      "beat": 112.0,
+      "bar": 29,
+      "sample_frame": 2122105,
+      "end_sample_frame": 2349474,
+      "secs": 44.21052631578947,
+      "tags": [
+        "section",
+        "showcase",
+        "cue",
+        "hero"
+      ]
+    },
+    {
+      "id": "mrk-23",
+      "name": "Loop Turnaround",
+      "beat": 124.0,
+      "bar": 32,
+      "sample_frame": 2349474,
+      "end_sample_frame": 2425263,
+      "secs": 48.94736842105263,
+      "tags": [
+        "cue",
+        "turnaround"
+      ]
+    }
+  ],
+  "cues": [
+    {
+      "kind": "marker",
+      "id": "mrk-15",
+      "name": "Intro Riff",
+      "beat": 0.0,
+      "bar": 1,
+      "sample_frame": 0,
+      "end_sample_frame": 303158,
+      "secs": 0.0,
+      "tags": [
+        "section",
+        "intro",
+        "cue",
+        "hero"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-16",
+      "name": "Wheel Focus",
+      "beat": 16.0,
+      "bar": 5,
+      "sample_frame": 303158,
+      "end_sample_frame": 606316,
+      "secs": 6.315789473684211,
+      "tags": [
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-17",
+      "name": "Pit Lane Groove",
+      "beat": 32.0,
+      "bar": 9,
+      "sample_frame": 606316,
+      "end_sample_frame": 909474,
+      "secs": 12.631578947368421,
+      "tags": [
+        "section",
+        "groove",
+        "cue",
+        "drop"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-18",
+      "name": "Overhead Sweep",
+      "beat": 48.0,
+      "bar": 13,
+      "sample_frame": 909474,
+      "end_sample_frame": 1212632,
+      "secs": 18.94736842105263,
+      "tags": [
+        "cue",
+        "overhead"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-19",
+      "name": "Stunt Ramp Hook",
+      "beat": 64.0,
+      "bar": 17,
+      "sample_frame": 1212632,
+      "end_sample_frame": 1515789,
+      "secs": 25.263157894736842,
+      "tags": [
+        "section",
+        "hook",
+        "cue",
+        "accent"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-20",
+      "name": "Wing Detail",
+      "beat": 80.0,
+      "bar": 21,
+      "sample_frame": 1515789,
+      "end_sample_frame": 1818947,
+      "secs": 31.57894736842105,
+      "tags": [
+        "cue",
+        "detail"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-21",
+      "name": "Toybox Breakdown",
+      "beat": 96.0,
+      "bar": 25,
+      "sample_frame": 1818947,
+      "end_sample_frame": 2122105,
+      "secs": 37.89473684210526,
+      "tags": [
+        "section",
+        "breakdown",
+        "cue",
+        "low_angle"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-22",
+      "name": "Final Sprint",
+      "beat": 112.0,
+      "bar": 29,
+      "sample_frame": 2122105,
+      "end_sample_frame": 2349474,
+      "secs": 44.21052631578947,
+      "tags": [
+        "section",
+        "showcase",
+        "cue",
+        "hero"
+      ]
+    },
+    {
+      "kind": "marker",
+      "id": "mrk-23",
+      "name": "Loop Turnaround",
+      "beat": 124.0,
+      "bar": 32,
+      "sample_frame": 2349474,
+      "end_sample_frame": 2425263,
+      "secs": 48.94736842105263,
+      "tags": [
+        "cue",
+        "turnaround"
+      ]
+    }
+  ]
+}
