@@ -406,7 +406,7 @@ dependencies = [
 
 [[package]]
 name = "arena_bedroom"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "argh",
  "asset_gen",
@@ -530,7 +530,7 @@ dependencies = [
 
 [[package]]
 name = "asset_gen"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "avian3d",
  "bevy",
@@ -2651,7 +2651,7 @@ dependencies = [
 
 [[package]]
 name = "bot_ai"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arena_bedroom",
  "argh",
@@ -3090,7 +3090,7 @@ dependencies = [
 
 [[package]]
 name = "core_sim"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "avian3d",
  "bevy",
@@ -3978,7 +3978,7 @@ dependencies = [
 
 [[package]]
 name = "game_client"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arboard",
  "arena_bedroom",
@@ -6146,7 +6146,7 @@ dependencies = [
 
 [[package]]
 name = "net_sync"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arena_bedroom",
  "argh",
@@ -7768,7 +7768,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "render_rt"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "argh",
  "asset_gen",
@@ -8392,7 +8392,7 @@ dependencies = [
 
 [[package]]
 name = "sound_files"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rayon",
  "ron",
@@ -8403,7 +8403,7 @@ dependencies = [
 
 [[package]]
 name = "sound_gen"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rayon",
  "sound_files",

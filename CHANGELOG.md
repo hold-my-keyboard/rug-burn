@@ -10,7 +10,11 @@ same way: a person plays and says what is not good enough, Claude Opus 5.6 does 
 [Every changed line since the demo](https://github.com/hold-my-keyboard/rug-burn/compare/opus-5.6-max-test...main) ·
 [What is still wrong](TODO.md)
 
-## 30 December 2026
+## 0.2.0, 30 December 2026
+
+The game with songs and sounds of its own, kept under the tag
+[`v0.2.0`](https://github.com/hold-my-keyboard/rug-burn/tree/v0.2.0). From here on, versions have numbers. The sound effects are a
+first set: a better one is being worked on.
 
 ### A song for the title screen
 
