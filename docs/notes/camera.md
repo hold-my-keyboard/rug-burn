@@ -5,8 +5,8 @@ Files: `crates/client_camera/src/`, `crates/client_base/src/input/`.
 ## Order in a frame
 
 `PreUpdate`: keys, mouse and pad become `Action`s, `Grip` decides whether the car or a menu gets
-them, `LookInput` turns the view. `FixedUpdate`: `input::drive` writes `DriveInput`, with the aim of
-this very frame. `PostUpdate`, set `MoveCamera`: choose the view, follow the *drawn* (interpolated)
+them, `LookInput` turns the view. `FixedPreUpdate`: `drive` (`client_camera/src/hands.rs`) writes `DriveInput`, with
+the aim of this very frame. `PostUpdate`, set `MoveCamera`: choose the view, follow the *drawn* (interpolated)
 car, work out `Aim`, feel the cues of the frame, place the lens.
 
 ## How it works
@@ -23,8 +23,10 @@ car, work out `Aim`, feel the cues of the frame, place the lens.
 | `assist.rs` | How close is close (`pull`), for mouse and stick alike. The view of a mouse is never moved. A thumb gets two things on top: the stick slows down on a rival and follows them a little. "Aim assist" in Controls switches all of it off, "Aim help" in Driving makes the circle wider or smaller. |
 | `shake.rs`, `senses.rs` | Cues become trauma and kicks by distance and strength; also drives `ScreenFx`: how strong and for how long. An electromagnetic pulse is all there only when it strikes, then half of it stays. Where on the screen it shows is up to `screen_fx.wesl` (effects, lens): red and static belong to the edges. |
 | `optics.rs` | Field of view and `LensFocus`: sharp on car (with its trailer) and target, little blur while aiming. |
-| `free.rs` | F8: WASD or stick, E/Q up and down, Shift fast, wheel sets the speed, fire buttons zoom, F stops the world (offline). It flies through furniture, but stays inside the walls of the room. |
+| `free.rs` | F8: WASD or stick, E or Space up, Q down, Shift fast, wheel sets the speed, fire buttons zoom, F stops the world (offline). It flies through furniture, but stays inside the walls of the room. |
+| `hands.rs` | From the hands to the car: pedals, the side keys, the help along the tracks, where a flying car's nose and the gun point. |
 | `orbit.rs` | Developer builds: `GAME_ORBIT` takes close pictures of the own car. |
+| `tv.rs` | Developer builds: `GAME_TV` films the own car from beside its way with a long lens, for films of a match. |
 | `ride.rs` | Tests with the whole chain without a window: keys in, simulation, interpolation, camera out, at uneven frame rates. |
 
 Input: `bindings.rs` (what is bound to what, rebinding), `curves.rs` (stick shapes), `grip.rs` (who
@@ -45,6 +47,8 @@ has the keys and the pointer), `look.rs`, `pads.rs` (the pad in use), `rumble.rs
 
 ## Decisions
 
+* In the air the view is also the stick: a flying car's nose follows where its driver looks. While the handbrake is held the
+  view goes free, the car keeps its line and only the gun follows. Afterwards the view returns to the nose quickly.
 * The mouse moves the view at once, without smoothing. The view swings back behind the car after
   2.0 s without the mouse (0.9 s with a stick), never while the trigger is held or the car stands.
 * Aiming and seeing are two directions. With one, either the crosshair lay on the car's own roof or the road

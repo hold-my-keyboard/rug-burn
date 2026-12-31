@@ -87,7 +87,7 @@ A duel takes 14 seconds of contact until one of the two is wrecked, as long as b
   three times as fast, a flame twice as long, three blades; missiles in pairs that lock four times as fast, three mines, puddles,
   pulses and shoves 1.7 times as big, a sentry that hits harder. Numbers: `SUPER_*` in `tuning/rules.rs`. Damage in five seconds,
   plain and supercharged: nails 189 and 402, cannon 302 and 959, rail 165 and 428, torch 191 and 614, saw 65 and 197, missiles 39
-  and 310, mines 73 and 544. `tools/game test core_sim combat::supercharger --no-capture` prints them.
+  and 310, mines 73 and 544. `tools/game test core_sim supercharger --no-capture` prints them.
 * A saw blade flies and falls (`SAW_GRAVITY`) and rolls once it has touched the ground. It is not held to the ground before that, or
   it would stick to every floor it passes low over. The charge is speed only: `charge_for` says how much a distance needs.
 * In flight a turret reaches 77 degrees up and down (`IN_FLIGHT` in `turret.rs`), whatever its shell allows on the ground.

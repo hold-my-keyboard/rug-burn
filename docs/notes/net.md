@@ -13,7 +13,8 @@ Files: `crates/net_sync/`. Next door: `crates/core_sim/src/combat/rewind.rs` (hi
 * **Client** (`client/`): turns the mirrors back into `Vehicle`, `Health`, `Combatant`, `MatchState`, `Projectile`
   and so on, in `Update`. `SimRole::Client` keeps the rules off.
 * **Own car**: simulated at once (no input delay). `NetPose` is compared with the server; if it is wrong, the
-  body is put back and the ticks since then run again (`PreUpdate`).
+  body is put back and the ticks since then run again (`PreUpdate`). The pose carries the boost tank and the state of the
+  jump and the flight (`Leap`), or a replayed tick would jump or fly differently.
 * **Everybody else**: bodies of their real mass that only the server moves, shown a little in the past,
   between two updates. When an update is late, the car drives on by its speed.
 * **Picture** (`client/picture.rs`): what is drawn is the body plus an offset. Whenever a body is put somewhere
@@ -71,7 +72,8 @@ below 0.2 to 0.4, 95 % below 1.2 to 2.8, the largest of each player 3.5 to 5.0 a
 
 ## Decisions
 
-* Avian's own components stay off the network: the replicated pose is 28 bytes instead of about 90.
+* Avian's own components stay off the network: the replicated pose is 33 bytes (`NetPose::BYTES`), far less than they
+  would be.
 * Motor and wheels of the others go out 15 times a second in messages that may get lost, not in
   components: those are repeated until they have arrived, and that cost a third of the bandwidth.
 * The clock stays with the server. A client never decides a hit, a pickup or a score.

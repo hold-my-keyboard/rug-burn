@@ -20,7 +20,8 @@ Files: `crates/client_hud/src`. On the graphics card it costs 0.03 ms at 1920 x 
 * **Radar map** (`ink/chart.rs`, `KIND_MAP` in `ink.wesl`): when an arena has been built, a background task cuts all static
   colliders into columns, two per unit, and keeps up to eight floors per column on which a car fits. The shader looks for the highest
   floor that is not above the car's head, so from the rug you see below the desk and from the desk down on the rug. Track
-  overhead stays visible in orange. New furniture shows up by itself; puddles and props are left out.
+  overhead stays visible in orange. New furniture shows up by itself; puddles and props are left out. Of the pickups the
+  fuel bottles are not marked: they are everywhere and would cover the map.
 * **Damage silhouette** (`silhouette/outline.rs`): the car's own model seen from above, cut by its `Part_*` nodes, turned into distance
   fields in the background. Without a model the hull boxes of the shell table do the same.
 
@@ -52,8 +53,8 @@ One file, one system `draw(mut canvas: Canvas, ...queries)`, added to a chain in
   yellow and "YOUR TEAM" below it (not in King of the Dresser, where the plate of the zone hangs).
 * At the start of a race weapons are locked (`MatchState::weapons_locked_for`): grey plates with LOCKED, the seconds below the crosshair,
   and both plates light up when it is over.
-* Dial: the outer arc is the speed, the thin line at its edge the engine speed, red at the limit. The cells of the boost blink red when a
-  boost is asked for and none comes.
+* Dial: the outer arc is the speed, the thin line at its edge the engine speed, red at the limit. The cells around it are the boost tank, which also pays for the move in
+  the air and the rocket. They blink red when a boost is asked for and none comes.
 * Two shields: NEW CAR (cream) ends with the first shot, SHIELD (mint) comes from a pickup and does not.
 * Without a car, and in every view but the driver's own, the dashboard slides out. In the free camera nothing is drawn at all.
 

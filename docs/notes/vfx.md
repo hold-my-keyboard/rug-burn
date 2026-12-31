@@ -23,6 +23,8 @@
   * One-shot cues: `cues` calls the recipes in `weapons`, `impacts`, `blasts`, `world`.
   * Everything that drives: `cars` reads the vehicles once per frame and calls `wheels`, `engine`, `torch`, `harm`,
     `tracks`. `scrapes` watches bodies grind along the world, `shots` follows projectiles.
+  * Jumps: `engine` lights four flames under the corners of a car when it jumps, and for as long as the key pushes.
+  * A supercharged gun shows like an overcharged one, only four times as busy (`harm`), and its torch flame is longer.
   * Solid things: `debris` (lost parts as physics bodies on the Debris layer, at most 48 together with the chunks),
     `remains` (chunks of broken props), `casings` (144 pooled brass cases that fly by formula), `puddles` (glue and oil as
     meshes, burning oil).

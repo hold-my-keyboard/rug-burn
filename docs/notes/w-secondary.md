@@ -49,6 +49,8 @@ To look at them in the game's own light (`--scene viewer --model ...`):
   starts the model where it was towed and lets it glide there in 0.35 s.
 - **A sentry that is shot apart flies off in nine pieces** (`scrap.rs`), as `vehicles::LostPart` messages, which `vfx`
   turns into bouncing bodies. The entity is gone when the bang arrives, so its last pose is kept for half a second.
+- **Superchargers are drawn larger** than the other pickups, to be seen from the other end of the room. The fuel bottles,
+  of which there are many, are the boost model drawn small (`client_cars/src/items/pickups.rs`).
 - **Pads lie on the ground, items hover over them.** The place of a pickup is 1.2 above the ground, so that all cars
   touch it; `pickups::settle` looks down from there once and tilts the pad with a slope. Seen on the floor, not yet
   on the rug, on cloth and on slopes.

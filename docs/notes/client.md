@@ -1,7 +1,7 @@
 # client: everything from starting the program to driving, and back
 
-Files: `client_ui/src`, `client_menus/src`, `client_base/src/{prefs,state.rs,cli.rs,flow.rs}` and
-`game_client/src/{flow,app.rs,main.rs,capture.rs,crash.rs}`.
+Files: `client_ui/src`, `client_menus/src`, `client_base/src/{prefs,state.rs,cli.rs,flow.rs,music.rs}` and
+`game_client/src/{flow,app.rs,main.rs,capture.rs,film.rs,crash.rs}`.
 
 ## Where things are
 
@@ -10,8 +10,9 @@ Files: `client_ui/src`, `client_menus/src`, `client_base/src/{prefs,state.rs,cli
 | `state.rs` | `AppState` and its sub states: `LoadPhase`, `MenuPage`, `MatchView`, `PauseState` |
 | `flow/` | `Go` messages (the one way to change the screen), the curtain, loading with shader warm-up, starting, pausing and ending matches, following the server. `flow/tests.rs` plays ten matches in a row and counts what is left behind |
 | `prefs/` | what the player can set, one resource per group; saved as `settings.ron`; window, frame limit and tier |
-| `ui/` | the kit: theme, stickers and icons (`ui/art`), widgets, one focus for mouse, keys and gamepad. Documented at the top of each file, shown by `--scene ui` |
+| `client_ui/src/` | the kit: theme, stickers and icons (`art/`), widgets, one focus for mouse, keys and gamepad. Documented at the top of each file, shown by `--scene ui` |
 | `client_menus/src/` | the screens. `stage.rs` is the 3D scene behind them, `rows.rs` the lines of settings and rules. `lobby/` has a page for the door (host or join) and one for the room |
+| `film.rs` | `--film`: every picture in full quality with its sound, handed to `ffmpeg` |
 | `crash.rs` | what the player reads when the game cannot go on; the details go to `~/.local/state/rug-burn/crash.txt` |
 
 ## Decisions
@@ -56,11 +57,12 @@ Files: `client_ui/src`, `client_menus/src`, `client_base/src/{prefs,state.rs,cli
   (`CAR_SPOT` in `client_menus/src/stage.rs`). It fits one to twelve cars and the podium, but nothing more. The tests
   there measure it in the real room and fail when new furniture stands in it or hides a car. The cars
   stand `PILE` above the ground that wheels touch, or the drawn pile would hide their wheels.
-* The title screen is cut to the title song (`client_menus/src/tour.rs`). `audio::TitleBar` says which bar is heard, and every
-  `Shot` begins on one; the picture goes dark for half a second around a cut. With the music off, or with a recording of
-  another length, a clock of the same length keeps the time. Whoever changes the song has to look at the shots again.
-  The tests measure in the real room that every car stands free and that nothing gets between it and the camera.
-  `tools/game test client_menus tour::tests::views --run-ignored only --no-capture` prints what can be seen around every car.
+* The title screen is cut to the title song (`client_menus/src/tour.rs`). `client_base::music::TitleBar` says which
+  bar is heard, and every `Shot` begins on one; the picture goes dark for half a second around a cut. With the music
+  off, or with a recording of another length, a clock of the same length keeps the time. Whoever changes the song
+  has to look at the shots again. The tests measure in the real room that every car stands free and that nothing
+  gets between it and the camera. `tools/game test client_menus tour::tests::views --run-ignored only --no-capture`
+  prints what can be seen around every car.
 * In the lobby the camera is as close as the list of players allows: a row of four fills what is free of the
   picture. Name tags hang right over the roofs. Where two would cover each other, the one of the car further
   back goes up.
@@ -71,11 +73,11 @@ Files: `client_ui/src`, `client_menus/src`, `client_base/src/{prefs,state.rs,cli
 * The lobby shows the address friends have to type, with the port only when it is not the usual one. Texts
   that depend on the server stay empty until it has spoken (`head_count`, `missing` in `lobby/room.rs`).
 * The pause menu stands a little above the middle, so that the instruments can be read.
-* Up and down lead to the best widget anywhere above or below, not only straight ahead (`ui/neighbour.rs`).
+* Up and down lead to the best widget anywhere above or below, not only straight ahead (`client_ui/src/neighbour.rs`).
   Before, the last line of the match setup was a dead end, and in the garage the arrows never reached the
   buttons at the lower right. A line made with `rows::row` is `Labelled`: its label counts as part of the
   first widget, so the arrows do not pass it.
-* The arrows reach a stepper only through `navigate` in `ui/nav.rs`, as `UiAdjust`. A widget that reads the
+* The arrows reach a stepper only through `navigate` in `client_ui/src/nav.rs`, as `UiAdjust`. A widget that reads the
   same key by itself would move twice.
 * The loading screen counts the parts of a long job. When the start puts new files into the cache (first
   start, or first one after an update), it says so after 8 s (`makes_new_things` in `flow/loading.rs`).

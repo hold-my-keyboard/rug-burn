@@ -1,13 +1,14 @@
 # garage: build your car
 
-Files: `crates/client_garage/src`, meshes and card drawings in `crates/asset_gen/src/garage`.
+Files: `crates/client_garage/src`, meshes and card drawings in `crates/asset_gen/src/garage`. What other parts of the client
+also need lives in `crates/client_base/src`: `parts.rs` (the parts), `bench.rs` (`Cue`, `Turntable`), `music.rs`.
 
 ## How it works
 
 | File | What it does |
 | :-- | :-- |
-| `mod.rs` | `Section` (open tab), `Pointed` (part under the pointer and the build it would give), `Cue` (messages for sound and motion), keeps `prefs::PlayerBuild` equal to the draft while that is legal |
-| `parts.rs` | `Slot` and `Part`: every part as one type, dry lines, why something cannot be bolted on |
+| `lib.rs` | `Section` (open tab), `Pointed` (part under the pointer and the build it would give), keeps `prefs::PlayerBuild` equal to the draft while that is legal |
+| `client_base/src/parts.rs` | `Slot` and `Part`: every part as one type, dry lines, why something cannot be bolted on |
 | `draft.rs` | `Draft`: the build on the turntable, undo and redo, `verdict(part)` |
 | `facts.rs` | bars, pros and cons, all computed from `VehicleStats`, weapon specs and `GroundSurface` |
 | `shelf.rs`, `share.rs`, `saves/` | saved builds as RON files, share codes, the Saves page |
@@ -24,7 +25,8 @@ Data folder: `$GAME_DATA_DIR`, or `rug-burn` in the user's data folder. Scripted
 
 ## For others
 
-* Sounds: read the message `garage::Cue`; `garage::Turntable` is the platter, its rotation is the motor's speed.
+* Sounds: read the message `client_base::bench::Cue`; `client_base::bench::Turntable` is the platter, its rotation is the
+  motor's speed.
 * `ui::plane` (a knob on a field), `ui::ClipboardAccess`, `ui::ToastInset` (how far from the top messages appear) and
   `ui::Pad` (the gamepad in use) came with the garage, see their files.
 * `PaintJob::factory(shell)` is the paint a shell is sold in; `Loadout::stock` uses it. `Decal::side_spot(shell)` is
@@ -61,8 +63,9 @@ Data folder: `$GAME_DATA_DIR`, or `rug-burn` in the user's data folder. Scripted
   scripted per part: weight decides how far the springs give.
 * The nook is dark (petrol walls, wooden ceiling, black lacquer on the platter): glossy paint shows what stands round
   it, with cream walls red looked like salmon.
-* The song of a class says what the camera does, through `audio::GaragePlayback` and the `.timeline.json` beside the song. A hand on
-  the car or the camera has priority: the choreography waits until nothing has been touched for `IDLE_RESUME_SECS`. The paint shop
-  keeps its own view, there only the lamp and the car move, a fifth as much. A song without a timeline gets an even one.
+* The song of a class says what the camera does, through `client_base::music::GaragePlayback` and the
+  `.timeline.json` beside the song. A hand on the car or the camera has priority: the choreography waits until
+  nothing has been touched for `IDLE_RESUME_SECS`. The paint shop keeps its own view, there only the lamp and the
+  car move, a fifth as much. A song without a timeline gets an even one.
 * Pictures on cards are drawn on the processor from the game's own models (ink outline, three tones), so they never
   show something else than the game does.

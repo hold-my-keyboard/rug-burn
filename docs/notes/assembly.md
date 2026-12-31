@@ -63,8 +63,8 @@ seem to turn backwards. Lean is small (below 5 degrees), so the gun stays where 
 * `--scene viewer --model clearances` lists wheels that cut into bodies, guns that swing through roofs, items
   that hover and antennas that stick in a closed or open item, for every shell, drivetrain and weapon.
 * The viewer takes names in any spelling: `big_gulch`, `BigGulch`, `big-gulch`.
-* `--scene viewer --model piece:pinboard` (`piece_view.rs`) hangs things for a wall on the west wall, which is free from
-  end to end; doors and windows are shown in their own holes.
+* `--scene viewer --model piece:pinboard` (`crates/game_client/src/piece_view.rs`) hangs things for a wall on the
+  west wall, which is free from end to end; doors and windows are shown in their own holes.
 
 ## Names of nodes
 

@@ -27,8 +27,10 @@ This page keeps decisions and measurements.
   from a shell where there is no room for it.
 - A car with half of its wheels over an edge (`pilot/rescue.rs`) backs straight off after two seconds,
   asks for the jump after four, and tries the other way. After six the rules put it back.
-- The action key is pressed only in cars that hop with it. In the others it digs or lets go of the
-  trailer.
+- Buggies and muscle cars jump with the jump key, over mines and puddles and out of trouble. The others turn themselves
+  over with the flip key. No bot presses the action key.
+- Bots do not plan flights: in the air they keep the foot on the gas and turn the nose to where the car is going
+  (`pilot::controls::fly`). So fuel bottles are worth nothing to them.
 
 ## How it works, in short
 
@@ -67,8 +69,9 @@ This page keeps decisions and measurements.
 ## Decisions
 
 - Bots know where enemies are the way a player does: from sight, from being hit, and from the
-  radar sweep every two seconds, blurred with distance.
-- Pickup timers are only known to Veteran and Nightmare (good players count too).
+  radar sweep about once a second, which is off by some units.
+- When a taken pickup comes back is known to Veteran and Nightmare (good players know too), and to anybody who is close
+  enough to see it.
 - Who waits does it beside the road (`RoadMap::lay_by`) and moves on after about ten seconds without
   something to shoot at. Modes had found tanks standing on roads for minutes. Where the
   way ends (`ARRIVED`) and where the goal is content (`has_come_to`) must never disagree: a long car stood

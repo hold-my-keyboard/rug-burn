@@ -32,8 +32,9 @@ Files: `core_sim/src/modes/`. The code is the truth, this is the map.
   the same track.
 * Once the first is home, the others have the time of one good lap to finish, 35 to 110 seconds. If only bots
   drive, 14.
-* A car is put back when it fell (half a second below the course or the room is enough, it does not have to land),
-  when it lies on its side, or after 6 seconds of trying without moving. A car that hangs with half of its wheels in
+* A car is put back when it fell (in a race, half a second far below the course is enough if the way back up is long,
+  it does not have to land; outside the room counts at once, and in the other modes that is a wreck), when it lies on its
+  side, or after 6 seconds of trying without moving. A car that hangs with half of its wheels in
   the air counts as stuck without anybody pressing a pedal.
 * The hint with the key comes after 1.6 seconds of pushing the pedal without moving, or after 6 within 18 units. People rock to
   and fro in a gap, and every time that starts the clock of the automatic help anew. The help itself does not get such a wide

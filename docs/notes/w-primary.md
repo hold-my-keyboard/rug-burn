@@ -36,6 +36,7 @@
 * Every primary shows its heat on the gun, in nodes `Hot_*` made of `HotMetal`: the barrel tips of the
   gatling, the liner behind the slots of the cannon's brake, the rail ends of the zapper, the burner of the
   torch, the motors of the saw launcher. Cold they are blued steel, near the overheat limit they glow.
+* The wheels of the saw launcher turn slowly by themselves and rev up as the blade is charged and when it leaves.
 * Below 0.76 a weapon keeps inside the slot of a tank turret (half width 0.54, wall 0.79 behind, corners
   rounded with 0.28); `wrig.report` warns. The biggest recoil that fits is 0.2 (cannon).
 * One colour and one big object per weapon, readable from behind: orange tin of nails, five red shells on
