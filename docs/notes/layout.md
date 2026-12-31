@@ -71,21 +71,21 @@ Files: `crates/arena_bedroom` and `core_sim/src/{arena,nav}.rs`.
 
 * `cargo run -p arena_bedroom --example plan -- --out captures/plan.png [--top 40] [--bare]`: map from above and all problems.
 * `--example probe -- --x " -20,20" --z "0,40" --step 2 [--top 40]`: grid of ground heights. `--example stats`: counts and times.
-* `cargo test -p arena_bedroom --test links -- --nocapture`: a follower drives every link with every shell that may use
+* `tools/game test arena_bedroom links:: --no-capture`: a follower drives every link with every shell that may use
   it. `GAME_SHELLS=dustmite,longhaul` picks shells, `GAME_LINK="hx3 hb1"` traces one link.
-* `--test drops`: cars fall on a grid over the whole room and must drive away. `GAME_SHELLS=all`.
-* `--test pockets`: searches the whole room for places that a car drives or falls into and cannot leave, with the smallest,
+* `tools/game test arena_bedroom drops::`: cars fall on a grid over the whole room and must drive away. `GAME_SHELLS=all`.
+* `pockets::`: searches the whole room for places that a car drives or falls into and cannot leave, with the smallest,
   the highest and the widest car. No physics, only a grid of all spots where the car fits and the ways between them, so it
   takes five seconds. It also prints the places a car only gets into when it is thrown there. `drops` does not see a pit in
   which a car can still move: there 8 units count as away.
 * `--example settle -- --scene topple`: does everything come to rest again? Wakes, pushes, drops, blasts or scatters all loose
   things, or sends cars through them, and names whoever still moves in the last five seconds. `--trace 12` follows one thing
   with all its contacts.
-* `--test cloth`: no cloth goes through furniture or lies in one plane with it, in the room and in the closet at every
+* `cloth::`: no cloth goes through furniture or lies in one plane with it, in the room and in the closet at every
   swing. `--example clip` lists such places with numbers, `-- --closet` prints how far each garment can swing (for the lists
   in `clothes.rs`), and `-- --picture out.png --camera "x,y,z:tx,ty,tz"` draws the room in plain colours in a second, without a
   graphics card.
-* `--test links` and `--test drops` take three shells unless told otherwise; all twelve take seven minutes for the links.
+* `links::` and `drops::` take three shells unless told otherwise; all twelve take seven minutes for the links.
 
 ## Decisions
 

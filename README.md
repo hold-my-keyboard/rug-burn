@@ -80,13 +80,12 @@ On 22 December 2026 Opus 5.6 rebuilt the way the game mixes and times its sound:
   from the exhaust go by the same gears.
 * **Music** goes from the bare groove to the whole band on a bar line when a fight begins, and back again when it is over.
 
-The sounds in this repository are others: 342 effects, a song for the title screen and one for each class of car in the garage, all
-[made in Faber Studio](docs/notes/sounds.md) since 30 December. The music of the matches is still
-[computed in Rust](docs/notes/audio.md), one tune for all of them, and nobody comments on the match.
+The sounds in this repository are others: 347 effects, a song for the title screen, one for each class of car in the garage and one
+for the matches, all [made in Faber Studio](docs/notes/sounds.md) since 30 December. Nobody comments on the match in them.
 
 **The film sounds different.** Its sounds and its announcer come from ElevenLabs, most of its music from Suno. The terms allow them
-inside a finished game but not as loose files for everybody, so they are not here. Opus
-cannot hear, so another AI, Gemini Neon, listened to them and helped to choose:
+inside a finished game but not as loose files for everybody, so they are not here.
+Another AI, Gemini Neon, listened to them and helped to choose:
 [what it was asked, what it said, and how far to trust it](docs/notes/listening.md).
 
 ### The third pass: how it drives
@@ -105,7 +104,7 @@ cars that were shrunk together with their weight.**
 * **Your call**: Settings, Driving has a slider for speed, grip, steering, weight, bounce, lane help and aim help, also in the
   middle of a match. Online everybody drives with the normal numbers.
 
-Opus cannot play either, so it wrote a stand-in: a driver with a keyboard who sees everything a fifth of a second late and never
+To measure all of that, Opus wrote a stand-in for a player: a driver with a keyboard who sees everything a fifth of a second late and never
 lets go of the gas. All twelve cars, the first night against now:
 
 | | First night | Now |
@@ -136,6 +135,17 @@ stretched them. On the same day Opus 5.6 went through that as well:
 * **Blocks lie still** again after somebody knocked them over, where they used to tremble for ever, and clothes no longer reach
   through wood.
 
+### The fifth pass: cars that fly, sounds that hit, a song for the fight
+
+On 30 December the person asked for more fun, and got a different game:
+
+* **Every car jumps and flies.** Boost in the air is a rocket, and the car goes where you look. More than sixty bottles of fuel lie on
+  the roads and hang between the furniture, and four superchargers where only good pilots get.
+* **Saw blades fly** and can be charged, and Q and E throw a car into a powerslide.
+* **Every sound is a recording now**, and the matches have a song of their own. Nothing is computed any more: the first set was, and a
+  listener who did not know which was which gave it 2.4 of 10. The new one got 7.7.
+* **Building got fast.** The client is ten crates instead of one, a change is ready to play in seconds, and 1,300 small tests run in five.
+
 ## Play it
 
 You need **Linux**, a graphics card with a current **Vulkan** driver, and [Rust](https://rustup.rs), which fetches the right
@@ -155,12 +165,13 @@ On **Arch Linux** you can install it instead, as a real package:
 ```bash
 git clone https://github.com/hold-my-keyboard/rug-burn
 cd rug-burn
-tools/game install
+tools/game install --full
 ```
 
-This runs `makepkg -si` with [this PKGBUILD](tools/arch/PKGBUILD): it fetches what the build needs, builds the game and has
+This runs `makepkg` with [this PKGBUILD](tools/arch/PKGBUILD): it fetches what the build needs, builds the game and has
 pacman install it, which asks for your password. Then **Rug Burn** is among your games and `rug-burn` starts it in a terminal.
-The same command again updates it after a `git pull`, and `sudo pacman -R rug-burn` removes it.
+The same command again updates it after a `git pull`, and `sudo pacman -R rug-burn` removes it. Without `--full` it installs a
+quick build for trying out changes, which is optimised less and can be remote controlled from the same computer.
 
 > [!NOTE]
 > It does not sound like the film. The sounds, the announcer and the songs of the film are not in this repository
@@ -192,12 +203,17 @@ Everything can be changed in Settings, Controls. How the cars drive and how much
 | :-- | :-- | :-- |
 | Drive, brake and reverse | W, S or arrow keys | right and left trigger |
 | Steer | A, D or arrow keys | left stick |
-| Sideways (loaders and hovercraft) | Q, E, or Space with A, D | D-pad left and right, or X with the stick |
+| Sideways on rollers (Forkful) | left Ctrl with A, D | X with the stick |
 | Aim | mouse | right stick |
 | Main weapon | left mouse button | right shoulder button |
 | Tactical item | right mouse button | left shoulder button |
-| Boost | left Shift | A, or press the left stick |
-| Handbrake | Space | X |
+| Boost | left Shift | B, or press the left stick |
+| Jump; hold for higher, again in the air for a second jump, with a side for a dodge | Space | A |
+| Fly: boost in the air | the mouse steers, the car goes where you look | right stick |
+| Let go of the car in the air, to aim and shoot | hold left Ctrl | hold X |
+| Roll in the air, flip backwards | A and D, S | left stick, left trigger |
+| Powerslide to the left or right; sideways in a hovercraft | Q, E | D-pad left and right |
+| Handbrake | left Ctrl | X |
 | Special move of the car | F | Y |
 | Back onto the wheels | R | D-pad up |
 | Look back | C | press the right stick |
@@ -328,12 +344,14 @@ is the game's own and off until you turn it on. How all of that works: [RENDERIN
 | `bot_ai` | bots that plan routes over jumps, aim ahead, and fight like their class should |
 | `net_sync` | the server, prediction and correction for the players, lobby |
 | `render_rt` | ray-traced light, denoiser, upscaler, materials, lens |
-| `sound_gen`, `sound_files` | the mixer, the music of the matches and a computed stand-in for every effect; a reader for the recorded sounds and songs |
-| `game_client` | menus, garage, camera, HUD, effects: the game |
+| `sound_gen`, `sound_files` | the mixer and what bends recordings to what a car does; a reader for the sounds and songs |
+| `client_*` | the parts of the client: keys, interface kit, cars, camera, sound, effects, HUD, garage, menus |
+| `game_client` | puts all of it together: the game |
 
 * **Computed in Rust when the game first starts**: the furniture, the stunt track, blocks, books and most toys, every
-  texture of every surface, the light of the room, and the music of the matches.
-* **Made in Faber Studio**: the sound effects, from recipes in `tools/audio`, and the songs of the title screen and the garage.
+  texture of every surface, and the light of the room.
+* **Made in Faber Studio**: the sound effects, generated by Stable Audio 3 from the prompts in `tools/audio/catalog`, and all
+  music, written note by note. Powered by Stability AI.
 * **Built in Blender by scripts**, never by hand: cars, weapons, pickups, bedding, clothes and soft toys, smoke and fire
   (`tools/blender`, results in `assets/`). Blender is only needed to change them.
 * **Made by others**: the engine and its packages, and the fonts Noto Sans and Noto Serif.

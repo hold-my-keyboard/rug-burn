@@ -4,7 +4,7 @@
 //! The real room without pictures. After a second something happens to every cluster of props (`--scene`), then the
 //! program only looks on. In a good room everything sleeps in the end, and nothing creeps on the way there.
 
-#[path = "../tests/common/mod.rs"]
+#[path = "../tests/all/common/mod.rs"]
 mod common;
 
 use arena_bedroom::ArenaPlugin;

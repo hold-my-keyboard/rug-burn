@@ -192,6 +192,7 @@ SOUNDS = [
         level=-3, takes=["3dXgvzLZQRHcHFvx1vL9"], only=True, longest=0.5, punch=SNAP,
     ),
     # ---- air cushion (a flat tyre slaps once per turn of the wheel: the mixer makes that itself) ----
+    sound("roll/wind", LOOP, 1, "Strong wind rushing past at high speed, smooth and steady, constant", level=-8, texture=True, length=10),
     sound(
         "roll/air_cushion", LOOP, 1,
         "Powerful air blower skimming a surface, roaring air, flapping, constant",

@@ -1,12 +1,12 @@
 //! The match that is being played: starts it, ends it, pauses it.
 
 use super::shaders::ShaderBacklog;
-use super::{Curtain, Go};
-use crate::cli::Args;
-use crate::prefs::{PlayerBuild, Profile};
-use crate::state::{AppState, MatchView, PauseState};
-use crate::vehicles::VehicleAssets;
+use super::{Curtain, Go, Playing};
 use bevy::prelude::*;
+use client_base::cli::Args;
+use client_base::prefs::{PlayerBuild, Profile};
+use client_base::state::{AppState, MatchView, PauseState};
+use client_cars::vehicles::VehicleAssets;
 use core_sim::prelude::*;
 use render_rt::prelude::SurfaceLibrary;
 
@@ -22,26 +22,6 @@ const LONGEST_WAIT: f32 = 10.0;
 const QUIET_FRAMES: u32 = 4;
 /// The name under which this module holds the curtain.
 const HOLD: &str = "match";
-
-/// What kind of match is running, and how to start the same one again.
-#[derive(Resource, Clone, Debug, Default, PartialEq)]
-pub enum Playing {
-    #[default]
-    Nothing,
-    /// Offline against bots.
-    Solo(MatchConfig),
-    /// Alone in the room with the build from the garage.
-    TestDrive,
-    /// The server decides.
-    Online,
-}
-
-impl Playing {
-    /// This computer runs the simulation, so pausing can stop it.
-    pub fn is_offline(&self) -> bool {
-        !matches!(self, Self::Online)
-    }
-}
 
 /// Goes into a match, or starts the next one if there is one already.
 pub fn begin(world: &mut World, playing: Playing) {

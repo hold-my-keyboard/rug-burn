@@ -59,6 +59,8 @@ pub struct VehicleStats {
 
     /// Boost thrust in units/s².
     pub boost_thrust: f32,
+    /// Push of the boost in flight, in weights of the car. See [`Air::rocket`](crate::vehicle::Air).
+    pub rocket: f32,
     /// Seconds of boost in a full tank.
     pub boost_seconds: f32,
     /// Seconds to refill the tank from empty.
@@ -112,7 +114,7 @@ impl VehicleStats {
             torque_fall: 0.42,
             stall_push: 1.0,
             throttle_lag: 0.06,
-            boost_top: 1.35,
+            boost_top: 1.5,
             grip: BASE_GRIP * spec.grip,
             steer: spec.steer_degrees.to_radians(),
             turn: handling.turn,
@@ -123,9 +125,10 @@ impl VehicleStats {
             climb: handling.climb,
             hit_points: spec.hit_points,
             armor: spec.armor,
-            boost_thrust: spec.acceleration * 0.85 + 12.0,
-            boost_seconds: 2.2,
-            boost_refill: 9.0,
+            boost_thrust: spec.acceleration * 1.1 + 16.0,
+            rocket: handling.air.rocket,
+            boost_seconds: 5.0,
+            boost_refill: 6.0,
             engine_heat: 0.035,
             // Running close to the heat limit leaves little cooling to spare.
             cooling: 0.16 + 0.10 * (1.0 - used.heat / limit.heat),
@@ -178,8 +181,8 @@ impl VehicleStats {
                 stats.drive_force *= 0.95;
                 stats.top_speed *= 0.97;
                 stats.boost_thrust *= 1.55;
-                stats.boost_seconds *= 1.35;
-                stats.boost_top = 1.5;
+                stats.boost_seconds *= 1.25;
+                stats.boost_top = 1.65;
                 stats.engine_heat *= 1.15;
             }
         }

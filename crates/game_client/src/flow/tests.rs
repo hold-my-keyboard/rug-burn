@@ -1,17 +1,17 @@
 //! The way through the screens and matches, in an app without a window. What comes must also go.
 
 use super::{Curtain, Go, Playing, with_command_line};
-use crate::cli::Args;
-use crate::prefs::{PlayerBuild, Profile};
-use crate::state::{AppState, MatchView, PauseState};
-use crate::ui::UiModal;
-use crate::vehicles::VehicleAssets;
 use argh::FromArgs;
 use avian3d::prelude::*;
 use bevy::ecs::resource::IsResource;
 use bevy::prelude::*;
 use bevy::state::app::StatesPlugin;
 use bevy::time::TimeUpdateStrategy;
+use client_base::cli::Args;
+use client_base::prefs::{PlayerBuild, Profile};
+use client_base::state::{AppState, MatchView, PauseState};
+use client_cars::vehicles::VehicleAssets;
+use client_ui::UiModal;
 use core_sim::arena::SpawnPoint;
 use core_sim::layers::world_layers;
 use core_sim::prelude::*;

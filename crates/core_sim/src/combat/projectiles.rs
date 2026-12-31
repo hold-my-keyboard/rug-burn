@@ -116,8 +116,8 @@ pub fn fly_shells(
     }
 }
 
-/// Saw blades ride along the ground, climb what is lower than their axle, bounce off walls and
-/// go through whoever is in the way.
+/// Saw blades fly and fall. Once one touches the ground it rolls: it climbs what is lower than its axle and
+/// flies on over edges. They bounce off walls and go through whoever is in the way.
 pub fn ride_saws(
     mut commands: Commands,
     field: Field,
@@ -154,18 +154,24 @@ pub fn ride_saws(
         }
 
         let mut going = velocity.0;
-        going.y -= SHELL_GRAVITY * TICK;
-        // Hold the blade its own radius above the ground, and lead it along slopes.
+        going.y -= SAW_GRAVITY * TICK;
+        // On the ground it is held its own radius above it and led along slopes. In the air nothing pulls it
+        // down but its weight, however close to the ground it goes.
+        let snap = if blade.grounded { SAW_GROUND_SNAP } else { 0.0 };
         let probe = at.0 + Vec3::Y * SAW_RADIUS;
         let below = field.space().cast_ray(
             probe,
             Dir3::NEG_Y,
-            SAW_RADIUS * 2.0 + SAW_GROUND_SNAP - (going.y * TICK).min(0.0),
+            SAW_RADIUS * 2.0 + snap - (going.y * TICK).min(0.0),
             true,
             &ground_filter(),
         );
-        blade.grounded = below.is_some_and(|b| b.normal.y > SAW_STEEPEST);
-        if let Some(ground) = below.filter(|b| b.normal.y > SAW_STEEPEST) {
+        let below = below
+            .filter(|b| b.normal.y > SAW_STEEPEST)
+            // One that is on its way up has not landed.
+            .filter(|b| blade.grounded || going.dot(b.normal) < 0.0);
+        blade.grounded = below.is_some();
+        if let Some(ground) = below {
             at.0.y = probe.y - ground.distance + SAW_RADIUS;
             let into = going.dot(ground.normal).min(0.0);
             going -= ground.normal * into;
@@ -179,7 +185,8 @@ pub fn ride_saws(
         let mut ignore: SmallVec<[Entity; 6]> = cuts.0.iter().map(|(e, _)| *e).collect();
         ignore.extend(owner);
         let step = going.length() * TICK;
-        if let Some(hit) = field.ball(SAW_RADIUS * 0.5, at.0, going, step, &ignore) {
+        let reach = SAW_REACH[usize::from(blade.grounded)];
+        if let Some(hit) = field.ball(SAW_RADIUS * reach, at.0, going, step, &ignore) {
             let direction = going.normalize_or(Vec3::NEG_Z);
             let friend = matches!(hit.what, Struck::Machine(m) if !field.roster.hostile(blade.owner, m.slot));
             if friend {
@@ -197,7 +204,12 @@ pub fn ride_saws(
                 }
                 going *= SAW_CUT_SLOWDOWN;
             } else if hit.normal.y <= SAW_STEEPEST {
-                let wall = hit.normal.with_y(0.0).normalize_or(-direction);
+                // On its rim it stays there. In the air it comes back from the ceiling as well.
+                let wall = if blade.grounded {
+                    hit.normal.with_y(0.0).normalize_or(-direction)
+                } else {
+                    hit.normal
+                };
                 let into = going.dot(wall);
                 if into < 0.0 {
                     going = (going - 2.0 * into * wall) * SAW_BOUNCE_KEEP;

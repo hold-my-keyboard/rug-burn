@@ -3,10 +3,10 @@
 //! puts the player into another car.
 
 use super::{Go, config_from, with_command_line};
-use crate::cli::Args;
-use crate::prefs::{PlayerBuild, Profile};
-use crate::state::AppState;
 use bevy::prelude::*;
+use client_base::cli::Args;
+use client_base::prefs::{PlayerBuild, Profile};
+use client_base::state::AppState;
 use core_sim::prelude::*;
 use net_sync::server::ServerSettings;
 use net_sync::{NetCommand, NetStatus};

@@ -45,6 +45,8 @@ pub struct SpawnPoint {
 pub struct PickupPad {
     pub position: Vec3,
     pub kind: PickupKind,
+    /// `position` is the middle of the item itself, high above any ground.
+    pub air: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

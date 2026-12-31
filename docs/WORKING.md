@@ -6,9 +6,9 @@ For whoever opens it next, a person or an assistant. What the game is and how to
 ## The way of working here
 
 * **All edits first, then one build and one test.** Think a change through to its end, read the code again like a
-  compiler, then build once. A build takes minutes, a loop of small edits and builds takes days.
-* **Somebody may be using this computer.** An assistant takes a small share of the processor (`jobs = 4` under `[build]`
-  in a private `.cargo/config.toml`, `nice`), opens no window, makes no sound and stops only processes it started.
+  compiler, then build once.
+* **Somebody may be using this computer.** Build and test through `tools/game`, which takes half of the cores and leaves the
+  other half alone. An assistant opens no window, makes no sound and stops only processes it started.
 * **With two graphics cards, leave the strong one to the person.** Tests, pictures and Blender take the card named by
   `GAME_GPU`, for example from a file `.dev-env` with the line `GAME_GPU="3090 Ti"`. Without it the game takes the
   strongest card.
@@ -25,7 +25,9 @@ For whoever opens it next, a person or an assistant. What the game is and how to
 | To | |
 | :-- | :-- |
 | check types, format and lints | `tools/game check` |
-| test, without a window or a graphics card | `tools/game test`, or `tools/game test core_sim bot_ai` |
+| test after a change, without a window or a graphics card | `tools/game test`: the small tests, a few seconds |
+| run every test, before a release or a push | `tools/game test --all`: about a minute |
+| run one test | `tools/game test core_sim flight::`: a crate and a part of its name |
 | play | `tools/game play [game options]` |
 | get a picture without a window | `tools/game shot out.png [game options]` |
 | measure | `tools/game bench out.json [game options]` |
@@ -33,13 +35,31 @@ For whoever opens it next, a person or an assistant. What the game is and how to
 | play over the network against yourself | `tools/game online captures/online` |
 | build a model again and see it | `tools/game model vehicles/brickhouse --preview`, pictures in `captures/models/` |
 | see a model in the game's light | `tools/game shot out.png --scene viewer --model vehicles/brickhouse.glb` |
-| make sound effects again in Faber Studio ([how](notes/sounds.md)) | `tools/audio/faber_sfx.py --only NAME`, then `--manifest-only` and `tools/game test sound_files` |
+| make sound effects again in Faber Studio ([how](notes/sounds.md)) | `tools/audio/generate.py NAME`, `tools/audio/listen.py NAME`, `tools/audio/build.py NAME`, then `tools/game test sound_files` |
 | let bots fight or race each other, much faster than in reality | `cargo run --profile play -p bot_ai --example league -- --mode race --seeds 4` |
 | find invisible walls, and visible things a car drives through | `cargo run --profile play -p arena_bedroom --example walls` |
 | make a release | `tools/game release` |
-| install the finished game on Arch Linux | `tools/game install` |
+| install the game on Arch Linux, to try it out | `tools/game install` |
+| install it as others get it | `tools/game install --full` |
 
 Game options, remote control and films: [PLAYTESTING.md](PLAYTESTING.md).
+
+## How it builds
+
+* **Half of the cores, whatever computer it is.** `half` in [tools/cores.sh](../tools/cores.sh) shows a command only that many, so
+  compilers, linkers and tests all keep to it.
+* **Quick builds** are for this computer alone: tests, `tools/game play`, pictures and `tools/game install`. They use a preview
+  compiler, which reads the code on many cores at once, Cranelift instead of LLVM for our own code in tests, and the linker mold
+  ([tools/quick.toml](../tools/quick.toml)). Where one of these is not installed they are ordinary builds. To install them on Arch:
+  `sudo pacman -S --needed clang mold`, and `rustup toolchain install` with the name in `tools/cores.sh`, `--profile minimal` and the
+  components `clippy rustfmt rust-src rustc-codegen-cranelift-preview`.
+* **What others get** is built by the compiler in `rust-toolchain.toml`, without any of this: `tools/game release`.
+* **The client is ten crates**, not one. A change in the HUD compiles the HUD and links the game. So whatever two screens share goes
+  into `client_base` or `client_ui`, and a screen never uses another one.
+* **Every crate has one test program**, `tests/all/`: linking the engine takes longer than most tests. `cargo-nextest` runs them side
+  by side, each one alone in a program run of its own, so a test cannot leave anything behind for the next.
+* **The tests have two levels** ([.config/nextest.toml](../.config/nextest.toml)). A test that plays, with bots, a room full of cars
+  or a server, belongs to the big ones, which only `--all` runs. Building and installing never run a test.
 
 ## Where things are
 
@@ -50,8 +70,9 @@ Game options, remote control and films: [PLAYTESTING.md](PLAYTESTING.md).
 | `crates/arena_bedroom` | the room: what stands where, roads, hazards |
 | `crates/asset_gen` | shapes and textures made in code, loading of models, the cache on disk |
 | `crates/render_rt`, `vendor/room_solari` | the picture; ray-traced light |
-| `crates/sound_gen`, `crates/sound_files` | the mixer, computed sounds and music; a reader for the recorded ones |
-| `crates/game_client` | the game itself: menus, garage, camera, keys, HUD, effects |
+| `crates/sound_gen`, `crates/sound_files` | the mixer and what bends recordings to the cars; a reader for the files |
+| `crates/client_*` | the parts of the client: keys and settings, interface kit, cars, camera, sound, effects, HUD, garage, menus |
+| `crates/game_client` | the game itself: puts them together, loads, starts matches |
 | `assets/`, `tools/blender`, `tools/audio` | finished models, sounds and songs, and the scripts that make them |
 | `docs/notes/` | a page per part: how it works and why. Keep them true when you change something |
 | `TODO.md` | what is known to be wrong or missing |
@@ -86,5 +107,5 @@ Game options, remote control and films: [PLAYTESTING.md](PLAYTESTING.md).
 * **The release is a different build**: without the feature `dev`, with only warnings in its log, and with files
   beside the program instead of in the workspace. `tools/game release` tries it out; `cargo check -p game_client
   --no-default-features` is the quick look.
-* **Disk space**: `target/` grows to 40 GB and more, `~/.cache/rug-burn` by about 1 GB with every new generation
+* **Disk space**: `target/` grows to 100 GB and more, `~/.cache/rug-burn` by about 1 GB with every new generation
   of textures. A full disk shows up as strange errors of the linker.

@@ -1,6 +1,6 @@
-//! Boost, heat, hops, and getting back on the wheels.
+//! Boost, heat, and getting back on the wheels.
 
-use super::handling::Handling;
+use super::jets::FLIGHT_BURN;
 use super::{DriveInput, Simulated, Vehicle, VehicleState, Wheels};
 use crate::combat::Status;
 use crate::shells::ShellSpec;
@@ -41,9 +41,6 @@ const RESET_LIFT: f32 = 2.0;
 /// Turn in rad/s² per second on the side that rolls a car back by itself.
 const ROLL_BACK: f32 = 45.0;
 
-/// Seconds between two hops.
-const HOP_REST: f32 = 1.1;
-
 pub fn tick_boost_and_heat(
     mut vehicles: Query<(&DriveInput, &VehicleStats, &Status, &mut VehicleState), With<Simulated>>,
 ) {
@@ -51,8 +48,13 @@ pub fn tick_boost_and_heat(
         let wants = input.boost && !state.overheated && status.emp <= 0.0;
         let enough = if state.boosting { 0.0 } else { BOOST_START };
         state.boosting = wants && state.boost > enough;
+        // In flight the tank only empties. Otherwise everybody would hover.
+        let flying = state.leap.flying && state.grounded == 0;
         let tank = if state.boosting {
-            state.boost - TICK / stats.boost_seconds
+            let burn = if flying { FLIGHT_BURN } else { 1.0 };
+            state.boost - burn * TICK / stats.boost_seconds
+        } else if flying {
+            state.boost
         } else {
             state.boost + TICK / stats.boost_refill
         };
@@ -68,26 +70,6 @@ pub fn tick_boost_and_heat(
         } else if state.heat < COOLED_DOWN {
             state.overheated = false;
         }
-    }
-}
-
-/// Light shells jump on the class action.
-pub fn hop(
-    mut vehicles: Query<
-        (&Vehicle, &DriveInput, &Status, &mut VehicleState, Forces),
-        With<Simulated>,
-    >,
-) {
-    for (vehicle, input, status, mut state, mut forces) in &mut vehicles {
-        state.hop = (state.hop - TICK).max(0.0);
-        let jump = Handling::of(vehicle.shell.class()).hop;
-        let ready = state.hop <= 0.0 && state.grounded >= 2 && state.flip <= 0.0;
-        if jump <= 0.0 || !input.action || !ready || status.glued > 0.0 {
-            continue;
-        }
-        state.hop = HOP_REST;
-        let up = (forces.rotation() * Vec3::Y).lerp(Vec3::Y, 0.5);
-        *forces.linear_velocity_mut() += up * jump;
     }
 }
 

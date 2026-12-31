@@ -75,7 +75,7 @@ The numbers (size box, wheels, mounts, lights, exhausts) are in `tools/blender/c
 from [shells.rs](../crates/core_sim/src/shells.rs). The body must fit `size`, stand at the right height
 over the wheels, leave room for wheel travel and steering, and have its lights, exhausts and mounts where
 the table says. If a number makes a good model impossible, change it in `shells.rs`, then regenerate the
-JSON; the test `core_sim/tests/contract.rs` fails while its measures are old.
+JSON; the test `core_sim/tests/all/contract.rs` fails while its measures are old.
 
 | Node | Meaning |
 | :-- | :-- |
@@ -126,7 +126,7 @@ Tactical items use the same nodes. Two of them need more than a file name:
   node `Blade` slides up or down to the height of the car. `asset_gen::tactical` picks and adjusts it.
 * The sentry trailer is its own ammunition: `Ammo_0` is the whole trailer, `Base` the hitch plate that stays
   on the truck. The empty `Ground` lies under its gun, where the simulation has the position of a `Sentry`.
-  `game_client::items::Towed` works out how it follows its truck; the numbers of pin, axle and wheels in
+  `client_cars::items::Towed` works out how it follows its truck; the numbers of pin, axle and wheels in
   `items/tow.rs` and in the Blender script have to agree.
 
 Projectiles are `assets/models/weapons/shot_<kind>.glb`, world size, facing forward; a mine stands on its

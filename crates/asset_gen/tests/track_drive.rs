@@ -10,6 +10,7 @@ use bevy::time::TimeUpdateStrategy;
 use core_sim::arena::{Volume, VolumeEffect};
 use core_sim::prelude::*;
 use core_sim::vehicle::vehicle_bundle;
+use rayon::prelude::*;
 use std::time::Duration;
 
 /// Seconds a car gets to settle on the track before anything is measured.
@@ -253,7 +254,7 @@ fn start() -> Walk {
 #[test]
 fn a_straight_feels_like_one_piece() {
     let track = on_floor(&start().straight(420.0).finish());
-    for shell in Shell::ALL {
+    Shell::ALL.into_par_iter().for_each(|shell| {
         let trip = drive(&track, shell, FULL, 20.0);
         assert!(trip.finished, "{shell:?}: {trip:?}");
         assert!(trip.high < 0.35 && trip.low > -0.35, "{shell:?}: {trip:?}");
@@ -262,7 +263,7 @@ fn a_straight_feels_like_one_piece() {
             trip.aside < 1.0 && trip.upright > 0.99,
             "{shell:?}: {trip:?}"
         );
-    }
+    });
 }
 
 #[test]
@@ -277,11 +278,11 @@ fn every_car_takes_banked_curves_at_full_speed() {
             .straight(30.0)
             .finish();
         let track = on_floor(&route);
-        for shell in Shell::ALL {
+        Shell::ALL.into_par_iter().for_each(|shell| {
             let trip = drive(&track, shell, FULL, 25.0);
             assert!(trip.finished, "radius {radius}, {shell:?}: {trip:?}");
             assert!(trip.upright > 0.75, "radius {radius}, {shell:?}: {trip:?}");
-        }
+        });
     }
 }
 
@@ -299,13 +300,13 @@ fn rails_hold_a_car_whose_driver_lets_go() {
         ..FULL
     };
     let only = std::env::var("GAME_SHELL").ok();
-    for shell in Shell::ALL {
+    Shell::ALL.into_par_iter().for_each(|shell| {
         if only.as_ref().is_some_and(|o| o != shell.spec().slug) {
-            continue;
+            return;
         }
         let trip = drive(&track, shell, asleep, 25.0);
         assert!(trip.finished, "{shell:?}: {trip:?}");
-    }
+    });
 }
 
 #[test]
@@ -324,10 +325,10 @@ fn every_car_climbs_the_spiral_and_comes_down_again() {
     for (name, route) in [("up", up), ("down", down)] {
         println!("{name}");
         let track = on_floor(&route);
-        for shell in Shell::ALL {
+        Shell::ALL.into_par_iter().for_each(|shell| {
             let trip = drive(&track, shell, FULL, 45.0);
             assert!(trip.finished, "{name}, {shell:?}: {trip:?}");
-        }
+        });
     }
 }
 
@@ -346,16 +347,16 @@ fn the_loop_works_for_every_car_after_a_booster() {
             .straight(40.0)
             .finish();
         let track = on_floor(&route);
-        for shell in Shell::ALL {
+        Shell::ALL.into_par_iter().for_each(|shell| {
             if only.as_ref().is_some_and(|o| o != shell.spec().slug)
                 || class(shell) == VehicleClass::Tank
                 || (class(shell) == VehicleClass::BigRig) != trucks
             {
-                continue;
+                return;
             }
             let trip = drive(&track, shell, FULL, 15.0);
             assert!(trip.finished, "{shell:?}: {trip:?}");
-        }
+        });
     }
 }
 
@@ -379,8 +380,8 @@ fn the_jump_lands_on_the_far_side() {
         speed: 60.0,
         ..FULL
     };
-    for shell in Shell::ALL {
+    Shell::ALL.into_par_iter().for_each(|shell| {
         let trip = drive(&track, shell, careful, 15.0);
         assert!(trip.finished, "{shell:?}: {trip:?}");
-    }
+    });
 }

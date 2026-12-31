@@ -133,6 +133,11 @@ fn lay(
     out: &mut Effects,
 ) {
     let spec = item_of(glob.kind).spec();
+    let radius = if glob.power >= SUPER_POWER {
+        spec.radius * SUPER_SIZE
+    } else {
+        spec.radius
+    };
     let mut mine: Vec<(f32, Entity)> = patches
         .iter()
         .filter(|(_, p)| p.owner == glob.owner)
@@ -148,7 +153,7 @@ fn lay(
         GroundPatch {
             surface,
             owner: glob.owner,
-            radius: spec.radius,
+            radius,
             time_left: spec.life,
             burning: 0.0,
             lit_by: None,
@@ -161,7 +166,7 @@ fn lay(
     out.fx.write(FxCue::PatchLaid {
         surface,
         point,
-        radius: spec.radius,
+        radius,
     });
 }
 

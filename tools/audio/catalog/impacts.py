@@ -100,6 +100,8 @@ SOUNDS = [
         takes=["A3LZ2Whitqi5cGiYNrAg", "lbAZlnIkSZD3Vy9FYUlQ"], only=True, longest=1, punch=TAP,
     ),
     sound("prop/marble_roll", LOOP, 1, "Heavy glass marble rolling on a wooden floor, smooth low steady rolling rumble, constant, close-mic, dry", level=-3),
+    sound("prop/can_roll", LOOP, 1, "Empty aluminum can rolling on a wooden floor, light tinny rattle, constant", level=-3),
+    sound("prop/ball_roll", LOOP, 1, "Rubber ball rolling on a wooden floor, soft hollow rumble, constant", level=-5),
     sound(
         "hit/pencil_light", HIT, 5,
         "Pencil snapped against wood, saturated, tight snapping transient, dry tick",

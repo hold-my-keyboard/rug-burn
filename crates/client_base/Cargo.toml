@@ -1,0 +1,25 @@
+[package]
+name = "client_base"
+description = "What every part of the client shares: command line, screens, settings, keys, and the types they talk with."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+core_sim.workspace = true
+sound_files.workspace = true
+net_sync.workspace = true
+render_rt.workspace = true
+# With this everything that builds on the client gets the same engine.
+bevy = { workspace = true, features = ["3d", "ui", "x11", "wayland", "system_clipboard"] }
+leafwing-input-manager.workspace = true
+serde.workspace = true
+ron.workspace = true
+argh.workspace = true
+dirs.workspace = true
+
+[lints]
+workspace = true

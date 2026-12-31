@@ -35,7 +35,7 @@ This page keeps decisions and measurements.
 - One snapshot per tick (`field`), one memory per seat (`Brain`, on the seat entity, so it survives
   the car). `mind::assign` gives a brain to every seat with `Combatant::bot` or `Autopilot` and takes it
   away when a person takes over. All bots think in parallel, each with its own dice; then `mind::act`
-  writes `DriveInput` in seat order. The same seed gives the same match (`tests/replay.rs`).
+  writes `DriveInput` in seat order. The same seed gives the same match (`tests/all/replay.rs`).
 - Roads: `RoadMap` is compiled from `ArenaInfo::nav` whenever it changes. Travel time per car
   (`Mobility`, from its `VehicleStats`) is the cost, plus danger, whims and recent failures.
   Without a graph bots drive by eye, so any test arena works.
@@ -59,9 +59,9 @@ This page keeps decisions and measurements.
   too (takes long), `--road "139,141"` over one of them with a trace, `--bumps` lists steps and holes
   along all roads in a minute without driving. Good for checking a level.
 - The example `season` belongs to modes: whole matches with their results and rescues.
-- `tests/course.rs`: every shell over a ramp, a gap, a drop and a booster
-  (`WATCH=Skiff cargo test -p bot_ai --test course -- --nocapture` traces one).
-  `tests/scenes.rs`: short scenes with one question each, on the small arena in `tests/playground`.
+- `tests/all/course.rs`: every shell over a ramp, a gap, a drop and a booster
+  (`WATCH=Skiff tools/game test bot_ai course:: --no-capture` traces one).
+  `tests/all/scenes.rs`: short scenes with one question each, on the small arena in `tests/all/playground`.
 - `Brain::send(roads)` makes a bot drive given roads and nothing else.
 
 ## Decisions

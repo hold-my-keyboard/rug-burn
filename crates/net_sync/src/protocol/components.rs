@@ -175,6 +175,8 @@ impl NetSentry {
 
     pub fn sentry(&self) -> Sentry {
         Sentry {
+            // Only the server shoots with it.
+            power: 1.0,
             owner: self.owner,
             target: self.target,
             yaw: unpack_angle(self.yaw),
@@ -299,6 +301,7 @@ mod tests {
     #[test]
     fn a_sentry_round_trips() {
         let sentry = Sentry {
+            power: 1.0,
             owner: SlotId(3),
             time_left: 12.3,
             yaw: -1.2,

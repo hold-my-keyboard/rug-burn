@@ -107,6 +107,7 @@ fn restore_body(mut cars: Query<(&NetPose, Body, &mut Shown), With<Simulated>>) 
         state.boost = pose.boost;
         state.heat = pose.heat;
         state.overheated = pose.overheated;
+        (state.hop, state.leap) = (pose.hop, pose.leap);
         shown.set_body(Pose::new(pose.position, pose.rotation));
         transform.translation = pose.position;
         transform.rotation = pose.rotation;

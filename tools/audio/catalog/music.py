@@ -13,7 +13,7 @@ is not in the repository, so the stretches were found with the levels and the li
 as a suggestion and drifts a little, so its bar lines were measured: (second, number of bars, tempo there).
 """
 
-from .model import SCORE, STING, TRACK, sound
+from .model import STING, TRACK, sound
 
 
 # What Suno is told in a field of its own: what follows what.
@@ -178,12 +178,6 @@ SOUNDS = [
         "for one beat, snare roll, slams back. Strips to drums and fuzz bass for four bars, then the hook "
         "returns twice as thick. Dry, sharp, punchy, thrilling.",
         takes=["eKA9IYLfyA2sEHAWXfvI"], bpm=176, bars=[(46, 2)],
-    ),
-    # The band drops on the sample after its last one.
-    sound(
-        "music/countdown", SCORE, 1,
-        "Three, two, one: toy xylophone, stomp and fuzz bass, then a snare roll and a galloping guitar, a breath, one "
-        "last blow. Written down in countin.py.",
     ),
     sound(
         "music/victory", STING, 1,

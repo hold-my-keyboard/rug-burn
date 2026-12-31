@@ -6,7 +6,7 @@
 //! has played for a while they know how late they are and tap a key for small corrections. What this one
 //! cannot do, nobody has fun with.
 
-#[path = "../tests/track/mod.rs"]
+#[path = "../tests/all/track/mod.rs"]
 mod track;
 
 use bevy::prelude::*;

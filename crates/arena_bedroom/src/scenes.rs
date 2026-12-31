@@ -172,6 +172,7 @@ mod tests {
         let pickup = Pickup {
             kind: PickupKind::Shield,
             pad: 7,
+            air: false,
             cooldown: 0.0,
         };
         let pad = world

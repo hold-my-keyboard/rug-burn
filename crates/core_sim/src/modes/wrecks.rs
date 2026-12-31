@@ -86,7 +86,7 @@ pub(super) fn read_cues(
                     stats.tally(weapon).shots += 1;
                 }
             }
-            FxCue::PickedUp { slot, .. } if live => {
+            FxCue::PickedUp { slot, kind, .. } if live && kind != PickupKind::Fuel => {
                 if let Some((_, _, mut stats, ..)) = seat(&mut seats, slot) {
                     stats.pickups += 1;
                 }

@@ -1,6 +1,6 @@
 # Vehicles on screen, and the viewer
 
-Files: `crates/game_client/src/vehicles/`, `crates/game_client/src/viewer/`.
+Files: `crates/client_cars/src/vehicles/`, `crates/client_cars/src/viewer/`.
 
 ## How it works
 
@@ -30,7 +30,7 @@ themselves (`show_simulated`).
 7. **Damage** (`damage.rs`): crumpled meshes, `PaintDamage` by side, parts taken off, flat tyres, smoke.
    What stands on a crumpled body (parts, turret, weapons, lamps, antennas) sinks in with it. Taking off sends
    `LostPart`
-   with meshes, place and motion; `vfx/debris.rs` makes it fly.
+   with meshes, place and motion; `client_vfx/src/debris.rs` makes it fly.
 8. **Lamps** (`lamps.rs`): what a lens is for follows from its material and its end of the car. Headlights
    go on by themselves under furniture and at night (five feeler rays per car, four times a second). Each
    has two lights: a narrow long beam for what is 20 to 120 units ahead, dimmed when something stands

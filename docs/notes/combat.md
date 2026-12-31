@@ -48,8 +48,8 @@ cargo run --profile play -p core_sim --example balance -- search 6     # looks f
 BALANCE_TWEAKS=file ...                                                # try numbers without compiling
 ```
 
-The drivers (`tests/support/driver.rs`) fight the way their class is meant to and aim like people: 0.17 s late, a
-wandering error that grows with how fast the target crosses the view. `tests/balance.rs` is the quick version in the
+The drivers (`tests/all/support/driver.rs`) fight the way their class is meant to and aim like people: 0.17 s late, a
+wandering error that grows with how fast the target crosses the view. `tests/all/balance.rs` is the quick version in the
 regular tests.
 
 ## Balance
@@ -79,3 +79,15 @@ A duel takes 14 seconds of contact until one of the two is wrecked, as long as b
 * `BALANCE_TWEAKS=FILE` tries numbers without a build: lines like `Dustmite 1.2` (hit points) or `HE Cannon 0.9` (damage).
 * The drivers of the duels are a model. How well they aim (`AIM_ERROR`, `AIM_LAG`) is a guess, and it decides how strong
   fast cars and fast-firing guns are. No duel uses the fork and the claw of the loaders.
+
+## Superchargers and saw blades
+
+* `PickupKind::SuperGun` and `SuperItem` hang where only good pilots get (`places.rs`) and last 15 s (`Status::super_gun`,
+  `super_item`). No heat for the gun, no ammo for the item, and per weapon: nails twice as fast, three shells, a rail that charges
+  three times as fast, a flame twice as long, three blades; missiles in pairs that lock four times as fast, three mines, puddles,
+  pulses and shoves 1.7 times as big, a sentry that hits harder. Numbers: `SUPER_*` in `tuning/rules.rs`. Damage in five seconds,
+  plain and supercharged: nails 189 and 402, cannon 302 and 959, rail 165 and 428, torch 191 and 614, saw 65 and 197, missiles 39
+  and 310, mines 73 and 544. `tools/game test core_sim combat::supercharger --no-capture` prints them.
+* A saw blade flies and falls (`SAW_GRAVITY`) and rolls once it has touched the ground. It is not held to the ground before that, or
+  it would stick to every floor it passes low over. The charge is speed only: `charge_for` says how much a distance needs.
+* In flight a turret reaches 77 degrees up and down (`IN_FLIGHT` in `turret.rs`), whatever its shell allows on the ground.

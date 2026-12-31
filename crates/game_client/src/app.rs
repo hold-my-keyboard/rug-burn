@@ -1,18 +1,17 @@
 //! Puts all the plugins together.
 
 use crate::capture::CapturePlugin;
-use crate::cli::{Args, Scene};
-use crate::prefs::{Saved, WindowPlan};
-use crate::{
-    audio, camera, crash, film, flow, garage, hud, input, items, menus, piece_view, prefs,
-    projectiles, ui, vehicles, vfx, viewer,
-};
+use crate::{crash, film, flow, piece_view};
 use avian3d::prelude::*;
 use bevy::app::{ScheduleRunnerPlugin, TaskPoolOptions, TaskPoolThreadAssignmentPolicy};
 use bevy::log::{DEFAULT_FILTER, Level, LogPlugin};
 use bevy::prelude::*;
 use bevy::window::ExitCondition;
 use bevy::winit::WinitPlugin;
+use client_base::cli::{Args, Scene};
+use client_base::prefs::{Saved, WindowPlan};
+use client_base::{input, prefs};
+use client_cars::{items, projectiles, vehicles, viewer};
 use core_sim::CoreSimPlugin;
 use render_rt::prelude::*;
 use std::path::Path;
@@ -85,19 +84,24 @@ pub fn build(args: Args) -> App {
         prefs::plugin,
         flow::plugin,
         input::plugin,
-        camera::plugin,
+        client_camera::plugin,
         vehicles::plugin,
         projectiles::plugin,
         items::plugin,
-        vfx::plugin,
+        client_vfx::plugin,
         viewer::plugin,
         piece_view::plugin,
     ));
     if !args.no_ui {
-        app.add_plugins((ui::plugin, menus::plugin, garage::plugin, hud::plugin));
+        app.add_plugins((
+            client_ui::plugin,
+            client_menus::plugin,
+            client_garage::plugin,
+            client_hud::plugin,
+        ));
     }
     if !args.mute || args.sound.is_some() {
-        app.add_plugins(audio::plugin);
+        app.add_plugins(client_audio::plugin);
     }
     if scripted || args.frames.is_some() || args.fixed_step {
         app.add_plugins((CapturePlugin, film::plugin));

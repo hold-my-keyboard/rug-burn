@@ -1,0 +1,27 @@
+[package]
+name = "client_garage"
+description = "The workbench where cars are built and painted."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+core_sim.workspace = true
+asset_gen.workspace = true
+sound_files.workspace = true
+render_rt.workspace = true
+client_base.workspace = true
+client_ui.workspace = true
+client_cars.workspace = true
+bevy.workspace = true
+dirs.workspace = true
+
+[dev-dependencies]
+arena_bedroom.workspace = true
+argh.workspace = true
+
+[lints]
+workspace = true

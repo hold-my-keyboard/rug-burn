@@ -34,6 +34,8 @@ pub struct Pull {
     pub able: bool,
     /// Seconds between two shots on this car.
     pub interval: f32,
+    /// How many times as fast it spins up or charges.
+    pub quick: f32,
 }
 
 /// Runs spin-up, charge and cooldown for one tick. Returns the strength of the shot that leaves
@@ -51,7 +53,7 @@ pub fn pull_trigger(weapon: PrimaryWeapon, gun: &mut PrimaryState, pull: Pull) -
     let shot = match weapon {
         PrimaryWeapon::NailGatling => {
             let spin = if on {
-                TICK / spec.warm_up
+                TICK * pull.quick / spec.warm_up
             } else {
                 -TICK * GATLING_SPIN_DOWN
             };
@@ -59,16 +61,27 @@ pub fn pull_trigger(weapon: PrimaryWeapon, gun: &mut PrimaryState, pull: Pull) -
             gun.firing = on && gun.charge >= GATLING_MIN_SPIN;
             (gun.firing && ready).then_some(1.0)
         }
-        PrimaryWeapon::Mortar | PrimaryWeapon::SawLauncher => {
+        PrimaryWeapon::Mortar => {
             gun.firing = false;
             (on && ready).then_some(1.0)
+        }
+        PrimaryWeapon::SawLauncher if on && ready => {
+            // Full is full: it may be held for as long as one likes.
+            gun.charge = (gun.charge + TICK * pull.quick / spec.warm_up).min(1.0);
+            gun.firing = true;
+            None
+        }
+        PrimaryWeapon::SawLauncher => {
+            let stored = std::mem::take(&mut gun.charge);
+            gun.firing = false;
+            (released && pull.able && stored > 0.0).then_some(stored)
         }
         PrimaryWeapon::Torch => {
             gun.firing = on;
             (on && ready).then_some(1.0)
         }
         PrimaryWeapon::RailZapper if on && ready => {
-            gun.charge = (gun.charge + TICK / spec.warm_up).min(1.0);
+            gun.charge = (gun.charge + TICK * pull.quick / spec.warm_up).min(1.0);
             gun.firing = true;
             None
         }
@@ -101,6 +114,15 @@ pub fn pull_trigger(weapon: PrimaryWeapon, gun: &mut PrimaryState, pull: Pull) -
 pub fn muzzle(vehicle: &Vehicle, turret: &Turret, position: Vec3, rotation: Quat) -> (Vec3, Vec3) {
     let gun = barrel(vehicle.shell, turret, position, rotation);
     (gun.muzzle, gun.direction)
+}
+
+/// The ways of all shots that leave together: one, or a flat fan of them.
+fn fan(direction: Vec3, supercharged: bool) -> impl Iterator<Item = Vec3> {
+    let count = if supercharged { SUPER_FAN } else { 1 };
+    (0..count).map(move |n| {
+        let off = n as f32 - (count - 1) as f32 / 2.0;
+        Quat::from_rotation_y(off * SUPER_FAN_ANGLE) * direction
+    })
 }
 
 /// One shot on its way out.
@@ -171,13 +193,23 @@ pub fn fire_primaries(
         let condition = primary_condition(parts);
         let worn = 1.0 + WORN_WEAPON * (1.0 - condition);
         let was_firing = gun.firing;
+        let supercharged = status.super_gun > 0.0;
         let shot = pull_trigger(
             weapon,
             &mut gun,
             Pull {
                 held: input.fire_primary,
                 able: condition > 0.0 && status.emp <= 0.0 && !state.overheated,
-                interval: spec.interval * stats.fire_interval * worn,
+                interval: spec.interval
+                    * stats.fire_interval
+                    * worn
+                    * match weapon {
+                        // Three shells at a time are enough of a change.
+                        PrimaryWeapon::Mortar => 1.0,
+                        _ if supercharged => SUPER_PAUSE,
+                        _ => 1.0,
+                    },
+                quick: if supercharged { SUPER_CHARGING } else { 1.0 },
             },
         );
         gun.spread = (spec.spread + spec.spread_growth * state.heat.max(gun.charge * 0.6)) * worn;
@@ -199,7 +231,17 @@ pub fn fire_primaries(
                 weapon,
                 from: clear_muzzle(&field, entity, &gun_at),
                 direction: gun_at.direction,
-                power: strength * if overcharged { OVERCHARGE_FACTOR } else { 1.0 },
+                // The charge of a saw is speed, not damage.
+                power: if weapon == PrimaryWeapon::SawLauncher {
+                    1.0
+                } else {
+                    strength
+                } * if overcharged { OVERCHARGE_FACTOR } else { 1.0 }
+                    * match weapon {
+                        PrimaryWeapon::Torch if supercharged => SUPER_BURN,
+                        PrimaryWeapon::RailZapper if supercharged => SUPER_RAIL,
+                        _ => 1.0,
+                    },
             };
             let jitter = shot_jitter(vehicle.slot, gun.barrel) * gun.spread;
             let direction = match weapon {
@@ -215,7 +257,8 @@ pub fn fire_primaries(
                 }
                 PrimaryWeapon::Torch => {
                     if decides {
-                        instant::flame(&field, &shot, &mut patches, &mut mines, &mut out);
+                        let reach = if supercharged { SUPER_FLAME } else { 1.0 };
+                        instant::flame(&field, &shot, reach, &mut patches, &mut mines, &mut out);
                     }
                     shot.direction
                 }
@@ -223,7 +266,7 @@ pub fn fire_primaries(
                     let arc = arc_to_aim(&field, &shot, vehicle, rotation.0);
                     let direction = scatter(arc, jitter);
                     if decides {
-                        let speed = muzzle_speed(weapon, vehicle.shell).unwrap_or(0.0);
+                        let speed = muzzle_speed(weapon, vehicle.shell, 1.0).unwrap_or(0.0);
                         let bonus = if vehicle.spec().class == VehicleClass::Tank {
                             CANNON_TANK_BONUS
                         } else {
@@ -231,7 +274,9 @@ pub fn fire_primaries(
                         };
                         let shell =
                             Projectile::new(ProjectileKind::Shell, shot.slot, shot.power * bonus);
-                        launch(&mut commands, shell, shot.from, direction * speed);
+                        for way in fan(direction, supercharged) {
+                            launch(&mut commands, shell, shot.from, way * speed);
+                        }
                     }
                     direction
                 }
@@ -239,7 +284,12 @@ pub fn fire_primaries(
                     let direction = scatter(shot.direction, jitter);
                     if decides {
                         let blade = Projectile::new(ProjectileKind::Saw, shot.slot, shot.power);
-                        launch(&mut commands, blade, shot.from, direction * SAW_SPEED);
+                        // Supercharged, a tap is as good as a full charge.
+                        let charge = if supercharged { 1.0 } else { strength };
+                        let speed = muzzle_speed(weapon, vehicle.shell, charge).unwrap_or(0.0);
+                        for way in fan(direction, supercharged) {
+                            launch(&mut commands, blade, shot.from, way * speed);
+                        }
                     }
                     direction
                 }
@@ -261,7 +311,7 @@ pub fn fire_primaries(
                 });
             }
         }
-        if heat > 0.0 {
+        if heat > 0.0 && !supercharged {
             state.heat = (state.heat + heat).min(1.0);
             // The status tick cools before it looks, so it would never see a full gauge.
             state.overheated |= state.heat >= 1.0;
@@ -334,6 +384,7 @@ mod tests {
                 held: held(time),
                 able: true,
                 interval: weapon.spec().interval,
+                quick: 1.0,
             };
             if let Some(power) = pull_trigger(weapon, &mut gun, pull) {
                 shots.push((time, power));
@@ -370,11 +421,25 @@ mod tests {
 
     #[test]
     fn slow_guns_keep_their_interval() {
-        for weapon in [PrimaryWeapon::Mortar, PrimaryWeapon::SawLauncher] {
-            let shots = run(weapon, 10.0, |_| true);
-            let expected = 10.0 / weapon.spec().interval;
-            assert!((shots.len() as f32 - expected).abs() <= 1.0, "{weapon:?}");
-        }
+        let weapon = PrimaryWeapon::Mortar;
+        let shots = run(weapon, 10.0, |_| true);
+        let expected = 10.0 / weapon.spec().interval;
+        assert!((shots.len() as f32 - expected).abs() <= 1.0);
+    }
+
+    #[test]
+    fn a_saw_waits_for_the_finger_and_charges_until_it_is_full() {
+        let held_for = |seconds: f32| {
+            let shots = run(PrimaryWeapon::SawLauncher, 6.0, |t| t < seconds);
+            assert!(shots.len() <= 1, "one press, one blade");
+            shots.first().map(|s| s.1)
+        };
+        assert!(held_for(0.03).unwrap() < 0.1, "a tap fires as well");
+        let half = held_for(0.4).unwrap();
+        assert!((0.4..0.6).contains(&half), "{half}");
+        assert_eq!(held_for(0.9), Some(1.0));
+        assert_eq!(held_for(4.0), Some(1.0), "and stays full");
+        assert_eq!(held_for(9.0), None, "still held");
     }
 
     #[test]
@@ -386,6 +451,7 @@ mod tests {
                     held: tick % 90 != 0,
                     able: false,
                     interval: 0.1,
+                    quick: 1.0,
                 };
                 assert_eq!(pull_trigger(weapon, &mut gun, pull), None);
                 assert!(!gun.firing);

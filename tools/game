@@ -2,7 +2,9 @@
 # Developer commands. Run from anywhere inside the workspace.
 #
 #   tools/game check               type-check and lint everything
-#   tools/game test [crate...]     run tests
+#   tools/game test [CRATE...]     run the small tests, seconds
+#   tools/game test --all          run the big ones too: whole matches, drives, players on a server
+#   tools/game test [CRATE...] NAME [nextest args]   run the tests with NAME in theirs, small or big
 #   tools/game build               build the game (fast "play" profile)
 #   tools/game play [game args]    build and start the game
 #   tools/game shot FILE [args]    save a 1920x1080 screenshot without opening a window
@@ -13,7 +15,8 @@
 #   tools/game inspect FILE...     print what the game sees in a model
 #   tools/game pack-audio [--no-music]   put assets/audio into one file, assets/audio.pack
 #   tools/game release [--no-music] [--no-cache] [FOLDER]   make a folder with the finished game
-#   tools/game install [makepkg args]   build the finished game as a package and install it (Arch Linux only)
+#   tools/game install [--full] [makepkg args]   install the game as a package (Arch Linux only): the quick build of `play`,
+#                                  or with --full the finished game that others get
 #
 # Settings can come from the environment or from a private file `.dev-env` in the workspace folder:
 #   GAME_GPU=4090            part of the name of the graphics card to use, else the strongest one
@@ -28,6 +31,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 # The names of the programs, as in Cargo.toml, and of the player's folders, as in core_sim/src/brand.rs.
 program=rug_burn server=rug_burn_server folder=rug-burn
 cd "$root"
+. tools/cores.sh
 if [ -f .dev-env ]; then
     # What the caller has set wins over the file.
     while IFS='=' read -r key value; do
@@ -51,7 +55,7 @@ noise='^(Blender|\s*$|INFO|ERROR MeshOpt|[0-9:]+ \| INFO|[0-9:.]+ +(cycles|rende
 
 usage() { sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; }
 
-build() { cargo build "${quiet[@]}" -p game_client --bin "$program" --profile play; }
+build() { quick build "${quiet[@]}" -p game_client --bin "$program" --profile play; }
 
 # Names a missing program at once instead of failing somewhere in the middle.
 need() {
@@ -97,12 +101,22 @@ limited() {
 case $command in
 check)
     cargo fmt --all --check
-    cargo clippy "${quiet[@]}" --workspace --all-targets -- -D warnings
+    quick clippy "${quiet[@]}" --workspace --all-targets -- -D warnings
     ;;
 test)
-    if [ $# -eq 0 ]; then cargo test "${quiet[@]}" --workspace; else
-        for crate in "$@"; do cargo test "${quiet[@]}" -p "$crate"; done
-    fi
+    need cargo-nextest
+    crates=() words=() level=default
+    for word in "$@"; do
+        if [ "$word" = --all ]; then level=all
+        elif [ -f "crates/$word/Cargo.toml" ]; then crates+=(-p "$word")
+        else words+=("$word"); fi
+    done
+    [ ${#crates[@]} -gt 0 ] || crates=(--workspace)
+    # Whoever names a test gets it.
+    [ ${#words[@]} -eq 0 ] || level=all
+    quick nextest run --profile "$level" "${crates[@]}" "${words[@]}"
+    # The examples in the documentation, which nextest leaves out.
+    if [ "$level" = all ] && [ ${#words[@]} -eq 0 ]; then quick test -q "${crates[@]}" --doc; fi
     ;;
 build) build ;;
 play) build && exec "$game" "${gpu[@]}" "$@" ;;
@@ -148,7 +162,7 @@ online)
     wants FOLDER "${1:-}"
     need python3 dbus-run-session kwin_wayland magick
     build
-    cargo build "${quiet[@]}" -p net_sync --bin "$server" --profile play
+    quick build "${quiet[@]}" -p net_sync --bin "$server" --profile play
     exec python3 tools/online_look.py "$game" "$programs/$server" "$1"
     ;;
 model)
@@ -162,13 +176,17 @@ model)
     result=${PIPESTATUS[0]}
     exit "$result"
     ;;
-inspect) cargo run -q -p asset_gen --example check_model -- "$@" ;;
-pack-audio) cargo run -q -p sound_files --example pack -- assets/audio assets/audio.pack "$@" ;;
+inspect) quick run -q -p asset_gen --example check_model -- "$@" ;;
+pack-audio) quick run -q -p sound_files --example pack -- assets/audio assets/audio.pack "$@" ;;
 release) exec tools/release/build.sh "$@" ;;
 install)
     need makepkg
     # Not beside the PKGBUILD, where it would lie in the way.
     export BUILDDIR=$root/target/arch PKGDEST=$root/target/dist
+    if [ "${1:-}" = --full ]; then shift; else
+        # Nobody downloads this one, so it is not worth the time that packing takes.
+        export GAME_QUICK=1 PKGEXT=.pkg.tar
+    fi
     cd tools/arch
     # Again also when there is a package of this commit already: files may have changed since. Cargo keeps that short.
     exec makepkg --syncdeps --install --force --clean "$@"

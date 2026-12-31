@@ -10,6 +10,7 @@ ones as Ogg Vorbis, decodes them again and measures. `assets/audio/manifest.ron`
 catalogue go first, rejected ones never.
 """
 
+import os
 import re
 import sys
 from collections import Counter
@@ -22,13 +23,13 @@ import dsp
 import layers
 import vorbis
 from catalog import SOUNDS
-from catalog.model import ENDLESS, HIT, SCORE, STEREO, TAPE, TRACK, VOICE
+from catalog.model import ENDLESS, HIT, STEREO, TAPE, TRACK, VOICE
 from cut import USABLE
 from manifest import ASSETS, read_manifest, write_manifest
 from takes import Shelf, everything
 
 # Somebody works and plays on this computer.
-WORKERS = 3
+WORKERS = 6
 # Highest point of the wave in the finished file, dBTP.
 PEAK_LIMIT = -1.05
 # Speeds of variations that are made from another take. The mixer itself changes the speed of every shot by a few percent.
@@ -200,11 +201,7 @@ def make(name):
     elif sound.kind == TAPE:
         import motors
 
-        pieces = motors.pieces(sound, Shelf())
-    elif sound.kind == SCORE:
-        import countin
-
-        pieces = countin.pieces(sound, Shelf())
+        pieces = motors.pieces(sound, Shelf()) if "tape" in sound.cut else []
     else:
         shelf = Shelf()
         found = ranked(sound, candidates(sound, shelf))
@@ -287,10 +284,14 @@ def main(parts):
                 (ASSETS / take["file"]).unlink(missing_ok=True)
         write_manifest(entries)
         return
+    wanted = Shelf.find(parts)
+    if not parts and os.environ.get("SOUND_SET") != "film":
+        # The announcer and the music of the matches have no takes in this set.
+        wanted = [s for s in wanted if s.group not in ("Voice", "Music")]
     known = {s.name for s in SOUNDS}
     entries = {name: e for name, e in entries.items() if name in known}
     with ProcessPoolExecutor(WORKERS) as pool:
-        for name, entry, report in pool.map(make, [s.name for s in Shelf.find(parts)]):
+        for name, entry, report in pool.map(make, [s.name for s in wanted]):
             entries.pop(name, None)
             if entry:
                 entries[name] = entry

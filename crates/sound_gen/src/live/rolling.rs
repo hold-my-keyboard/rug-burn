@@ -1,13 +1,8 @@
-//! Tyres and tracks from recordings: a loop for rolling and one for sliding on every floor.
-//!
-//! The synthesised tyres run along. They bring what depends on the way driven and not on the time:
-//! joints of the floorboards, crumbs, flat tyres, single track links. On a floor without a recording
-//! they play alone.
+//! Tyres and tracks: a recorded loop for rolling and one for sliding on every floor.
 
 use super::floors::{Floor, Tyre, TyreSound};
-use super::ground::{FULL_SPEED, Ground, GroundControls, SLIDES, slip_ease};
+use super::ground::{FULL_SPEED, GroundControls, SLIDES, slip_ease};
 use super::tape::Reel;
-use super::tracks::Tracks;
 use super::{Controls, Instrument, Records};
 use crate::dsp::live::{Drift, Noise, Svf, ease, sine};
 use crate::dsp::{SR, clamp01, db, lerp, smoothstep};
@@ -43,6 +38,14 @@ const BRIGHT: (f32, f32) = (2400.0, 6500.0);
 /// What is left of a slide that goes on, as a factor.
 const WORN: f32 = 0.5;
 
+/// Names of all recordings it plays.
+pub fn names() -> impl Iterator<Item = String> {
+    let floors = FLOORS
+        .iter()
+        .flat_map(|(name, ..)| ["roll", "skid"].map(|way| format!("{way}/{name}")));
+    floors.chain(CLATTER.map(|(name, ..)| name.to_owned()))
+}
+
 struct Surface {
     roll: Option<Reel>,
     skid: Option<Reel>,
@@ -52,7 +55,6 @@ struct Surface {
 
 pub struct RecordedGround {
     tyre: TyreSound,
-    synth: Ground,
     surfaces: Vec<Surface>,
     target: GroundControls,
     now: GroundControls,
@@ -70,7 +72,7 @@ impl RecordedGround {
         let mut noise = Noise::new(seed ^ 0x9d);
         let mut reel = |name: String| {
             let record = records.pick(&name, seed)?;
-            Some(Reel::new(record.sample.clone(), noise.unit()))
+            Some(Reel::new(record.clone(), noise.unit()))
         };
         let surfaces = FLOORS
             .iter()
@@ -82,7 +84,6 @@ impl RecordedGround {
             .collect();
         Self {
             tyre: tyre.sound(),
-            synth: Ground::new(tyre, seed),
             surfaces,
             target: GroundControls::default(),
             now: GroundControls::default(),
@@ -105,15 +106,13 @@ impl Instrument for RecordedGround {
                 self.fresh = false;
             }
             self.target = *c;
-            let on = &self.surfaces[c.floor as usize];
-            self.synth.leave_out(on.roll.is_some(), on.skid.is_some());
-            self.synth.control(controls);
         }
     }
 
     fn render(&mut self, mid: &mut [f32], side: &mut [f32]) {
         for (mid, side) in mid.chunks_mut(PART).zip(side.chunks_mut(PART)) {
-            self.synth.render(mid, side);
+            mid.fill(0.0);
+            side.fill(0.0);
             self.add(mid);
         }
     }
@@ -202,9 +201,6 @@ const CLATTER: [(&str, f32, f32); 2] = [
 ];
 /// As fast as tanks get, units/s. A track that creeps only ticks.
 const TOP_TRACK: f32 = 40.0;
-/// How much of the synthesised links stays when there is a recording.
-const LINKS: f32 = 0.55;
-
 /// How much of the clank a floor swallows, 0..1.
 fn swallows(floor: Floor) -> f32 {
     match floor {
@@ -222,7 +218,6 @@ fn swallows(floor: Floor) -> f32 {
 }
 
 pub struct RecordedTracks {
-    synth: Tracks,
     loops: [Option<Reel>; 2],
     target: GroundControls,
     speed: f32,
@@ -235,13 +230,9 @@ pub struct RecordedTracks {
 impl RecordedTracks {
     pub fn new(records: &Records, seed: u32) -> Self {
         Self {
-            synth: Tracks::new(seed),
             loops: CLATTER.map(|(name, ..)| {
                 let record = records.pick(name, seed)?;
-                Some(Reel::new(
-                    record.sample.clone(),
-                    Noise::new(seed ^ 0x2f).unit(),
-                ))
+                Some(Reel::new(record.clone(), Noise::new(seed ^ 0x2f).unit()))
             }),
             target: GroundControls::default(),
             speed: 0.0,
@@ -256,25 +247,20 @@ impl Instrument for RecordedTracks {
     fn control(&mut self, controls: &Controls) {
         if let Controls::Ground(c) = controls {
             self.target = *c;
-            self.synth.control(controls);
         }
     }
 
     fn render(&mut self, mid: &mut [f32], side: &mut [f32]) {
         for (mid, side) in mid.chunks_mut(PART).zip(side.chunks_mut(PART)) {
-            self.synth.render(mid, side);
-            if self.loops.iter().any(Option::is_some) {
-                self.add(mid, side);
-            }
+            mid.fill(0.0);
+            side.fill(0.0);
+            self.add(mid);
         }
     }
 }
 
 impl RecordedTracks {
-    fn add(&mut self, mid: &mut [f32], side: &mut [f32]) {
-        for x in mid.iter_mut().chain(side.iter_mut()) {
-            *x *= LINKS;
-        }
+    fn add(&mut self, mid: &mut [f32]) {
         let n = mid.len();
         let mut clank = [0.0f32; PART];
         let clank = &mut clank[..n];

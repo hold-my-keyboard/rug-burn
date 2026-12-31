@@ -14,7 +14,7 @@ use crate::senses::Senses;
 use crate::skill::SkillProfile;
 use ballistics::{Mark, Solution, solve};
 use bevy::prelude::*;
-use core_sim::combat::aim::effective_range;
+use core_sim::combat::aim::{charge_for, effective_range};
 use core_sim::combat::{CANNON_BLAST, SENTRY_HALF, class_factor, muzzle};
 use core_sim::layers::{shot_filter, sight_filter};
 use core_sim::prelude::*;
@@ -36,6 +36,8 @@ const COOL_DOWN: f32 = 0.35;
 const NEAR_MISS: f32 = CANNON_BLAST * 0.6;
 /// Nobody drops a shell this close to the own car.
 const TOO_CLOSE: f32 = CANNON_BLAST * 0.8;
+/// Whoever is no more than this much higher than the muzzle stands on the ground a blade rolls on.
+const LEVEL: f32 = 1.5;
 /// Seconds a charged rail waits for a target that slipped out of sight before it is let go.
 const HOLD_CHARGE: f32 = 0.8;
 /// Seconds a stream of nails or fire goes on when the barrel leaves the target.
@@ -83,6 +85,8 @@ struct Chance {
     good: bool,
     /// The barrel points at it.
     lined_up: bool,
+    /// How far a saw has to be charged to get there.
+    charge: f32,
 }
 
 impl Default for Gunner {
@@ -237,6 +241,7 @@ impl Gunner {
         let chance = Chance {
             good: seen && in_range && self.clear && !target.shielded,
             lined_up,
+            charge: charge_for(distance),
         };
         if chance.good && lined_up {
             self.idle = 0.0;
@@ -294,6 +299,7 @@ impl Gunner {
                 && lined_up
                 && self.line_is_clear(me, from, barrel, guard.entity, &shot, field, space),
             lined_up,
+            charge: charge_for(from.distance(shot.meeting)),
         }
     }
 
@@ -310,7 +316,7 @@ impl Gunner {
         }
     }
 
-    /// Most weapons fire while the trigger is down. The rail charges while it is down and fires
+    /// Most weapons fire while the trigger is down. Rail and saw charge while it is down and fire
     /// when it is let go, so a charge waits for the target to come back into view.
     fn pull(
         &mut self,
@@ -328,14 +334,19 @@ impl Gunner {
             };
             return chance.good && self.grace > 0.0 && !self.resting;
         }
-        if weapon != PrimaryWeapon::RailZapper {
+        if !weapon.charges() {
             return chance.good && chance.lined_up && !self.resting;
         }
         if charge <= 0.0 {
             self.holding = 0.0;
             return chance.good && !self.resting;
         }
-        if chance.good && chance.lined_up && charge >= skill.rail_charge {
+        let enough = if weapon == PrimaryWeapon::RailZapper {
+            skill.rail_charge
+        } else {
+            chance.charge
+        };
+        if chance.good && chance.lined_up && charge >= enough {
             return false;
         }
         if charge >= 1.0 {
@@ -355,10 +366,11 @@ impl Gunner {
         skill: &SkillProfile,
     ) -> bool {
         let wish = shot.point - from;
-        // A shell or a blade only needs the right side; the ground does the rest.
+        // A shell only needs the right side, and so does a blade for somebody on the ground: if it falls
+        // short it rolls the rest of the way.
         let (off, extra) = match me.primary {
             PrimaryWeapon::Mortar => (level_angle(barrel, wish), NEAR_MISS * 0.5),
-            PrimaryWeapon::SawLauncher if shot.point == shot.meeting => {
+            PrimaryWeapon::SawLauncher if shot.meeting.y < from.y + LEVEL => {
                 (level_angle(barrel, wish), 0.0)
             }
             PrimaryWeapon::Torch => (barrel.angle_between(wish), 3.5),
@@ -555,7 +567,11 @@ mod tests {
             gunner.pull(
                 PrimaryWeapon::NailGatling,
                 0.0,
-                Chance { good, lined_up },
+                Chance {
+                    good,
+                    lined_up,
+                    charge: 0.0,
+                },
                 skill,
             )
         };
@@ -574,6 +590,7 @@ mod tests {
         let good = Chance {
             good: true,
             lined_up: true,
+            charge: 0.0,
         };
         let mut gunner = Gunner::default();
         assert!(gunner.pull(weapon, 0.0, good, skill), "starts to charge");
@@ -590,5 +607,21 @@ mod tests {
             !gunner.pull(weapon, 0.0, gone, skill),
             "no target, no charge"
         );
+    }
+
+    #[test]
+    fn a_saw_is_charged_as_far_as_the_target_is_away() {
+        let skill = SkillProfile::of(BotSkill::Veteran);
+        let pulls = |charge, wanted| {
+            let chance = Chance {
+                good: true,
+                lined_up: true,
+                charge: wanted,
+            };
+            Gunner::default().pull(PrimaryWeapon::SawLauncher, charge, chance, skill)
+        };
+        assert!(pulls(0.0, 0.0), "the trigger has to go down first");
+        assert!(!pulls(0.02, 0.0), "a tap for somebody close by");
+        assert!(pulls(0.5, 0.8) && !pulls(0.8, 0.8));
     }
 }

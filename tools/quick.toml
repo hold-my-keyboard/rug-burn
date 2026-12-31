@@ -1,0 +1,36 @@
+# Cargo settings for builds that only this computer runs: tests, `tools/game play` and quick installs. They need the preview
+# compiler, clang and mold, so tools/cores.sh uses them only where all three are there. What others get is built without
+# this file, by the compiler in rust-toolchain.toml.
+
+[unstable]
+codegen-backend = true
+feature-unification = true
+
+# One build of the engine for everything, whichever crate is asked for.
+[resolver]
+feature-unification = "workspace"
+
+[target.x86_64-unknown-linux-gnu]
+linker = "clang"
+rustflags = ["-Clink-arg=--ld-path=mold"]
+
+# Cranelift turns code into a program many times faster than LLVM, and the program runs slower. That is right for our own code in
+# tests, and wrong for whatever does the heavy work in them.
+[profile.dev]
+codegen-backend = "cranelift"
+split-debuginfo = "unpacked"
+
+[profile.dev.package]
+"*" = { codegen-backend = "llvm" }
+arena_bedroom = { codegen-backend = "llvm", opt-level = 3 }
+asset_gen = { codegen-backend = "llvm" }
+bot_ai = { codegen-backend = "llvm", opt-level = 3 }
+client_camera = { codegen-backend = "llvm" }
+client_cars = { codegen-backend = "llvm" }
+core_sim = { codegen-backend = "llvm", opt-level = 3 }
+net_sync = { codegen-backend = "llvm" }
+sound_files = { codegen-backend = "llvm" }
+sound_gen = { codegen-backend = "llvm" }
+
+[profile.play]
+split-debuginfo = "unpacked"

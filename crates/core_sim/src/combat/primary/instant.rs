@@ -107,20 +107,23 @@ fn arc(field: &Field, shot: &Shot, first: &Machine, from: Vec3, amount: f32, out
 }
 
 /// One pulse of the torch: everything in the cone that is not behind cover burns.
+/// The flame of the torch for one tick, `stretch` times as long as usual.
 pub fn flame(
     field: &Field,
     shot: &Shot,
+    stretch: f32,
     patches: &mut Query<(&Position, &mut GroundPatch), Loose>,
     mines: &mut Mines,
     out: &mut Effects,
 ) {
     let spec = shot.weapon.spec();
+    let range = spec.range * stretch;
     for victim in field.enemies(shot.slot) {
         let now = victim;
         let victim = field.as_seen_by(shot.shooter, victim);
         let point = victim.nearest(shot.from);
         let distance = point.distance(shot.from);
-        if distance > spec.range || !in_flame(shot, victim.center(), victim.radius()) {
+        if distance > range || !in_flame(shot, victim.center(), victim.radius()) {
             continue;
         }
         if !field.sees(shot.from, victim.center()) {
@@ -137,7 +140,7 @@ pub fn flame(
             target: victim.entity,
             from: Some(shot.slot),
             source: shot.source(),
-            amount: spec.damage * shot.power * damage_at(shot.weapon, distance),
+            amount: spec.damage * shot.power * damage_at(shot.weapon, distance / stretch),
             point: now.position
                 + now.rotation * (victim.rotation.inverse() * (point - victim.position)),
             direction: toward,
@@ -151,7 +154,7 @@ pub fn flame(
     for (prop, at, _, breaks) in field.props() {
         let offset = at - shot.from;
         let distance = offset.length();
-        if !breaks || distance >= spec.range || !in_flame(shot, at, 1.0) {
+        if !breaks || distance >= range || !in_flame(shot, at, 1.0) {
             continue;
         }
         // What stands in front of it takes the heat.
@@ -168,12 +171,12 @@ pub fn flame(
         }
     }
     for (at, mut patch) in patches {
-        let reach = spec.range + patch.radius;
+        let reach = range + patch.radius;
         if at.0.distance(shot.from) < reach && in_flame(shot, at.0, patch.radius) {
             ignite_patch(&mut patch, Some(shot.slot), at.0, &mut out.fx);
         }
     }
-    trip_mines(mines, shot, spec.range * 0.8, MINE_FLAME_RADIUS);
+    trip_mines(mines, shot, range * 0.8, MINE_FLAME_RADIUS);
 }
 
 /// Whether something of this size touches the flame cone (its length is checked by the caller).

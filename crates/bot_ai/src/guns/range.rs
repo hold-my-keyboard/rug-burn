@@ -19,7 +19,7 @@ pub fn reach(weapon: PrimaryWeapon, shell: Shell) -> Reach {
         PrimaryWeapon::NailGatling => 115.0,
         PrimaryWeapon::Mortar if tank => 210.0,
         PrimaryWeapon::Mortar => 130.0,
-        PrimaryWeapon::SawLauncher => 120.0,
+        PrimaryWeapon::SawLauncher => 220.0,
         PrimaryWeapon::Torch => 23.0,
         PrimaryWeapon::RailZapper => 330.0,
     };

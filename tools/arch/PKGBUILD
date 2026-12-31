@@ -30,6 +30,10 @@ optdepends=('ffmpeg: films with --film' 'pipewire-alsa: sound through PipeWire')
 options=(!debug !lto !strip)
 
 build() {
+    if [ -n "${GAME_QUICK:-}" ]; then
+        "$_repo/tools/release/quick.sh" "$srcdir/$pkgname"
+        return
+    fi
     # The same finished game that others get as a folder. Its textures are left to the first start, because making them
     # takes a graphics card. The date that makepkg sets is a new one every time, and with it cargo would compile
     # everything around a C library again.

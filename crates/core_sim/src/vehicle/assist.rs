@@ -24,6 +24,11 @@ const TAIL_BEND: f32 = 0.80;
 /// How hard the body comes round then, 1/s, and the hardest it may be turned, rad/s².
 const TIGHT_FOLLOW: f32 = 12.0;
 const TIGHT_MOST: f32 = 30.0;
+/// The powerslide: the least angle it goes to, radians, how much of it the steering adds or takes away, and
+/// how quickly the tail steps out, 1/s.
+const SLIDE_LEAST: f32 = 0.45;
+const SLIDE_STEER: f32 = 0.5;
+const SLIDE_SWING: f32 = 4.5;
 /// A car on oil or marbles spins as it likes up to this speed, rad/s. Faster than that nobody could follow.
 const SPUN: f32 = 3.4;
 /// How much of the class's counter-steering is left in a slide that nobody asked for.
@@ -164,6 +169,17 @@ pub fn follow(wanted: f32, motion: &Motion) -> f32 {
 pub fn come_round(wanted: f32, motion: &Motion) -> f32 {
     let turn = (wanted - motion.yaw) * TIGHT_FOLLOW;
     turn.clamp(-TIGHT_MOST, TIGHT_MOST) * fade(motion.planar(), HELP_SPEED)
+}
+
+/// How fast a car turns in a powerslide to `side` (positive to the right), rad/s, positive to the left. The
+/// tail comes round until the car stands at its angle, and then it only follows the bend of its path.
+/// Steering into the slide makes it wider, steering against it narrower. `tight` is the most it turns.
+pub fn powerslide(hand: &Handling, side: f32, stick: f32, tight: f32, motion: &Motion) -> f32 {
+    let wish = hand.drift.angle.max(SLIDE_LEAST) * (1.0 + SLIDE_STEER * stick * side.signum());
+    let out = -motion.slide() * side.signum();
+    let bend = TAIL_BEND * motion.hold / motion.planar().max(1.0);
+    let turn = (bend + (wish - out) * SLIDE_SWING).clamp(-tight, tight);
+    -side * turn
 }
 
 /// What keeps a car on oil from turning into a top. `None` as long as it does not spin that fast.

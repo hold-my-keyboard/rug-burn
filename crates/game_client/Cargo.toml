@@ -1,6 +1,6 @@
 [package]
 name = "game_client"
-description = "The game: garage, HUD, camera, input, audio, effects and the match loop."
+description = "The game: puts all parts together, loads, starts matches, and goes from screen to screen."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -16,43 +16,32 @@ path = "src/main.rs"
 [features]
 default = ["dev"]
 # Remote control (Bevy Remote Protocol) for automated play tests. Ship with `--no-default-features`.
-dev = ["dep:bevy_brp_extras", "bevy/bevy_remote"]
+dev = ["dep:bevy_brp_extras", "bevy/bevy_remote", "client_camera/dev", "client_menus/dev"]
 dlss = ["render_rt/dlss"]
 
 [dependencies]
 core_sim.workspace = true
 asset_gen.workspace = true
-sound_files.workspace = true
 arena_bedroom = { workspace = true, features = ["visuals"] }
 net_sync.workspace = true
 bot_ai.workspace = true
 render_rt.workspace = true
-sound_gen.workspace = true
-bevy = { workspace = true, features = ["3d", "ui", "x11", "wayland", "system_clipboard"] }
+client_base.workspace = true
+client_ui.workspace = true
+client_cars.workspace = true
+client_camera.workspace = true
+client_vfx.workspace = true
+client_hud.workspace = true
+client_garage.workspace = true
+client_menus.workspace = true
+client_audio.workspace = true
+bevy.workspace = true
 avian3d.workspace = true
-leafwing-input-manager.workspace = true
-bevy_kira_audio.workspace = true
-bevy_brp_extras = { workspace = true, optional = true }
-bytemuck.workspace = true
-half.workspace = true
-ttf-parser.workspace = true
-serde.workspace = true
 serde_json.workspace = true
-ron.workspace = true
 argh.workspace = true
-# Copy and paste with other programs. Same version as the one behind Bevy's `system_clipboard`.
-arboard = { version = "3.6", default-features = false, features = ["wayland-data-control"] }
-rand.workspace = true
-rand_chacha.workspace = true
-rayon.workspace = true
 dirs.workspace = true
-swash.workspace = true
-tiny-skia.workspace = true
 wgpu.workspace = true
-
-[dev-dependencies]
-# The version behind `bevy_kira_audio`; its pretended sound card is for the tests of the mixer.
-kira = { version = "=0.12.6", default-features = false }
+bevy_brp_extras = { workspace = true, optional = true }
 
 [lints]
 workspace = true

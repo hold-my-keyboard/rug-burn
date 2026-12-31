@@ -47,6 +47,8 @@ pub fn tick_status(
         tick(&mut status.oiled);
         tick(&mut status.shielded);
         tick(&mut status.overcharge);
+        tick(&mut status.super_gun);
+        tick(&mut status.super_item);
         tick(&mut status.burning);
         status.squash = (status.squash - TICK * SQUASH_RECOVERY).max(0.0);
         status.since_hit += TICK;

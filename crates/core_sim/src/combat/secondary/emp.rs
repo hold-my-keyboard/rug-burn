@@ -27,12 +27,14 @@ pub fn discharge(
     out: &mut Effects,
 ) -> bool {
     let spec = SecondaryWeapon::EmpShock.spec();
+    let size = if user.supercharged { SUPER_SIZE } else { 1.0 };
+    let radius = spec.radius * size;
     let slot = user.machine.slot;
     let coil = user.at(user.vehicle.spec().front_mount);
     out.fx.write(FxCue::EmpPulse {
         slot,
         point: coil,
-        radius: spec.radius,
+        radius,
     });
     if !user.decides {
         return true;
@@ -40,7 +42,7 @@ pub fn discharge(
     for victim in field.enemies(slot) {
         let point = victim.nearest(coil);
         let distance = point.distance(coil);
-        if distance > spec.radius {
+        if distance > radius {
             continue;
         }
         // Electricity finds a way around cover, but loses strength.
@@ -48,7 +50,7 @@ pub fn discharge(
         out.afflictions.write(Afflict {
             target: victim.entity,
             by: Some(slot),
-            what: Affliction::Emp(stun_seconds(distance) * cover),
+            what: Affliction::Emp(stun_seconds(distance / size) * cover),
         });
         out.damage.write(DealDamage {
             target: victim.entity,
@@ -61,7 +63,7 @@ pub fn discharge(
     }
     for (entity, at, mut thing) in projectiles {
         let hostile = field.roster.hostile(slot, thing.owner);
-        if !hostile || at.0.distance(coil) > spec.radius {
+        if !hostile || at.0.distance(coil) > radius {
             continue;
         }
         match thing.kind {

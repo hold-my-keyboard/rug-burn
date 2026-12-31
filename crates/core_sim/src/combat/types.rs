@@ -218,6 +218,10 @@ pub struct Status {
     pub star: bool,
     /// Overcharge pickup: more damage.
     pub overcharge: f32,
+    /// The main weapon is supercharged: what that does depends on the weapon, see `primary`.
+    pub super_gun: f32,
+    /// The same for the tactical item, see `secondary`.
+    pub super_item: f32,
     /// How flat the last crush pressed this vehicle, 1 = pancake. Springs back to 0.
     pub squash: f32,
     /// Bit per wheel whose tyre is popped.
@@ -388,6 +392,8 @@ pub struct Sentry {
     pub yaw: f32,
     pub pitch: f32,
     pub cooldown: f32,
+    /// Damage multiplier: overcharge and supercharge of whoever dropped it.
+    pub power: f32,
     /// Who it is shooting at.
     pub target: Option<SlotId>,
     /// Seconds the electronics are out after an EMP.

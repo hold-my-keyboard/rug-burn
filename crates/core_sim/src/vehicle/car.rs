@@ -4,6 +4,7 @@ use super::assist::{self, Flight, Motion};
 use super::engine;
 use super::footing::Footing;
 use super::handling::{Axle, CUSHION, Handling};
+use super::jets;
 use super::solve::{Leg, Outside};
 use super::suspension::{self, Spring};
 use super::tools::Hold;
@@ -47,13 +48,14 @@ const PIVOT_SLIDE: [f32; 3] = [0.16, 0.30, 0.55];
 const PIVOT_CATCH: f32 = 7.0;
 /// They do so above this speed. Slower, turning on the spot is what they are good at.
 const PIVOT_SPEED: f32 = 8.0;
+/// The power turn of hovercraft and cars on rollers: how much faster and harder they come round, and how
+/// much further they may slide, radians.
+const POWER_TURN: f32 = 0.9;
+const POWER_SLIDE: f32 = 0.7;
 /// Top sideways speed of roller wheels and hover shells, as a share of the top speed.
 const STRAFE_SHARE: f32 = 0.66;
 /// How far a hover shell leans into its turns, as a share of its weight times half its width.
 const BANKING: f32 = 0.38;
-/// While the rest after a hop is longer than this, seconds, the car is on its way up and nothing pulls it
-/// back.
-const HOP_FREE: f32 = 0.35;
 /// The boost lifts no more than this share of the car's weight.
 const BOOST_LIFT: f32 = 0.6;
 /// Rolling resistance starts with this share at walking pace and is complete at `DRAG_SPEED`.
@@ -99,6 +101,8 @@ const FLAT_DRAG: f32 = 20.0;
 const TAIL_HOLD: f32 = 0.45;
 const TAIL_BRAKE: f32 = 22.0;
 const TAIL_PUSH: f32 = 0.5;
+/// What a powerslide leaves of the push at the rear: the tyres spin.
+const SLIDE_PUSH: f32 = 0.9;
 /// Share of the class's glide that is left while the handbrake is on: a turn on the spot costs speed.
 const TAIL_GLIDE: f32 = 0.6;
 /// The body alone decides how fast it comes round then, fully from the second speed on, units/s.
@@ -138,6 +142,8 @@ pub struct Car<'a> {
     /// Throttle without electronics is no throttle.
     pub throttle: f32,
     pub handbrake: bool,
+    /// Powerslide on tyres: to which side, and how much of it, -1..1.
+    pub slide: f32,
     /// Rolled over marbles or pencils a moment ago.
     pub skating: bool,
     /// Hangs on somebody's tool.
@@ -368,6 +374,13 @@ impl Car<'_> {
         turn + (away - turn) * share
     }
 
+    /// Going sideways and steering on the gas whips a hovercraft or a car on rollers around: how much of
+    /// that the driver asks for, 0..1.
+    fn power_turn(&self, state: &VehicleState) -> f32 {
+        let gas = self.throttle.max(0.0);
+        gas * (state.strafe * state.steer).abs().min(1.0)
+    }
+
     /// What is left of the push of the motor while it lifts the end that goes first off the ground.
     fn rearing(&self) -> f32 {
         let up = -self.tipping().0.x * self.throttle.signum();
@@ -494,7 +507,10 @@ impl Car<'_> {
                 }
                 Pedals::Park => leg.brake = hold.max(spring.preload) * 4.0,
             }
-            if self.handbrake && kind == DriveKind::Wheeled && self.throttle > DEAD_ZONE {
+            if self.slide != 0.0 {
+                // Nothing holds the wheels. That is what it takes its power from.
+                leg.motor *= if rear { SLIDE_PUSH } else { 1.0 };
+            } else if self.handbrake && kind == DriveKind::Wheeled && self.throttle > DEAD_ZONE {
                 if rear {
                     leg.motor *= TAIL_PUSH;
                     leg.brake = brake(TAIL_BRAKE);
@@ -533,20 +549,28 @@ impl Car<'_> {
         let mut force = Vec3::ZERO;
         let mut torque = Vec3::ZERO;
         let mut steady = Vec3::ZERO;
-        if state.boosting {
+        let own = GRAVITY * self.stats.weight;
+        let rocket = flying && state.leap.flying;
+        if state.boosting && rocket {
+            let weight = own * (1.0 - self.hand.air.float) * mass;
+            force += self.forward * engine::rocket(self.stats, speed, weight);
+            force -= self.velocity.reject_from(self.forward) * jets::AIR_GRIP * mass;
+        } else if state.boosting {
             let mut thrust = self.forward * engine::boost(self.stats, speed);
-            // Cars are not rockets: only on track pieces does the boost carry them up a loop.
+            // On their wheels cars are not rockets: only on track pieces does it carry them up a loop.
             if !self.on_track() {
                 thrust.y = thrust.y.min(BOOST_LIFT * GRAVITY * mass);
             }
             force += thrust;
         }
         let share = self.motion.planar() / self.stats.top_speed;
-        let own = GRAVITY * self.stats.weight;
         force += Vec3::NEG_Y * (own - GRAVITY) * mass;
         if flying {
             // A car that jumps on purpose is let go, and so is one that somebody lifts.
-            let let_go = state.hop > HOP_FREE || state.flip > 0.0 || self.held.is_some();
+            let let_go = state.hop > jets::HOP_FREE
+                || state.leap.flying
+                || state.flip > 0.0
+                || self.held.is_some();
             let stick = if let_go {
                 0.0
             } else {
@@ -564,7 +588,29 @@ impl Car<'_> {
                 stunt: self.handbrake,
             };
             let landing = self.footing.landing;
-            let turn = assist::in_the_air(self.hand, &fly, self.rotation, self.spin, landing);
+            let nose = jets::nose(self.input);
+            let turn = if state.leap.roll != 0 {
+                jets::roll(state.leap.roll, self.rotation, self.spin)
+            } else if rocket && self.input.guide && !self.input.handbrake {
+                let brake = (-self.input.throttle).max(0.0);
+                let lands = jets::lands(self.footing.height, self.velocity.y, state.boosting);
+                if lands && brake == 0.0 {
+                    let fly = Flight::default();
+                    assist::in_the_air(self.hand, &fly, self.rotation, self.spin, landing)
+                } else {
+                    let (air, heading) = (&self.hand.air, self.input.heading());
+                    let roll = (fly.stick + self.input.strafe).clamp(-1.0, 1.0);
+                    jets::track(air, heading, roll, brake, self.rotation, self.spin)
+                }
+            } else if rocket && (self.input.guide || !fly.stunt && (state.boosting || nose != 0.0))
+            {
+                // Whoever has let go of the nose keeps the foot on the gas out of habit.
+                let level = self.throttle > DEAD_ZONE && !self.input.guide;
+                let stick = (fly.stick + self.input.strafe).clamp(-1.0, 1.0);
+                jets::fly(&self.hand.air, nose, level, stick, self.rotation, self.spin)
+            } else {
+                assist::in_the_air(self.hand, &fly, self.rotation, self.spin, landing)
+            };
             let local = self.rotation.inverse() * turn;
             torque += self.rotation * (local * turning);
         } else if self.stats.drive == DriveKind::Wheeled {
@@ -576,14 +622,19 @@ impl Car<'_> {
                     torque += self.up * turn * standing * turning.y;
                 }
             } else {
-                let wanted = assist::wanted_turn(
-                    self.hand,
-                    state.steer,
-                    self.turn_rate(),
-                    self.stats.tight,
-                    self.handbrake,
-                    &self.motion,
-                ) + self.flat_pull() * self.motion.speed / self.spec.wheelbase();
+                let wanted = if self.slide != 0.0 {
+                    let stick = self.input.steer;
+                    assist::powerslide(self.hand, self.slide, stick, self.stats.tight, &self.motion)
+                } else {
+                    assist::wanted_turn(
+                        self.hand,
+                        state.steer,
+                        self.turn_rate(),
+                        self.stats.tight,
+                        self.handbrake,
+                        &self.motion,
+                    )
+                } + self.flat_pull() * self.motion.speed / self.spec.wheelbase();
                 let turn = if self.handbrake {
                     steady = self.up * assist::fade(self.motion.planar(), STEADY_SPEED);
                     assist::come_round(wanted, &self.motion)
@@ -604,19 +655,21 @@ impl Car<'_> {
             let bend = PIVOT_LEAD[kind] * self.motion.hold / self.motion.planar().max(1.0);
             let speed = self.motion.planar();
             let rate = assist::pivot_rate(self.stats.steer, self.stats.top_speed, speed);
-            let mut wanted = -state.steer * rate.min(bend);
+            let whip = self.power_turn(state);
+            let mut wanted = -state.steer * rate.min(bend) * (1.0 + POWER_TURN * whip);
             // Sliding on purpose is fine, losing the tail is not.
             let slide = Motion {
                 side: self.motion.side - state.strafe * self.strafe_speed(),
                 ..self.motion
             }
             .slide();
-            let beyond = slide - slide.clamp(-PIVOT_SLIDE[kind], PIVOT_SLIDE[kind]);
+            let free = PIVOT_SLIDE[kind] + POWER_SLIDE * whip;
+            let beyond = slide - slide.clamp(-free, free);
             if self.motion.speed > PIVOT_SPEED {
                 wanted -= beyond * PIVOT_CATCH;
             }
             let half = self.spec.wheels[0].pos.x.abs();
-            let most = self.motion.hold * mass * half * 1.6;
+            let most = self.motion.hold * mass * half * 1.6 * (1.0 + POWER_TURN * whip);
             let turn = (wanted - self.motion.yaw) * gain * turning.y;
             let turn = turn.clamp(-most, most) / turning.y;
             torque += self.up * self.round(turn) * turning.y;
@@ -631,7 +684,8 @@ impl Car<'_> {
             let weight = mass * GRAVITY * self.spec.wheels[0].pos.x.abs();
             torque += self.forward * lean * weight * BANKING;
         }
-        let power = state.drive.max(0.0) * if self.handbrake { TAIL_GLIDE } else { 1.0 };
+        let held = self.handbrake && self.slide == 0.0;
+        let power = state.drive.max(0.0) * if held { TAIL_GLIDE } else { 1.0 };
         Outside {
             force,
             torque,

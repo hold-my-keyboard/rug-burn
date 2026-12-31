@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 /// Everything that is sent over the network changes with this number. Peers with another number
 /// are turned away with a readable reason.
-pub const PROTOCOL_VERSION: u32 = 4;
+pub const PROTOCOL_VERSION: u32 = 5;
 
 /// Longest name a player can have, in characters.
 pub const MAX_NAME_CHARS: usize = 20;

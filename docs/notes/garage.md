@@ -1,6 +1,6 @@
 # garage: build your car
 
-Files: `crates/game_client/src/garage`, meshes and card drawings in `crates/asset_gen/src/garage`.
+Files: `crates/client_garage/src`, meshes and card drawings in `crates/asset_gen/src/garage`.
 
 ## How it works
 

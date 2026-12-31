@@ -34,7 +34,7 @@ const fn place(group: Group) -> Place {
     let (level, moves): (f32, &'static [Move]) = match group {
         // A motor honks around 950 Hz. Its body lies at 150.
         Group::Own => (
-            1.0,
+            3.0,
             &[
                 From(85.0),
                 At(150.0, 2.5, 0.9),

@@ -117,6 +117,8 @@ impl Pilot {
         input.strafe = 0.0;
         input.handbrake = false;
         input.boost = false;
+        input.jump = false;
+        input.pitch = 0.0;
         input.flip = motion.stuck_time > 0.3;
         input.action = wish.action;
 
@@ -189,7 +191,7 @@ impl Pilot {
         let handy = !careful;
         input.boost = self.wants_boost(motion, mobility, wish, bearing, speed, handy, skill);
         if self.should_hop(me, motion, mobility, obstacles, skill) {
-            input.action = true;
+            input.jump = true;
         }
     }
 
@@ -203,7 +205,11 @@ impl Pilot {
         skill: &SkillProfile,
     ) -> bool {
         let up = Handling::of(mobility.class).hop;
-        if up <= 0.0 || motion.hop > 0.0 || motion.speed < 12.0 || skill.hazard_sense < 0.5 {
+        if !rescue::can_hop(me)
+            || motion.hop > 0.0
+            || motion.speed < 12.0
+            || skill.hazard_sense < 0.5
+        {
             return false;
         }
         let flat = me.velocity.with_y(0.0);

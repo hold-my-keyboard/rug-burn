@@ -114,7 +114,7 @@ impl Builder {
         for spawn in &mut self.spawns {
             rest("spawn", &mut spawn.position);
         }
-        for pad in &mut self.pads {
+        for pad in self.pads.iter_mut().filter(|pad| !pad.air) {
             rest("pad", &mut pad.position);
             pad.position.y += PAD_LIFT;
         }
@@ -168,6 +168,7 @@ impl Level {
                 .push(format!("node {name} is cut off from the rest"));
         }
         let (nav, node_names, problems) = b.nav.finish();
+        places::fuel(&nav, &world, &mut b.pads);
         let info = ArenaInfo {
             name: "The Kid's Bedroom",
             bounds_min: ROOM.min - Vec3::splat(20.0),

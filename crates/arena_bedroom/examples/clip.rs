@@ -8,7 +8,7 @@
 //! something hard is listed too: there the two come out of each other in wedges. `--far` looks at the simpler meshes
 //! that the game shows from that distance.
 
-#[path = "../tests/common/cloth.rs"]
+#[path = "../tests/all/common/cloth.rs"]
 mod cloth;
 
 use arena_bedroom::clothes::Clothes;

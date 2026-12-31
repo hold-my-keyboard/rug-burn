@@ -93,7 +93,6 @@ below 0.2 to 0.4, 95 % below 1.2 to 2.8, the largest of each player 3.5 to 5.0 a
   driven by bots, one over UDP from the start, one over WebTransport into the running match. Both screens in one
   picture every few seconds, the numbers of both in `online.txt`. Then the server stands still for 12 s, and in the end
   it closes.
-* `RUST_LOG=info cargo test -p net_sync --test session -- --nocapture` shows what the peers say.
-* `cargo build` and `cargo test` with `-p game_client` besides `-p net_sync` keep the features of the big build, so
-  Bevy is not compiled twice. `rug_burn_server` and `netlab` need fewer of Bevy's features, so the first build of
-  them compiles it once more.
+* `RUST_LOG=info tools/game test net_sync session:: --no-capture` shows what the peers say.
+* `rug_burn_server` and `netlab` need fewer of Bevy's features than the game. A plain `cargo build -p net_sync` compiles Bevy once
+  more for them; `tools/game` uses one engine for everything (`feature-unification` in `tools/quick.toml`).

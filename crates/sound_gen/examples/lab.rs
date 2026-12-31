@@ -2,11 +2,9 @@
 //!
 //! ```text
 //! cargo run -p sound_gen --example lab -- engines [name]   rpm sweeps as in the game, one file per engine
-//! cargo run -p sound_gen --example lab -- synth [name]     the same without the recordings
 //! cargo run -p sound_gen --example lab -- drive FILE [name]  the drive of a match: revs, load and slip 60 times a second
 //! cargo run -p sound_gen --example lab -- floors           rolling and sliding on every floor
 //! cargo run -p sound_gen --example lab -- textures         every continuous sound
-//! cargo run -p sound_gen --example lab -- bank [name]      every short sound, one file per group
 //! cargo run -p sound_gen --example lab -- cost             processor time per instrument
 //! ```
 //!
@@ -14,9 +12,7 @@
 
 use rayon::prelude::*;
 use sound_files::{Library, Sound};
-use sound_gen::bank::Sfx;
-use sound_gen::dsp::buf::{peak, rms};
-use sound_gen::dsp::{SR, inverse_lerp, lerp, loudness, secs, smoothstep, to_db};
+use sound_gen::dsp::{SR, inverse_lerp, lerp, loudness, peak, rms, secs, smoothstep, to_db};
 use sound_gen::live::*;
 use sound_gen::mix::Sample;
 use sound_gen::wav::Wav;
@@ -43,11 +39,11 @@ fn save(name: &str, mid: &[f32], side: &[f32], gain: f32) {
 /// Plays an instrument while `knobs` says what it should do at a time.
 fn perform(
     patch: Patch,
-    kit: &Kit,
+    records: &Records,
     seconds: f32,
     knobs: impl Fn(f32) -> Controls,
 ) -> (Vec<f32>, Vec<f32>) {
-    let mut instrument = patch.build(&knobs(0.0), kit, 7);
+    let mut instrument = patch.build(&knobs(0.0), records, 7);
     let mut mid = vec![0.0; secs(seconds)];
     let mut side = vec![0.0; secs(seconds)];
     for (i, (m, s)) in mid
@@ -157,40 +153,14 @@ fn recorded() -> Records {
                 records.add_climb(&sound.name, sample, &take.notes);
                 continue;
             }
-            records.add(
-                &sound.name,
-                Record {
-                    sample,
-                    hz: take.hz,
-                },
-            );
+            records.add(&sound.name, sample);
         }
     }
     records
 }
 
-/// What the game builds its instruments from, except that the engines are not balanced.
-fn kit() -> Kit {
-    Kit {
-        records: recorded(),
-        ..Kit::bare()
-    }
-}
-
-fn engines(only: Option<&str>, records: Records) {
-    let started = Instant::now();
-    let grids: Vec<LevelGrid> = EngineId::ALL
-        .par_iter()
-        .map(|id| Levels::tune(*id))
-        .collect();
-    println!(
-        "levels of all engines measured in {:.1} s",
-        started.elapsed().as_secs_f32()
-    );
-    let kit = Kit {
-        levels: Levels::from_grids(grids),
-        records,
-    };
+fn engines(only: Option<&str>) {
+    let records = recorded();
     println!(
         "{:<12} {:>7} {:>7} {:>7} {:>7}   {:>6} {:>6} {:>6}  {:>6}",
         "engine", "idle", "pull", "coast", "crest", "Hz id", "Hz mid", "Hz top", "jump"
@@ -200,7 +170,7 @@ fn engines(only: Option<&str>, records: Records) {
         if only.is_some_and(|o| !name.contains(o)) {
             return;
         }
-        let (mid, side) = perform(Patch::Engine(*id), &kit, 16.0, |t| {
+        let (mid, side) = perform(Patch::Engine(*id), &records, 16.0, |t| {
             Controls::Engine(drive(t))
         });
         let part = |a: f32, b: f32| &mid[secs(a)..secs(b)];
@@ -217,13 +187,15 @@ fn engines(only: Option<&str>, records: Records) {
             jump(&mid),
         );
         save(&format!("engine_{name}"), &mid, &side, 4.0);
-        let (mid, side) = perform(Patch::Engine(*id), &kit, 16.4, |t| Controls::Engine(lap(t)));
+        let (mid, side) = perform(Patch::Engine(*id), &records, 16.4, |t| {
+            Controls::Engine(lap(t))
+        });
         save(&format!("lap_{name}"), &mid, &side, 4.0);
     });
 }
 
 /// Every engine and three floors on the drive in a file: revs (0..1), load and slip on every line, 60 lines a
-/// second. `RUST_LOG=rug_burn::audio=trace` makes the game write them ("own motor").
+/// second. `RUST_LOG=client_audio=trace` makes the game write them ("own motor").
 fn driven(file: &str, only: Option<&str>) {
     let text = std::fs::read_to_string(file).unwrap_or_default();
     let keys: Vec<[f32; 3]> = text
@@ -238,19 +210,12 @@ fn driven(file: &str, only: Option<&str>) {
     };
     let at = |t: f32| *keys.get((t * 60.0).round() as usize).unwrap_or(&last);
     let seconds = keys.len() as f32 / 60.0;
-    let grids: Vec<LevelGrid> = EngineId::ALL
-        .par_iter()
-        .map(|id| Levels::tune(*id))
-        .collect();
-    let kit = Kit {
-        levels: Levels::from_grids(grids),
-        records: recorded(),
-    };
+    let records = recorded();
     let wanted = |name: &str| only.is_none_or(|o| name.contains(o));
     EngineId::ALL.par_iter().for_each(|id| {
         let name = format!("{id:?}").to_lowercase();
         if wanted(&name) {
-            let (mid, side) = perform(Patch::Engine(*id), &kit, seconds, |t| {
+            let (mid, side) = perform(Patch::Engine(*id), &records, seconds, |t| {
                 let [rev, load, _] = at(t);
                 let rpm = 0.18 + 0.82 * rev;
                 Controls::Engine(EngineControls {
@@ -266,7 +231,7 @@ fn driven(file: &str, only: Option<&str>) {
     for floor in [Floor::Hardwood, Floor::Carpet, Floor::PlasticTrack] {
         let name = format!("tyres_{floor:?}").to_lowercase();
         if wanted(&name) {
-            let (mid, side) = perform(Patch::Ground(Tyre::Slick), &kit, seconds, |t| {
+            let (mid, side) = perform(Patch::Ground(Tyre::Slick), &records, seconds, |t| {
                 let [rev, _, slip] = at(t);
                 Controls::Ground(GroundControls {
                     speed: 12.0 + 50.0 * rev,
@@ -295,7 +260,7 @@ fn jump(buf: &[f32]) -> f32 {
 }
 
 fn floors() {
-    let kit = kit();
+    let records = recorded();
     println!(
         "{:<14} {:<8} {:>7} {:>7} {:>7}   {:>6} {:>6}",
         "floor", "tyre", "slow", "fast", "slide", "Hz", "Hz sl"
@@ -314,7 +279,7 @@ fn floors() {
                     ..Default::default()
                 })
             };
-            let (mid, side) = perform(Patch::Ground(tyre), &kit, 5.6, knobs);
+            let (mid, side) = perform(Patch::Ground(tyre), &records, 5.6, knobs);
             let part = |a: f32, b: f32| &mid[secs(a)..secs(b)];
             println!(
                 "{:<14} {:<8} {:>7.1} {:>7.1} {:>7.1}   {:>6.0} {:>6.0}",
@@ -339,7 +304,7 @@ fn floors() {
 }
 
 fn textures() {
-    let kit = kit();
+    let records = recorded();
     println!(
         "{:<14} {:>7} {:>7} {:>7}   {:>6}",
         "texture", "full", "half", "crest", "Hz"
@@ -353,7 +318,7 @@ fn textures() {
                 pitch: 1.0 + 0.5 * smoothstep(3.0, 3.8, t),
             })
         };
-        let (mid, side) = perform(Patch::Texture(id), &kit, 4.0, knobs);
+        let (mid, side) = perform(Patch::Texture(id), &records, 4.0, knobs);
         let full = &mid[secs(1.0)..secs(2.0)];
         println!(
             "{:<14} {:>7.1} {:>7.1} {:>7.1}   {:>6.0}",
@@ -369,55 +334,13 @@ fn textures() {
     save("textures", &all, &sides, 2.0);
 }
 
-fn bank(only: Option<&str>) {
-    println!(
-        "{:<26} {:>6} {:>7} {:>7} {:>7} {:>7}",
-        "sound", "ms", "rise ms", "crest", "Hz", "takes"
-    );
-    let mut files: Vec<(String, Vec<f32>)> = Vec::new();
-    for sfx in Sfx::ALL {
-        let card = sfx.card();
-        if only.is_some_and(|o| !card.name.contains(o)) {
-            continue;
-        }
-        let group = card.name.split('/').next().unwrap_or("other").to_owned();
-        for take in 0..card.takes {
-            let buf = sfx.synthesise(take);
-            let top = peak(&buf);
-            let rise = buf.iter().position(|x| x.abs() > 0.5 * top).unwrap_or(0);
-            if take == 0 {
-                println!(
-                    "{:<26} {:>6.0} {:>7.1} {:>7.1} {:>7.0} {:>7}",
-                    card.name,
-                    1000.0 * buf.len() as f32 / SR,
-                    1000.0 * rise as f32 / SR,
-                    to_db(top / rms(&buf)),
-                    loudness::brightness(&buf),
-                    card.takes,
-                );
-            }
-            let gain = 10f32.powf((-18.0 - loudness::loudest(&buf, loudness::FAST)) / 20.0);
-            if files.last().is_none_or(|(name, _)| *name != group) {
-                files.push((group.clone(), Vec::new()));
-            }
-            if let Some((_, out)) = files.last_mut() {
-                out.extend(buf.iter().map(|x| x * gain));
-                out.extend(std::iter::repeat_n(0.0, secs(0.25)));
-            }
-        }
-    }
-    for (name, buf) in files {
-        save(&format!("bank_{name}"), &buf, &[], 1.0);
-    }
-}
-
 fn cost() {
-    let kit = kit();
+    let records = recorded();
     let mut rows: Vec<(String, f32)> = Vec::new();
     let mut time = |name: String, patch: Patch, controls: Controls| {
         let seconds = 10.0;
         let started = Instant::now();
-        let (mid, _) = perform(patch, &kit, seconds, |_| controls);
+        let (mid, _) = perform(patch, &records, seconds, |_| controls);
         std::hint::black_box(mid);
         rows.push((name, 100.0 * started.elapsed().as_secs_f32() / seconds));
     };
@@ -461,16 +384,14 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let name = args.get(1).map(String::as_str);
     match args.first().map(String::as_str) {
-        Some("engines") => engines(name, recorded()),
-        Some("synth") => engines(name, Records::default()),
+        Some("engines") => engines(name),
         Some("drive") => driven(
             name.unwrap_or("captures/lab/drive.txt"),
             args.get(2).map(String::as_str),
         ),
         Some("floors") => floors(),
         Some("textures") => textures(),
-        Some("bank") => bank(name),
         Some("cost") => cost(),
-        _ => println!("say what to render: engines, synth, floors, textures, bank or cost"),
+        _ => println!("say what to render: engines, drive, floors, textures or cost"),
     }
 }

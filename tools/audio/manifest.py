@@ -10,12 +10,12 @@ ASSETS = ROOT / "assets" / "audio"
 MANIFEST = ASSETS / "manifest.ron"
 
 
-def read_manifest():
+def read_manifest(path=MANIFEST):
     """The manifest as {name: entry}. Understands only what write_manifest writes."""
-    if not MANIFEST.exists():
+    if not path.exists():
         return {}
     entries, entry = {}, None
-    for line in MANIFEST.read_text().splitlines():
+    for line in path.read_text().splitlines():
         head = re.match(r'    \(name: "([^"]+)", group: (\w+), loop: (\w+), level: ([-\d.]+), takes: \[', line)
         if head:
             name, group, loop, level = head.groups()

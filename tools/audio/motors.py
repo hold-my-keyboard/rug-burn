@@ -8,6 +8,8 @@ colour, and the note must be right everywhere.
 The option `tape` of a sound lists them:
     (take, from, to, [(second, Hz), ...])   seconds in the take; the notes were found by ear and by eye and keep `pulls`
                                             from following an overtone
+    (take, from, to, [...], "back")         the same played backwards: a motor that runs down becomes one that climbs. The
+                                            ear follows the strongest lines of a motor, and they are the same both ways
     (sound, times)                          a finished loop of the same motor, as a held note. `times` puts its note on
                                             the overtone that the takes were followed by
 """
@@ -42,20 +44,25 @@ def pieces(sound, shelf):
             if like is not None and raw is not None:
                 wave = evened(matched(wave, like, 6.0))
         else:
-            ident, start, stop, near = part
-            label = f"{ident}@{start:g}"
+            ident, start, stop, near, *back = part
+            label = f"{ident}@{start:g}{'~-1' if back else ''}"
             raw = dsp.to_mono(shelf.wave(ident))
-            times, hz, _ = pulls.follow(raw, near=near)
+            times, hz, _ = pulls.follow(raw, lowest=12.0, near=near)
             wave = evened(raw)
             if like is not None:
                 wave = evened(matched(wave, like))
             first = max(0, int((start - MARGIN) * RATE))
             last = min(len(raw), int((stop + MARGIN) * RATE))
             wave = wave[first:last]
-            notes = _simple(times - first / RATE, hz, len(wave) / RATE)
+            times = times - first / RATE
+            if back:
+                wave, times, hz = wave[::-1], (len(wave) / RATE - times)[::-1], hz[::-1]
+            notes = _simple(times, hz, len(wave) / RATE)
         if like is None:
             like = wave if len(part) == 2 else evened(raw)
         # Motors with crooked waves come out of the compressor off the middle.
+        if "thimble" not in sound.name:
+            wave = cut.without_hiss(wave, cut.HISS["engine"])
         piece = cut.Cut(_faded(_leveled(dsp.filtered(wave, dsp.highpass(14)))))
         piece.curve = notes
         ident = label.split("#")[0].split("@")[0]
@@ -72,6 +79,15 @@ def _loop(name, times, shelf):
     size = int(LOOP_SECONDS * RATE)
     wave = np.tile(piece.wave, size // len(piece.wave) + 1)[:size]
     return label, evened(wave), [(0.0, round(piece.hz * times, 2))]
+
+
+def held(x, note, start, stop, near):
+    """A motor that climbs or falls between `start` and `stop`, read at such a speed that it stays at `note`: [1, samples]."""
+    times, hz, _ = pulls.follow(x, lowest=12.0, near=near)
+    size = int((stop - start) * RATE)
+    speed = note / np.interp(start + np.arange(size) / RATE, times, hz)
+    position = start * RATE + np.concatenate([[0.0], np.cumsum(speed)])
+    return np.atleast_2d(evened(dsp.sinc_read(x, position[position < stop * RATE])))
 
 
 def evened(x):
@@ -131,7 +147,7 @@ def _leveled(wave):
     return wave * dsp.gain(min(lift, cut.CEILING - dsp.true_peak(wave)))
 
 
-def _faded(wave, seconds=0.01):
+def _faded(wave, seconds=0.03):
     size = int(seconds * RATE)
     ramp = 0.5 - 0.5 * np.cos(np.pi * np.arange(size) / size)
     wave = wave.copy()

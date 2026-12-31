@@ -1,9 +1,5 @@
-//! Signal processing: [`live`] runs on the audio thread, the rest makes sounds ahead of time into
-//! plain `f32` buffers at [`SR`].
+//! Signal processing: [`live`] runs on the audio thread, the rest measures and filters whole recordings.
 
-pub mod buf;
-pub mod delay;
-pub mod env;
 pub mod filter;
 pub mod live;
 pub mod loudness;
@@ -11,10 +7,8 @@ pub mod rng;
 
 pub use rng::Rng;
 
-/// Sample rate of everything the synthesisers make. The mixer converts to the device rate.
+/// Sample rate at which instruments play and files are read. The mixer converts to the device rate.
 pub const SR: f32 = 48_000.0;
-/// Full turn in radians.
-pub const TAU: f32 = std::f32::consts::TAU;
 
 /// Number of samples in a time.
 pub fn secs(seconds: f32) -> usize {
@@ -55,7 +49,13 @@ pub fn semitones(n: f32) -> f32 {
     2f32.powf(n / 12.0)
 }
 
-/// Frequency of a MIDI note number.
-pub fn midi_hz(note: f32) -> f32 {
-    440.0 * 2f32.powf((note - 69.0) / 12.0)
+pub fn peak(buf: &[f32]) -> f32 {
+    buf.iter().fold(0.0, |m, x| m.max(x.abs()))
+}
+
+pub fn rms(buf: &[f32]) -> f32 {
+    if buf.is_empty() {
+        return 0.0;
+    }
+    (buf.iter().map(|x| x * x).sum::<f32>() / buf.len() as f32).sqrt()
 }

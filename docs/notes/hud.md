@@ -1,6 +1,6 @@
 # HUD
 
-Files: `crates/game_client/src/hud`. On the graphics card it costs 0.03 ms at 1920 x 1080 and 0.08 ms at 3840 x 2160.
+Files: `crates/client_hud/src`. On the graphics card it costs 0.03 ms at 1920 x 1080 and 0.08 ms at 3840 x 2160.
 
 ## How it works
 * Nothing in the HUD is a Bevy UI node. `ink` is a small drawing kit: rounded and leaning boxes, ring segments, letters, icons, a
@@ -14,7 +14,7 @@ Files: `crates/game_client/src/hud`. On the graphics card it costs 0.03 ms at 19
 * Everything is read from components that are replicated, from `MatchState` and from `FxCue`. `roster.rs` collects who is who and in
   which colour; ask it instead of asking for a team. `eye.rs` turns places in the world into places on the screen.
 * Letters come straight from the font files (`ink/font.rs`), icons are built from shapes in code (`ink/icon.rs`). Look at all icons:
-  `GAME_ICON_SHEET=/tmp/icons.pgm cargo test -p game_client icon_sheet`.
+  `GAME_ICON_SHEET=/tmp/icons.pgm tools/game test client_hud icon_sheet`.
 
 ## The two clever parts
 * **Radar map** (`ink/chart.rs`, `KIND_MAP` in `ink.wesl`): when an arena has been built, a background task cuts all static
@@ -34,7 +34,7 @@ Files: `crates/game_client/src/hud`. On the graphics card it costs 0.03 ms at 19
   where the gun points.
 
 ## A new widget
-One file, one system `draw(mut canvas: Canvas, ...queries)`, added to a chain in `hud/mod.rs` at the right depth.
+One file, one system `draw(mut canvas: Canvas, ...queries)`, added to a chain in `client_hud/src/lib.rs` at the right depth.
 
 ## Who sits where
 * Large instruments in a narrow window would run into each other. `Stage::below_bar` and `Stage::above_plates` say how far something

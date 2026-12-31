@@ -1,0 +1,21 @@
+[package]
+name = "client_ui"
+description = "The interface kit: buttons, lists, dialogs, letters and icons."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+asset_gen.workspace = true
+client_base.workspace = true
+bevy.workspace = true
+swash.workspace = true
+tiny-skia.workspace = true
+# Copy and paste with other programs. Same version as the one behind Bevy's `system_clipboard`.
+arboard = { version = "3.6", default-features = false, features = ["wayland-data-control"] }
+
+[lints]
+workspace = true

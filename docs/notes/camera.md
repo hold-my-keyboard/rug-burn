@@ -1,6 +1,6 @@
 # Camera and input
 
-Files: `crates/game_client/src/camera/`, `crates/game_client/src/input/`.
+Files: `crates/client_camera/src/`, `crates/client_base/src/input/`.
 
 ## Order in a frame
 

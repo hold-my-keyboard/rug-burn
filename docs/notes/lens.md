@@ -82,7 +82,7 @@ shaders from the source folder, so a shader change needs no build.
   paint under a strong lamp pink).
 * If sunlit pictures look dull, raise `HIGHLIGHT` in `exposure.wesl` (1.9). If the picture pumps when somebody
   shoots, raise `DAZZLES` there.
-* How milky the air gets when something explodes next to the camera is `HAZE` in `game_client/src/vfx/lights.rs`: the
+* How milky the air gets when something explodes next to the camera is `HAZE` in `client_vfx/src/lights.rs`: the
   share of a flash that the dust in the air may show (`HazeShare`).
 * Cost on an RTX 3090 Ti in a match: lens about 1 ms and volumetrics 0.5 ms at 3840 x 2160. The local exposure is part
   of it; if it is too much, raise `UNTOUCHED` in `local_light.wesl` to -1.

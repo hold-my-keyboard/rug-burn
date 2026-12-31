@@ -2,8 +2,6 @@
 //!
 //! Used by automated play tests. A normal game never adds this plugin.
 
-use crate::cli::Args;
-use crate::state::AppState;
 use bevy::app::AppExit;
 use bevy::camera::RenderTarget;
 use bevy::prelude::*;
@@ -12,6 +10,8 @@ use bevy::render::renderer::{RenderDevice, RenderQueue};
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk};
 use bevy::render::{Render, RenderApp, RenderSystems};
 use bevy::time::TimeUpdateStrategy;
+use client_base::cli::Args;
+use client_base::state::AppState;
 use render_rt::prelude::*;
 use std::collections::BTreeMap;
 use std::time::Duration;

@@ -445,12 +445,16 @@ pub fn observe(
     sort_by_place(&mut field.puddles, |p| p.position);
 
     field.pads.clear();
-    field.pads.extend(pads.iter().map(|(pad, at)| Pad {
-        index: pad.pad,
-        kind: pad.kind,
-        position: at.translation(),
-        ready_in: pad.cooldown,
-    }));
+    field.pads.extend(
+        pads.iter()
+            .filter(|(pad, _)| !pad.air && pad.kind != PickupKind::Fuel)
+            .map(|(pad, at)| Pad {
+                index: pad.pad,
+                kind: pad.kind,
+                position: at.translation(),
+                ready_in: pad.cooldown,
+            }),
+    );
     field.pads.sort_by_key(|p| p.index);
 
     field.rollers.clear();

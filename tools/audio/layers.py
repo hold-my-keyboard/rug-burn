@@ -68,7 +68,7 @@ def pairs(sound, shelf, labels):
             first, second = cuts
             if max(first.faults, second.faults) > cut.USABLE + 1 and not sound.cut.get("only"):
                 continue
-            both = cut.Cut(_as_one(sound, first.wave, second.wave), max(first.faults, second.faults), ["pair"])
+            both = cut.Cut(cut.slim(sound, _as_one(sound, first.wave, second.wave)), max(first.faults, second.faults), ["pair"])
             cut.level(sound, both)
             yield " + ".join(f"{label}~{speed:g}" for label, speed in zip(couple, speeds)), both
 
@@ -102,7 +102,7 @@ def topped(sound, label, piece, turn):
         wave = forge.forged(wave, options)
     if "fall" in sound.cut:
         wave = cut.dying(sound, wave)
-    result = cut.Cut(wave, piece.faults, piece.notes)
+    result = cut.Cut(cut.slim(sound, wave), piece.faults, piece.notes)
     cut.level(sound, result)
     return " + ".join(labels), result
 

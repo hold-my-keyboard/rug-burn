@@ -2,14 +2,18 @@
 #
 # Dependency graph (arrows point at what a crate depends on):
 #
-#   game_client ──► render_rt ──► asset_gen ──► core_sim
-#        │    │         └──────► room_solari (in vendor/, knows nothing about the others)
-#        │    └───► arena_bedroom ─(visuals)─► render_rt
+#   game_client ──► client_hud, client_garage, client_menus, client_audio, client_vfx
+#        │               └──► client_camera ──► client_cars ──► client_base
+#        │               └──► client_ui ──────────────────────────► client_base
+#        ├────────► render_rt ──► asset_gen ──► core_sim
+#        │              └──────► room_solari (in vendor/, knows nothing about the others)
+#        ├────────► arena_bedroom ─(visuals)─► render_rt
 #        │                 └──► asset_gen, core_sim
-#        ├────────► sound_gen, sound_files (know nothing about the others)
+#        ├────────► sound_gen, sound_files (know nothing about the others; only client_audio plays them)
 #        ├────────► bot_ai ───► core_sim
 #        └────────► net_sync ─► core_sim, bot_ai, arena_bedroom (no visuals)
 #
+# The parts of the client build side by side, and a change in one of them leaves the others alone.
 # `core_sim`, `bot_ai`, `net_sync` and `arena_bedroom` without `visuals` never touch the renderer,
 # so the dedicated server (`rug_burn_server`) builds and runs without a GPU.
 
@@ -19,7 +23,7 @@ members = ["crates/*", "vendor/room_solari"]
 exclude = ["target"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.97.1"
 license-file = "LICENSE"
@@ -36,6 +40,16 @@ net_sync = { path = "crates/net_sync" }
 bot_ai = { path = "crates/bot_ai" }
 render_rt = { path = "crates/render_rt" }
 sound_gen = { path = "crates/sound_gen" }
+# ---- the client, in parts that build side by side ----
+client_base = { path = "crates/client_base" }
+client_ui = { path = "crates/client_ui" }
+client_cars = { path = "crates/client_cars" }
+client_camera = { path = "crates/client_camera", default-features = false }
+client_audio = { path = "crates/client_audio" }
+client_vfx = { path = "crates/client_vfx" }
+client_hud = { path = "crates/client_hud" }
+client_garage = { path = "crates/client_garage" }
+client_menus = { path = "crates/client_menus", default-features = false }
 # Bevy Solari 0.20.1 with our changes on top.
 room_solari = { path = "vendor/room_solari" }
 
@@ -149,6 +163,15 @@ debug = "line-tables-only"
 # Many small units: a change recompiles only its own corner of the crate. The client is glue code, light
 # optimisation is enough there and halves its build. Release builds are not affected.
 [profile.play.package]
+client_audio = { opt-level = 1, codegen-units = 256 }
+client_base = { opt-level = 1, codegen-units = 256 }
+client_camera = { opt-level = 1, codegen-units = 256 }
+client_cars = { opt-level = 1, codegen-units = 256 }
+client_garage = { opt-level = 1, codegen-units = 256 }
+client_hud = { opt-level = 1, codegen-units = 256 }
+client_menus = { opt-level = 1, codegen-units = 256 }
+client_ui = { opt-level = 1, codegen-units = 256 }
+client_vfx = { opt-level = 1, codegen-units = 256 }
 game_client = { opt-level = 1, codegen-units = 256 }
 arena_bedroom = { codegen-units = 128 }
 asset_gen = { codegen-units = 128 }
@@ -157,7 +180,8 @@ core_sim = { codegen-units = 128 }
 net_sync = { codegen-units = 128 }
 render_rt = { codegen-units = 128 }
 
+# What others get. With one unit per crate the compiler would work on one core; the link puts the units together again.
 [profile.release]
 opt-level = 3
 lto = "thin"
-codegen-units = 1
+codegen-units = 16

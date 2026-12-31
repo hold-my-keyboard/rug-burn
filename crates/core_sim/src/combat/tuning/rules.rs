@@ -27,6 +27,23 @@ pub const WRECK_BLAST_KICK: f32 = 0.5;
 
 /// Overcharge: damage multiplier.
 pub const OVERCHARGE_FACTOR: f32 = 1.5;
+/// A supercharged main weapon makes no heat. Pause between two shots as a share of the usual one, and how
+/// much faster a charge builds up.
+pub const SUPER_PAUSE: f32 = 0.5;
+pub const SUPER_CHARGING: f32 = 3.0;
+/// Supercharged cannon and saw: this many shells or blades at once, this far apart, radians.
+pub const SUPER_FAN: usize = 3;
+pub const SUPER_FAN_ANGLE: f32 = 0.07;
+/// Supercharged torch: reach and damage of the flame. The rail's damage.
+pub const SUPER_FLAME: f32 = 2.0;
+pub const SUPER_BURN: f32 = 1.5;
+pub const SUPER_RAIL: f32 = 1.4;
+/// A supercharged item uses up no ammo and waits this share of the usual pause, and hits this much harder.
+pub const SUPER_ITEM_PAUSE: f32 = 0.45;
+pub const SUPER_POWER: f32 = 1.75;
+/// It also locks this much faster, and pulses, puddles and shoves are this much bigger.
+pub const SUPER_LOCK: f32 = 4.0;
+pub const SUPER_SIZE: f32 = 1.7;
 /// Seconds of the shield from a pickup.
 pub const SHIELD_PICKUP_SECONDS: f32 = 6.0;
 /// A fall, a fire or an own mine this soon after a hit counts for whoever hit.

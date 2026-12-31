@@ -9,6 +9,7 @@ mod engine;
 mod footing;
 mod handling;
 mod hull;
+mod jets;
 mod recover;
 mod solve;
 mod suspension;
@@ -21,6 +22,7 @@ pub(crate) use absorb::Tripped;
 pub use assist::{pivot_rate, turn_rate};
 pub use handling::{Air, Axle, Drift, Gearbox, Handling};
 pub use hull::{hull_collider, hull_shapes};
+pub use jets::Leap;
 pub use tools::{Cargo, Tool};
 pub use tyre::TyreShape;
 
@@ -101,13 +103,24 @@ pub struct DriveInput {
     pub throttle: f32,
     /// -1 = left, 1 = right.
     pub steer: f32,
-    /// -1 = left, 1 = right. Roller-wheel and hover shells only.
+    /// -1 = left, 1 = right. Roller-wheel and hover shells drive sideways. On tyres it is a powerslide to
+    /// that side, while the car is moving and on the gas.
     pub strafe: f32,
     pub handbrake: bool,
     pub boost: bool,
+    /// Jump jets, see [`jets`]: higher while held, and once more in the air.
+    pub jump: bool,
+    /// Nose of a flying car: -1 = down, 1 = up. The brake lifts it as well.
+    pub pitch: f32,
+    /// The driver steers a flying car by looking: its nose goes where `heading_yaw` and `heading_pitch`
+    /// point, and the handbrake lets go of it, so that only the gun follows the eye. Bots fly without.
+    pub guide: bool,
+    /// Direction for the nose in world space, like the aim.
+    pub heading_yaw: f32,
+    pub heading_pitch: f32,
     pub fire_primary: bool,
     pub fire_secondary: bool,
-    /// Class action: lift and grab (loaders), drop trailer (rigs), hop (light shells).
+    /// Class action: lift and grab (loaders), drop trailer (rigs).
     pub action: bool,
     /// Ask to be put back on the wheels.
     pub flip: bool,
@@ -122,6 +135,11 @@ impl DriveInput {
     /// Unit vector of the aim.
     pub fn aim(&self) -> Vec3 {
         Quat::from_euler(EulerRot::YXZ, self.aim_yaw, self.aim_pitch, 0.0) * Vec3::NEG_Z
+    }
+
+    /// Unit vector of where the nose of a flying car should point.
+    pub fn heading(&self) -> Vec3 {
+        Quat::from_euler(EulerRot::YXZ, self.heading_yaw, self.heading_pitch, 0.0) * Vec3::NEG_Z
     }
 
     /// Points the aim along a world-space direction.
@@ -174,8 +192,10 @@ pub struct VehicleState {
     pub drive: f32,
     /// Smoothed sideways command of roller wheels and hover shells, -1..1.
     pub strafe: f32,
-    /// Seconds until the next hop of a light shell.
+    /// Seconds until the next jump from the ground. Goes up at every jump, also at the one in the air.
     pub hop: f32,
+    /// Between a jump and the landing.
+    pub leap: Leap,
     /// Seconds left of a flip back onto the wheels, including the rest after it. 0 = none.
     pub flip: f32,
     /// Seconds for which the tyres still skate after rolling over marbles or pencils.
@@ -207,6 +227,7 @@ impl Default for VehicleState {
             drive: 0.0,
             strafe: 0.0,
             hop: 0.0,
+            leap: Leap::default(),
             flip: 0.0,
             skate: 0.0,
             tool: Tool::default(),
@@ -289,6 +310,7 @@ pub(crate) fn plugin(app: &mut App) {
     app.register_type::<Vehicle>()
         .register_type::<DriveInput>()
         .register_type::<VehicleState>()
+        .register_type::<Leap>()
         .register_type::<Wheels>()
         .register_type::<Turret>()
         .register_type::<Simulated>()
@@ -299,7 +321,7 @@ pub(crate) fn plugin(app: &mut App) {
                 recover::tick_boost_and_heat.in_set(SimSet::Status),
                 (
                     trample::set_crash_boxes,
-                    recover::hop,
+                    jets::jump,
                     recover::self_right,
                     tools::work_tools,
                     controller::drive,

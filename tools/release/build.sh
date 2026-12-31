@@ -17,6 +17,7 @@ set -Eeuo pipefail
 trap 'echo "No release: line $LINENO of tools/release/build.sh did not work." >&2' ERR
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root"
+. tools/cores.sh
 
 # Seconds after which a run of the game counts as hanging. The first one makes every texture.
 readonly LONGEST=3600
@@ -74,8 +75,8 @@ export CARGO_ENCODED_RUSTFLAGS=$flags
 export CFLAGS="${CFLAGS:-} -ffile-prefix-map=$cargo_home=/cargo"
 export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=$cargo_home=/cargo"
 # Without the remote control for tests. One after the other: built together, the server would get the renderer as well.
-cargo build --locked --release -p game_client --bin rug_burn --no-default-features
-cargo build --locked --release -p net_sync --bin rug_burn_server
+half cargo build --locked --release -p game_client --bin rug_burn --no-default-features
+half cargo build --locked --release -p net_sync --bin rug_burn_server
 programs=${CARGO_TARGET_DIR:-$root/target}/release
 install -m 755 "$programs/rug_burn" "$programs/rug_burn_server" "$new/"
 
@@ -86,9 +87,9 @@ for thing in assets/*; do
 done
 audio=${GAME_AUDIO:-assets/audio}
 if [ -f "$audio/manifest.ron" ]; then
-    cargo run --locked --release -p sound_files --example pack -- "$audio" "$new/assets/audio.pack" "${music[@]}"
+    half cargo run --locked --release -p sound_files --example pack -- "$audio" "$new/assets/audio.pack" "${music[@]}"
 else
-    echo "No recorded sounds in $audio: this release plays the ones the game computes."
+    echo "No recorded sounds in $audio: this release is silent."
 fi
 cp LICENSE LICENCES.md "$new/"
 mkdir -p "$new/licences/room_solari"

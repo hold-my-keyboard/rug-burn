@@ -2,19 +2,20 @@
 //!
 //! [`Tapes`] finds the note the motor has right now somewhere in recordings of the same motor going
 //! up and down. A recording knows nothing about the throttle, so that is made here: closed, the
-//! exhaust gets dull and quiet, open, it is bright, overdriven and kicks. Below it lies a bass in
-//! step with the note, which no microphone next to an exhaust ever catches. And around it is what
-//! belongs to the car: the turbo, the whine of the gears, pops when the throttle is shut.
+//! exhaust gets dull and quiet, open, it is bright, overdriven and kicks. Its deepest note, of which a
+//! microphone next to an exhaust catches little, is lifted by a filter that follows it. And when the
+//! throttle is shut, recorded pops go off.
 
 use super::climb::Tapes;
-use super::combustion::glide;
 use super::engines::EngineId;
-use super::levels::wanted;
 use super::{Controls, EngineControls, Instrument, Records};
-use crate::dsp::live::{Drift, Noise, Svf, between, ease, fall, sine, soft};
-use crate::dsp::{SR, clamp01, db, inverse_lerp, lerp, smoothstep};
+use crate::dsp::live::{Drift, Noise, Svf, between, ease, fall, soft};
+use crate::dsp::{SR, clamp01, db, lerp, smoothstep};
 use crate::mix::Sample;
 use std::sync::Arc;
+
+/// Bangs in the exhaust.
+const POPS: &str = "engine/pops";
 
 /// Samples between two looks at the controls.
 const BLOCK: usize = 64;
@@ -22,17 +23,19 @@ const BLOCK: usize = 64;
 const INSIDE: f32 = 0.19;
 /// The recordings hiss above this many Hz, the more the higher the motor screams.
 const HISS: f32 = 6000.0;
+/// How far the note of a motor is lifted at most, as a factor on top of 1.
+const BODY: f32 = 2.2;
 /// How much later the sound comes back from the sides of the player's own car, samples...
 const WIDTH: usize = 523;
 /// ...and how strong.
 const WIDE: f32 = 0.34;
 
-/// What the recordings of a motor lack.
+/// How the recordings of a motor are played.
 struct Voicing {
     /// Its note at idle and at the top, Hz. The recordings go about three semitones higher, but up there
     /// even a V8 turns into a kazoo.
     span: (f32, f32),
-    /// Bass under the note.
+    /// How much its note is lifted out of the recording.
     sub: f32,
     /// Overdrive with the throttle open, dB.
     drive: f32,
@@ -41,8 +44,6 @@ struct Voicing {
     open: f32,
     /// How much the hiss at high revs is turned down, 0..1.
     smooth: f32,
-    turbo: f32,
-    gears: f32,
     pops: f32,
     /// Brings it to the common loudness, dB.
     level: f32,
@@ -55,8 +56,6 @@ const PLAIN: Voicing = Voicing {
     dull: 3400.0,
     open: 16_500.0,
     smooth: 1.0,
-    turbo: 0.0,
-    gears: 0.0,
     pops: 0.0,
     level: 0.0,
 };
@@ -72,7 +71,7 @@ const DIESEL: Voicing = Voicing {
 fn voicing(id: EngineId) -> Voicing {
     match id {
         EngineId::AirCooledTwin => Voicing {
-            span: (62.0, 185.0),
+            span: (74.0, 210.0),
             drive: 6.0,
             dull: 2800.0,
             smooth: 0.6,
@@ -80,56 +79,53 @@ fn voicing(id: EngineId) -> Voicing {
             ..PLAIN
         },
         EngineId::RcBrushless => Voicing {
-            span: (45.0, 285.0),
+            span: (43.0, 235.0),
             sub: 0.26,
-            gears: 0.45,
             ..PLAIN
         },
         EngineId::MuscleV8 => Voicing {
-            span: (48.0, 270.0),
+            span: (42.0, 210.0),
             pops: 1.0,
             ..PLAIN
         },
         EngineId::TurboSix => Voicing {
-            span: (62.0, 280.0),
+            span: (42.0, 300.0),
             sub: 0.28,
-            turbo: 1.0,
             pops: 1.0,
             ..PLAIN
         },
         EngineId::BlownV8 => Voicing {
-            span: (60.0, 225.0),
+            span: (60.0, 290.0),
             sub: 0.45,
             pops: 1.0,
             ..PLAIN
         },
         EngineId::OffroadDiesel => Voicing {
-            span: (28.0, 150.0),
+            span: (27.0, 160.0),
             ..DIESEL
         },
         EngineId::HaulerSix => Voicing {
-            span: (30.0, 120.0),
+            span: (26.0, 172.0),
             ..DIESEL
         },
         EngineId::CabOverV8 => Voicing {
-            span: (36.0, 160.0),
+            span: (27.0, 145.0),
             drive: 3.5,
             dull: 5000.0,
             ..PLAIN
         },
         EngineId::TankTwelve => Voicing {
-            span: (42.0, 193.0),
+            span: (28.0, 178.0),
             sub: 0.10,
             ..DIESEL
         },
         EngineId::LiftMotors => Voicing {
-            span: (62.0, 300.0),
+            span: (42.0, 195.0),
             sub: 0.35,
-            gears: 0.27,
             ..PLAIN
         },
         EngineId::HoverFans => Voicing {
-            span: (52.0, 150.0),
+            span: (39.0, 172.0),
             sub: 0.26,
             ..PLAIN
         },
@@ -141,10 +137,8 @@ fn voicing(id: EngineId) -> Voicing {
             drive: 7.0,
             dull: 2600.0,
             open: 5200.0,
-            gears: 0.16,
             ..PLAIN
         },
-        EngineId::Mower => PLAIN,
     }
 }
 
@@ -173,6 +167,16 @@ impl Voicing {
     }
 }
 
+/// Name of the recording of a motor.
+fn tape(id: EngineId) -> String {
+    format!("engine/{}/tape", id.recording())
+}
+
+/// Names of all recordings that motors play.
+pub fn names() -> impl Iterator<Item = String> {
+    EngineId::ALL.into_iter().map(tape).chain([POPS.to_owned()])
+}
+
 pub struct ClimbingMotor {
     id: EngineId,
     voicing: Voicing,
@@ -183,15 +187,12 @@ pub struct ClimbingMotor {
     /// The throttle, which answers faster than everything in `now`.
     pull: f32,
     kick: f32,
-    /// Of the note, 0..2: the bass has a voice an octave below it.
-    turns: f32,
+    body: Svf,
     fizz: Svf,
     tone: Svf,
     presence: Svf,
     drift: [Drift; 3],
     gain: f32,
-    turbo: Turbo,
-    gears: f32,
     pops: Pops,
     width: Width,
 }
@@ -199,8 +200,7 @@ pub struct ClimbingMotor {
 impl ClimbingMotor {
     /// `None` when nothing was recorded for this engine.
     pub fn new(id: EngineId, records: &Records, seed: u32) -> Option<Self> {
-        let folder = id.recording()?;
-        let climbs = records.climbs(&format!("engine/{folder}/tape"));
+        let climbs = records.climbs(&tape(id));
         let tapes = Tapes::new(climbs.to_vec(), seed)?;
         Some(Self {
             id,
@@ -211,7 +211,7 @@ impl ClimbingMotor {
             fresh: true,
             pull: 0.0,
             kick: 0.0,
-            turns: 0.0,
+            body: Svf::new(80.0, 0.9),
             fizz: Svf::new(HISS, 0.7),
             tone: Svf::new(8000.0, 0.6),
             presence: Svf::new(2300.0, 0.8),
@@ -221,8 +221,6 @@ impl ClimbingMotor {
                 Drift::new(seed ^ 0x83),
             ],
             gain: 0.0,
-            turbo: Turbo::new(seed),
-            gears: 0.0,
             pops: Pops::new(records, seed),
             width: Width::new(),
         })
@@ -258,44 +256,32 @@ impl ClimbingMotor {
         // Coughs when it is badly hurt.
         let cough = 1.0 - 0.75 * limp * smoothstep(0.45, 0.8, self.drift[2].advance(10.0, n));
         let alive = cough * smoothstep(0.02, 0.3, c.spark) * self.id.standing(rev, pull);
-        let common = db(wanted(self.id, rev, pull) + v.level) * alive;
+        let common = db(self.id.loudness(rev, pull) + v.level) * alive;
         let loud = common * after * (1.0 + 0.35 * self.kick.min(1.0));
         let step = (loud - self.gain) / n as f32;
-        let turn = hz / SR;
-        // The bass sinks an octave below the note as that climbs.
-        let bass = 0.36 * v.sub * Voicing::bass(hz) * (0.35 + 0.65 * pull);
-        let (full, half) = (
-            bass * lerp(1.0, 0.3, inverse_lerp(90.0, 200.0, hz)),
-            bass * 0.7 * inverse_lerp(70.0, 130.0, hz),
-        );
+        // The note of a fast motor is no bass any more.
+        self.body.tune(hz.clamp(35.0, 170.0), 0.9);
+        let lift = 1.0 + BODY * v.sub * Voicing::bass(hz) * (0.35 + 0.65 * pull);
         for y in mid.iter_mut() {
             let x = INSIDE * *y;
             let x = x + hiss * self.fizz.high(x);
+            let x = self.body.bell(x, lift);
             let x = self.presence.bell(self.tone.low(x), bite);
-            self.turns = (self.turns + turn) % 2.0;
-            let low =
-                full * sine(self.turns.fract()) + half * sine((0.5 * self.turns + 0.08).fract());
             self.gain += step;
-            *y = soft((x + low) * hot) * self.gain;
+            *y = soft(x * hot) * self.gain;
         }
 
-        let idling = db(wanted(self.id, 0.0, 0.0)) * alive;
-        if v.turbo > 0.0 {
-            self.turbo.add(mid, pull, rev, 0.68 * v.turbo * idling);
-        }
-        if v.gears > 0.0 {
-            let whine = 0.35 * v.gears * (0.25 + 0.75 * pull) * rev.powf(0.7) * idling;
-            for y in mid.iter_mut() {
-                self.gears = (self.gears + 4.0 * turn) % 1.0;
-                *y += whine
-                    * (sine((2.0 * self.gears).fract()) + 0.4 * sine((3.0 * self.gears).fract()));
-            }
-        }
         if v.pops > 0.0 {
+            let idling = db(self.id.loudness(0.0, 0.0)) * alive;
             self.pops.add(mid, pull, rev, limp, v.pops * idling);
         }
         self.width.spread(mid, side);
-        for filter in [&mut self.fizz, &mut self.tone, &mut self.presence] {
+        for filter in [
+            &mut self.fizz,
+            &mut self.body,
+            &mut self.tone,
+            &mut self.presence,
+        ] {
             filter.settle();
         }
     }
@@ -320,38 +306,16 @@ impl Instrument for ClimbingMotor {
     }
 }
 
-/// Whines behind the throttle.
-struct Turbo {
-    speed: f32,
-    turns: f32,
-    air: Svf,
-    noise: Noise,
-}
-
-impl Turbo {
-    fn new(seed: u32) -> Self {
-        Self {
-            speed: 0.0,
-            turns: 0.0,
-            air: Svf::new(2500.0, 0.7),
-            noise: Noise::new(seed ^ 0x70b0),
-        }
-    }
-
-    fn add(&mut self, out: &mut [f32], pull: f32, rev: f32, level: f32) {
-        let n = out.len();
-        let wanted = pull * (0.25 + 0.75 * rev);
-        let tau = if wanted > self.speed { 0.30 } else { 0.12 };
-        self.speed += (wanted - self.speed) * ease(tau, n);
-        let turn = (1500.0 + 6500.0 * self.speed) / SR;
-        let whine = self.speed.powf(1.6) * level;
-        for y in out {
-            self.turns = (self.turns + turn) % 1.0;
-            let hiss = self.air.high(self.noise.white());
-            *y += whine * (sine(self.turns) + 0.25 * hiss);
-        }
-        self.air.settle();
-    }
+/// Moves every knob towards its target: quick enough to feel direct, slow enough not to step.
+fn glide(now: &mut EngineControls, target: &EngineControls, n: usize) {
+    let quick = ease(0.030, n);
+    let slow = ease(0.12, n);
+    now.rpm += (target.rpm - now.rpm) * quick;
+    now.load += (target.load - now.load) * quick;
+    now.boost += (target.boost - now.boost) * ease(0.06, n);
+    now.damage += (target.damage - now.damage) * slow;
+    let die = if target.spark < now.spark { 0.30 } else { 0.14 };
+    now.spark += (target.spark - now.spark) * ease(die, n);
 }
 
 /// Bangs in the exhaust while the car pushes the motor.
@@ -375,10 +339,7 @@ struct Pop {
 impl Pops {
     fn new(records: &Records, seed: u32) -> Self {
         Self {
-            takes: records
-                .takes("engine/pops")
-                .map(|r| r.sample.clone())
-                .collect(),
+            takes: records.takes(POPS).cloned().collect(),
             playing: [None; 2],
             shut: 1e3,
             wait: 0.0,
@@ -463,21 +424,5 @@ mod tests {
             let notes: Vec<f32> = (0..=50).map(|i| v.note(i as f32 / 50.0)).collect();
             assert!(notes.windows(2).all(|w| w[1] > w[0]), "{id:?}");
         }
-    }
-
-    #[test]
-    fn a_turbo_whines_a_while_after_the_throttle_opened() {
-        let mut turbo = Turbo::new(1);
-        let mut heard = |pull: f32, seconds: f32| {
-            let mut out = vec![0.0; (seconds * SR) as usize];
-            for block in out.chunks_mut(BLOCK) {
-                turbo.add(block, pull, 0.9, 1.0);
-            }
-            let power = out.iter().map(|x| x * x).sum::<f32>() / out.len() as f32;
-            power.sqrt()
-        };
-        let (still, starting, spooled) = (heard(0.0, 0.2), heard(1.0, 0.1), heard(1.0, 1.5));
-        assert!(still < 1e-3, "{still}");
-        assert!(spooled > 3.0 * starting, "{starting}, then {spooled}");
     }
 }

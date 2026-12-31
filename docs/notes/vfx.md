@@ -18,7 +18,7 @@
   A mark is a flat patch in a ring of 16384. The finished picture of the solid things is multiplied with it, after the
   denoiser and before anything see-through; the depth of the picture keeps it from hanging over edges. Works in every
   lighting mode, costs nothing for materials, needs no sorting. `Marks::change` lets a strip grow with its wheel.
-* `game_client::vfx` turns cues and states into effects. `kit::Fx` is the toolbox (a spot with its floor, sun and shade;
+* `client_vfx` turns cues and states into effects. `kit::Fx` is the toolbox (a spot with its floor, sun and shade;
   dice, particles, flashes, stains).
   * One-shot cues: `cues` calls the recipes in `weapons`, `impacts`, `blasts`, `world`.
   * Everything that drives: `cars` reads the vehicles once per frame and calls `wheels`, `engine`, `torch`, `harm`,
@@ -56,7 +56,7 @@
 ## Look at it
 
 * `tools/game shot out.png --scene viewer --model vfx --fixed-step` plays every cue in a grid, `vfx:cars` vehicles in
-  trouble, `vfx:cannon` a single act (names in `vfx/demo/acts.rs` and `vfx/demo/puppets.rs`). An act repeats every 120
+  trouble, `vfx:cannon` a single act (names in `client_vfx/src/demo/acts.rs` and `client_vfx/src/demo/puppets.rs`). An act repeats every 120
   frames, so a frame number is always the same moment.
 * `vfx:blast-near` (tick 30 of its loop) is a wreck between the lens and the stage. `vfx:boost-dark` and `vfx:blast-dark`
   play under a roof: that is where light effects go wrong first. They are not part of the grid.

@@ -4,11 +4,11 @@
 
 mod relief;
 
-use crate::cli::Args;
 use bevy::app::AppExit;
 use bevy::diagnostic::FrameCount;
 use bevy::prelude::*;
 use bevy::render::error_handler::{ErrorType, RenderError, RenderErrorHandler, RenderErrorPolicy};
+use client_base::cli::Args;
 use core_sim::brand::{FOLDER, TITLE};
 use relief::{Answer, Relief};
 use std::backtrace::Backtrace;

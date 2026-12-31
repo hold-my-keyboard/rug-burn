@@ -1,6 +1,7 @@
 # client: everything from starting the program to driving, and back
 
-Files: `game_client/src/{ui,menus,flow,prefs,state.rs,cli.rs,app.rs,main.rs,capture.rs,crash.rs}`.
+Files: `client_ui/src`, `client_menus/src`, `client_base/src/{prefs,state.rs,cli.rs,flow.rs}` and
+`game_client/src/{flow,app.rs,main.rs,capture.rs,crash.rs}`.
 
 ## Where things are
 
@@ -10,7 +11,7 @@ Files: `game_client/src/{ui,menus,flow,prefs,state.rs,cli.rs,app.rs,main.rs,capt
 | `flow/` | `Go` messages (the one way to change the screen), the curtain, loading with shader warm-up, starting, pausing and ending matches, following the server. `flow/tests.rs` plays ten matches in a row and counts what is left behind |
 | `prefs/` | what the player can set, one resource per group; saved as `settings.ron`; window, frame limit and tier |
 | `ui/` | the kit: theme, stickers and icons (`ui/art`), widgets, one focus for mouse, keys and gamepad. Documented at the top of each file, shown by `--scene ui` |
-| `menus/` | the screens. `stage.rs` is the 3D scene behind them, `rows.rs` the lines of settings and rules. `lobby/` has a page for the door (host or join) and one for the room |
+| `client_menus/src/` | the screens. `stage.rs` is the 3D scene behind them, `rows.rs` the lines of settings and rules. `lobby/` has a page for the door (host or join) and one for the room |
 | `crash.rs` | what the player reads when the game cannot go on; the details go to `~/.local/state/rug-burn/crash.txt` |
 
 ## Decisions
@@ -39,7 +40,7 @@ Files: `game_client/src/{ui,menus,flow,prefs,state.rs,cli.rs,app.rs,main.rs,capt
   last match are still around when the next one begins; `Seen::running` in `flow/online.rs` keeps them from
   being taken for its end.
 * After a broken line the game knocks again by itself for about twenty seconds (`net_sync`). The lobby says
-  that the line broke (`LineBroke` in `menus/lobby/mod.rs`), and the reason when nobody opens any more.
+  that the line broke (`LineBroke` in `client_menus/src/lobby/mod.rs`), and the reason when nobody opens any more.
 * A system that is run by hand again and again (`start` in `flow/session.rs`) is registered when the game
   starts. Otherwise its first use leaves something in the world, and "ten matches in a row" fails.
 * The loading screen comes before the big shaders (`flow/shaders.rs`) and before every other long job
@@ -52,18 +53,18 @@ Files: `game_client/src/{ui,menus,flow,prefs,state.rs,cli.rs,app.rs,main.rs,capt
   this run only, never saved as the player's choice. Not with `--bench`, that ends with an error. The
   settings page shows and changes what was chosen (`GraphicsPrefs::chosen`), not what is left of it.
 * The cars behind the menus stand in the gap between the whale and the posts of the orange track
-  (`CAR_SPOT` in `menus/stage.rs`). It fits one to twelve cars and the podium, but nothing more. The tests
+  (`CAR_SPOT` in `client_menus/src/stage.rs`). It fits one to twelve cars and the podium, but nothing more. The tests
   there measure it in the real room and fail when new furniture stands in it or hides a car. The cars
   stand `PILE` above the ground that wheels touch, or the drawn pile would hide their wheels.
-* The title screen is cut to the title song (`menus/tour.rs`). `audio::TitleBar` says which bar is heard, and every
+* The title screen is cut to the title song (`client_menus/src/tour.rs`). `audio::TitleBar` says which bar is heard, and every
   `Shot` begins on one; the picture goes dark for half a second around a cut. With the music off, or with a recording of
   another length, a clock of the same length keeps the time. Whoever changes the song has to look at the shots again.
   The tests measure in the real room that every car stands free and that nothing gets between it and the camera.
-  `cargo test -p game_client -- --ignored --nocapture tour::tests::views` prints what can be seen around every car.
+  `tools/game test client_menus tour::tests::views --run-ignored only --no-capture` prints what can be seen around every car.
 * In the lobby the camera is as close as the list of players allows: a row of four fills what is free of the
   picture. Name tags hang right over the roofs. Where two would cover each other, the one of the car further
   back goes up.
-* The views behind the menus are composed for 16:9. `fit` in `menus/stage.rs` lets a narrower window show as
+* The views behind the menus are composed for 16:9. `fit` in `client_menus/src/stage.rs` lets a narrower window show as
   much from side to side, or cars would slide under the menus.
 * The clipboard is that of the desktop (Bevy's feature `system_clipboard`). Text fields use it by themselves,
   buttons through `ui::ClipboardAccess`. A scripted run gets a scrap of paper instead.
@@ -94,8 +95,8 @@ Files: `game_client/src/{ui,menus,flow,prefs,state.rs,cli.rs,app.rs,main.rs,capt
   loading screen itself is on its way into the window.
 * Something whose shaders must be ready before the first match: spawn it in `OnEnter(LoadPhase::WarmUp)`
   around `WARM_UP_SPOT` with a `WarmUpEntity`.
-* A setting: a field in `prefs`, a row in `menus/settings`. Nothing else, it is saved by itself.
+* A setting: a field in `prefs`, a row in `client_menus/src/settings`. Nothing else, it is saved by itself.
 * A list that scrolls: `ScrollArea`, and `ui::more_below()` right behind it. The rows then fade out at the
   lower edge while more of them wait below.
-* A screen that needs other people or a finished match: made-up ones in `menus/samples.rs`, only in
+* A screen that needs other people or a finished match: made-up ones in `client_menus/src/samples.rs`, only in
   developer builds, `--page room` and `--page results`.

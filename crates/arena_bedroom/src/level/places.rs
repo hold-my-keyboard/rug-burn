@@ -2,10 +2,12 @@
 
 use super::Builder;
 use super::route::{EAST, NORTH, SOUTH, WEST};
+use super::world::StaticWorld;
 use super::{dresser, spans};
 use crate::plan::*;
 use bevy::prelude::*;
 use core_sim::arena::{Checkpoint, PickupPad, ZoneSpot};
+use core_sim::nav::{LinkKind, NavGraph, NodeId};
 use core_sim::pickups::PickupKind as P;
 
 /// Seats of a full race grid.
@@ -91,7 +93,128 @@ fn pads(b: &mut Builder) {
         b.pads.push(PickupPad {
             position: Vec3::new(x, y, z),
             kind,
+            air: false,
         });
+    }
+    // Only for those who fly. The two bottles lead the way: across the rug to the bed, and from the
+    // chair up to the desk.
+    for (x, y, z, kind) in [
+        (-78.0, 34.0, 30.0, P::Boost),
+        (128.0, 58.0, -92.0, P::Boost),
+        // The gap between the bookshelf and the ceiling: a climb of a whole tank, straight up the wall.
+        (-44.0, 214.0, -190.0, P::SuperGun),
+        // Inside the spiral of the orange track: through the middle, from above or from below.
+        (-143.0, 58.0, -153.0, P::SuperItem),
+        // The gap over the top shelf of the closet: in beside the mirror door, and hardly higher
+        // than a truck.
+        (180.0, 190.0, 240.0, P::SuperGun),
+        // Above the rim of the basketball hoop on the door. Whoever wants it has to dunk.
+        (-53.0, 192.0, 196.0, P::SuperItem),
+    ] {
+        b.pads.push(PickupPad {
+            position: Vec3::new(x, y, z),
+            kind,
+            air: true,
+        });
+    }
+}
+
+/// Distance between two small fuel bottles on the ground, and from any other pickup.
+const FUEL_APART: f32 = 56.0;
+const FUEL_ASIDE: f32 = 20.0;
+/// How many of them hang in each trail through the air, and the room they need around them.
+const TRAIL: u16 = 4;
+const TRAIL_ROOM: f32 = 5.0;
+
+/// Trails of fuel through the air, from one high place to the next: begin, end, and how far the middle
+/// is above both.
+const TRAILS: [(Vec3, Vec3, f32); 9] = [
+    // Off the rug and onto the bed.
+    (
+        Vec3::new(-52.0, 16.0, 44.0),
+        Vec3::new(-122.0, 66.0, 40.0),
+        8.0,
+    ),
+    // Off the bed and over to the desk.
+    (
+        Vec3::new(-108.0, 80.0, -40.0),
+        Vec3::new(22.0, 96.0, -128.0),
+        16.0,
+    ),
+    // From the desk to the dresser.
+    (
+        Vec3::new(150.0, 96.0, -128.0),
+        Vec3::new(204.0, 102.0, -74.0),
+        8.0,
+    ),
+    // Off the dresser into the middle of the room, and on from there to the bed.
+    (
+        Vec3::new(178.0, 104.0, 30.0),
+        Vec3::new(56.0, 116.0, 44.0),
+        12.0,
+    ),
+    (
+        Vec3::new(-14.0, 120.0, 40.0),
+        Vec3::new(-116.0, 82.0, 16.0),
+        6.0,
+    ),
+    // The way up to the four that supercharge. None of these trails goes all the way.
+    (
+        Vec3::new(-44.0, 92.0, -140.0),
+        Vec3::new(-44.0, 170.0, -164.0),
+        0.0,
+    ),
+    (
+        Vec3::new(140.0, 60.0, 150.0),
+        Vec3::new(176.0, 140.0, 196.0),
+        0.0,
+    ),
+    (
+        Vec3::new(-53.0, 60.0, 96.0),
+        Vec3::new(-53.0, 150.0, 158.0),
+        0.0,
+    ),
+    // Up from the welcome mat over the rug.
+    (
+        Vec3::new(30.0, 18.0, 128.0),
+        Vec3::new(30.0, 104.0, 74.0),
+        6.0,
+    ),
+];
+
+/// Small bottles of fuel all over the room. On the ground they lie on the roads: first where a jump
+/// begins, then evenly over the rest. The others lead through the air.
+pub(super) fn fuel(nav: &NavGraph, world: &StaticWorld, pads: &mut Vec<PickupPad>) {
+    let jumps = nav.links.iter().filter_map(|link| {
+        matches!(link.kind, LinkKind::Jump { .. } | LinkKind::Boost).then_some(link.from)
+    });
+    let all = 0..nav.nodes.len() as NodeId;
+    let others: Vec<Vec3> = pads.iter().map(|pad| pad.position).collect();
+    let mut laid: Vec<Vec3> = Vec::new();
+    for node in jumps.chain(all) {
+        let at = nav.node(node).position + Vec3::Y * super::PAD_LIFT;
+        let near = |list: &[Vec3], room: f32| list.iter().any(|p| p.distance(at) < room);
+        if !near(&laid, FUEL_APART) && !near(&others, FUEL_ASIDE) {
+            laid.push(at);
+        }
+    }
+    let mut put = |position, air| {
+        pads.push(PickupPad {
+            position,
+            kind: P::Fuel,
+            air,
+        });
+    };
+    laid.into_iter().for_each(|at| put(at, false));
+    for (from, to, rise) in TRAILS {
+        for step in 0..TRAIL {
+            let t = f32::from(step) / f32::from(TRAIL - 1);
+            let at = from.lerp(to, t) + Vec3::Y * rise * 4.0 * t * (1.0 - t);
+            // Where a track or a lamp is in the way there is a gap in the trail.
+            if !world.blocked(at - Vec3::Y * 1.5, TRAIL_ROOM) {
+                put(at, true);
+            }
+        }
     }
 }
 

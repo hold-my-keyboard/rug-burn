@@ -99,6 +99,13 @@ pub enum FxCue {
         kind: PickupKind,
         point: Vec3,
     },
+    /// Turned over in the air and landed on the wheels.
+    Trick {
+        slot: SlotId,
+        /// Whole flips and rolls.
+        turns: u8,
+        point: Vec3,
+    },
     /// Went over a booster pad.
     Boosted {
         slot: SlotId,

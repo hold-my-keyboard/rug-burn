@@ -13,7 +13,6 @@ VOICE = "voice"  # a spoken line
 STING = "sting"  # stereo music with an end
 TRACK = "track"  # stereo music that loops
 TAPE = "tape"  # a motor that climbs, with the note it has at every moment, see motors.py
-SCORE = "score"  # stereo music written down in countin.py and played on sounds out of the takes
 
 # How hard a sound is made to hit: sets of the options of forge.py for `punch=`. All of them were picked by ear, against
 # the same takes without them.
@@ -31,7 +30,7 @@ SIGNAL = dict(snap=3, boom=(110, 55, 0.14, -5), scoop=1, bright=2, grit=6)
 ENDLESS_PUNCH = dict(scoop=2, bright=2, grit=6)
 
 ENDLESS = {LOOP, ENGINE, PLACE, TRACK}
-STEREO = {PLACE, STING, TRACK, SCORE, VOICE}
+STEREO = {PLACE, STING, TRACK, VOICE}
 
 # The first part of a name decides the group, and with it the loudness.
 GROUPS = {

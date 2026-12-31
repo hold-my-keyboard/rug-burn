@@ -62,6 +62,15 @@ pub fn shove(
             OVERCHARGE_FACTOR
         } else {
             1.0
+        } * if status.super_item > 0.0 {
+            SUPER_POWER
+        } else {
+            1.0
+        };
+        let shove = if status.super_item > 0.0 {
+            SHOVE_KICK * SUPER_SIZE
+        } else {
+            SHOVE_KICK
         };
         let mut met = false;
         let hits: Vec<Machine> = field
@@ -73,7 +82,7 @@ pub fn shove(
             let point = victim.nearest(blade);
             out.knocks.write(Knock {
                 target: victim.entity,
-                impulse: throw * kick(SHOVE_KICK, victim.mass),
+                impulse: throw * kick(shove, victim.mass),
                 point,
             });
             out.damage.write(DealDamage {
@@ -89,7 +98,7 @@ pub fn shove(
                 b: (!victim.sentry).then_some(victim.slot),
                 point,
                 normal: forward,
-                strength: SHOVE_KICK * victim.mass,
+                strength: shove * victim.mass,
             });
         }
         for (prop, at, mass, _) in field.props() {
@@ -100,7 +109,7 @@ pub fn shove(
             mark_flung(&mut commands, &mut flung, prop, vehicle.slot);
             out.knocks.write(Knock {
                 target: prop,
-                impulse: throw * kick(SHOVE_KICK, mass),
+                impulse: throw * kick(shove, mass),
                 point: at,
             });
         }

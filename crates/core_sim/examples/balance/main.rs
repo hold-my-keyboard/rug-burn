@@ -10,13 +10,13 @@
 //! `BALANCE_THREADS` sets the number of threads (default: a third of the machine).
 //! `BALANCE_TWEAKS` names a file with trial numbers, one `Dustmite 1.2` or `HE Cannon 0.9` per line.
 
-#[path = "../../tests/support/driver.rs"]
+#[path = "../../tests/all/support/driver.rs"]
 mod driver;
-#[path = "../../tests/support/duel.rs"]
+#[path = "../../tests/all/support/duel.rs"]
 mod duel;
 mod report;
 mod search;
-#[path = "../../tests/support/mod.rs"]
+#[path = "../../tests/all/support/mod.rs"]
 mod support;
 
 use core_sim::prelude::*;

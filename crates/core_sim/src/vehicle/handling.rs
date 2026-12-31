@@ -58,6 +58,12 @@ pub struct Air {
     pub level: f32,
     /// Share of gravity a jumping car does not feel. Negative drops like a brick.
     pub float: f32,
+    /// Push while the jump key is held, units/s².
+    pub lift: f32,
+    /// Push of the boost in flight, in weights of the car in the air. Above 1 it climbs.
+    pub rocket: f32,
+    /// How fast the nose turns in flight, rad/s.
+    pub turn: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -99,7 +105,7 @@ pub struct Handling {
     /// How far the wheels are helped up a step, in units on top of what they roll over by
     /// themselves.
     pub climb: f32,
-    /// Upward speed of the class action of light shells, 0 = this class cannot hop.
+    /// Upward speed of a jump, units/s.
     pub hop: f32,
     pub gearbox: Gearbox,
 }
@@ -156,6 +162,9 @@ static HANDLING: [Handling; 6] = [
             control: 6.0,
             level: 22.0,
             float: -0.05,
+            lift: 58.0,
+            rocket: 1.9,
+            turn: 5.0,
         },
         swing: 0.8,
         downforce: 0.8,
@@ -189,11 +198,14 @@ static HANDLING: [Handling; 6] = [
             control: 3.5,
             level: 16.0,
             float: -0.12,
+            lift: 56.0,
+            rocket: 2.0,
+            turn: 4.4,
         },
         swing: 0.95,
         downforce: 0.8,
         climb: 1.2,
-        hop: 11.0,
+        hop: 14.0,
         gearbox: Gearbox::Geared(5),
     },
     // Crawler
@@ -222,11 +234,14 @@ static HANDLING: [Handling; 6] = [
             control: 2.0,
             level: 11.0,
             float: -0.15,
+            lift: 50.0,
+            rocket: 1.8,
+            turn: 3.6,
         },
         swing: 1.0,
         downforce: 0.5,
         climb: 2.6,
-        hop: 0.0,
+        hop: 15.0,
         gearbox: Gearbox::Geared(3),
     },
     // Big rig
@@ -255,11 +270,14 @@ static HANDLING: [Handling; 6] = [
             control: 0.8,
             level: 7.0,
             float: -0.25,
+            lift: 48.0,
+            rocket: 1.7,
+            turn: 3.0,
         },
         swing: 1.1,
         downforce: 0.4,
         climb: 1.5,
-        hop: 0.0,
+        hop: 14.0,
         gearbox: Gearbox::Geared(6),
     },
     // Tank
@@ -288,11 +306,14 @@ static HANDLING: [Handling; 6] = [
             control: 0.4,
             level: 6.0,
             float: -0.25,
+            lift: 44.0,
+            rocket: 1.75,
+            turn: 2.7,
         },
         swing: 1.0,
         downforce: 0.3,
         climb: 2.0,
-        hop: 0.0,
+        hop: 16.0,
         gearbox: Gearbox::Geared(2),
     },
     // Loader
@@ -321,11 +342,14 @@ static HANDLING: [Handling; 6] = [
             control: 2.5,
             level: 12.0,
             float: -0.1,
+            lift: 54.0,
+            rocket: 1.8,
+            turn: 4.0,
         },
         swing: 0.9,
         downforce: 0.4,
         climb: 1.2,
-        hop: 0.0,
+        hop: 15.0,
         gearbox: Gearbox::Electric,
     },
 ];

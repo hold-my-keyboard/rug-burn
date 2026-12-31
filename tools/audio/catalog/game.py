@@ -73,6 +73,7 @@ SOUNDS = [
         level=1, takes=["QphpsbUKq75KkruM8tWR", "S1t3BVv9j5qq9ln89290"], only=True, longest=0.8, vary="pairs",
         punch=BLAST,
     ),
+    sound("game/zone_hum", LOOP, 1, "Large energy field humming, deep steady drone with a soft shimmer, constant", level=-10),
     sound(
         "game/booster_hum", LOOP, 1,
         "Industrial turbine idling, heavy rhythmic electric hum, constant",

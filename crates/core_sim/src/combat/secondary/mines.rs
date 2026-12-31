@@ -39,7 +39,16 @@ pub fn drop(
     let velocity = user.machine.velocity * MINE_CARRY + back * MINE_TOSS + Vec3::Y * 5.0;
     if user.decides {
         let mine = Projectile::new(ProjectileKind::Mine, slot, user.power);
-        launch(commands, mine, from, velocity);
+        // Supercharged, three at a time across the whole road.
+        let side = user.machine.rotation * Vec3::X * MINE_TOSS * 1.6;
+        let ways: &[f32] = if user.supercharged {
+            &[-1.0, 0.0, 1.0]
+        } else {
+            &[0.0]
+        };
+        for way in ways {
+            launch(commands, mine, from, velocity + side * *way);
+        }
     }
     out.fx.write(FxCue::Fired {
         slot,

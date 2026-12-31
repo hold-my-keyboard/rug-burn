@@ -56,8 +56,8 @@ pub mod prelude {
     pub use crate::surface::GroundSurface;
     pub use crate::units::*;
     pub use crate::vehicle::{
-        Cargo, DriveInput, LocalVehicle, Simulated, SlotId, Tool, Turret, Vehicle, VehicleState,
-        WheelState, Wheels,
+        Cargo, DriveInput, Leap, LocalVehicle, Simulated, SlotId, Tool, Turret, Vehicle,
+        VehicleState, WheelState, Wheels,
     };
 }
 

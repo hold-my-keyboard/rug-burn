@@ -10,9 +10,11 @@ core_sim ──► asset_gen ──► render_rt ──┐
    ├──► bot_ai            │
    └──► net_sync ◄────────┤ (arena without visuals, bots)
                           ▼
-                     game_client  (binary `rug_burn`)
+client_base ──► client_ui ────┬──► client_hud, client_garage, client_menus ──┐
+     └──► client_cars ────────┼──► client_vfx, client_audio ─────────────────┼──► game_client  (binary `rug_burn`)
+               └──► client_camera (──► client_hud) ──────────────────────────┘
 net_sync also builds the dedicated server, binary `rug_burn_server`.
-sound_gen and sound_files are used only by game_client and know nothing about the others.
+sound_gen and sound_files are used only by client_audio and know nothing about the others.
 vendor/room_solari = Bevy Solari 0.20.1 with our changes, used only by render_rt.
 ```
 
@@ -20,13 +22,19 @@ vendor/room_solari = Bevy Solari 0.20.1 with our changes, used only by render_rt
 | :-- | :-- | :-- |
 | `core_sim` | Rules: vehicles, weapons, damage, pickups, modes, on Avian physics at 60 Hz | draw, play sound, read input devices, open sockets |
 | `asset_gen` | Meshes, collision shapes, UVs, textures; loads the Blender models | depend on the renderer |
-| `sound_gen` | Every synthetic sound, continuous instruments, the real-time mixer | know the game or Bevy |
+| `sound_gen` | Recordings that follow a car, the table of all sounds, the real-time mixer | know the game or Bevy |
 | `sound_files` | The recorded sounds and songs: reads their manifests and the timelines of the songs, decodes them, packs them into one file for a release | choose or mix sounds |
 | `render_rt` | Everything between a list of meshes and the picture | know about gameplay |
 | `arena_bedroom` | The bedroom: layout, props, hazards, lights, navigation graph | contain mesh generators (they belong in `asset_gen`) |
 | `bot_ai` | Turns the world into `DriveInput` for bots | touch vehicles in any other way |
 | `net_sync` | Server, prediction, interpolation, lobby | contain rules |
-| `game_client` | Window, menus, garage, HUD, camera, input, sound, effects | change the simulation except through `DriveInput`, `StartMatch`, `EndMatch` and `NetCommand` |
+| `client_base` | What the parts of the client share: command line, screens, settings, keys, and the types by which they talk | draw or play anything |
+| `client_ui` | The interface kit: buttons, lists, dialogs, letters, icons | know a screen of the game |
+| `client_cars` | Cars, items and shells as one sees them; the viewer | change the simulation |
+| `client_camera` | The camera, and driving where it looks | |
+| `client_audio`, `client_vfx` | What is heard; fire, smoke, sparks | |
+| `client_hud`, `client_garage`, `client_menus` | One screen each | use another screen: what they have in common belongs into `client_base` or `client_ui` |
+| `game_client` | Puts all of it together: window, loading, starting matches, going from screen to screen | change the simulation except through `DriveInput`, `StartMatch`, `EndMatch` and `NetCommand`, and the same goes for every `client_*` |
 
 The arena is data (`arena_bedroom/src/level`) and becomes a world through Bevy scenes: `scenes.rs` has one `bsn!`
 function for each kind of solid, hazard, pickup pad, mover and loose thing, `light.rs` one for each lamp.
@@ -91,8 +99,8 @@ function from the same numbers. The server asks for `Detail::SolidsOnly`.
 program, else the workspace. A release (`tools/game release`, built with `GAME_RELEASE` set) does not know the workspace.
 It has the recorded sounds in one file, `assets/audio.pack`, and a folder `cache` beside the program with everything
 that takes long to make. `asset_gen::cache` looks into the player's own cache first, then there, and never writes there.
-The Arch package (`tools/arch`) is the same release without that cache: programs in `/usr/lib/rug-burn`, `assets` beside them as
-a link to `/usr/share/rug-burn/assets`.
+The Arch package (`tools/game install --full`) is the same release without that cache: programs in `/usr/lib/rug-burn`, `assets` beside them as
+a link to `/usr/share/rug-burn/assets`. Without `--full` the package holds the program of `tools/game play` instead.
 
 ## Code rules
 
@@ -103,7 +111,7 @@ a link to `/usr/share/rug-burn/assets`.
 * Numbers that designers tune are named constants or table fields, not literals in the middle of code.
 * Game code never panics on bad data: skip the frame, log once, carry on.
 * Tests run without a window or a GPU. Physics tests use the helpers in
-  `crates/core_sim/tests/driving.rs`.
+  `crates/core_sim/tests/all/track/` and `support/`.
 * Do not store what you can compute. Do not add a setting nobody asked for.
 * Every name, logo, pattern and model is our own. No real brands, no shapes that are somebody's
   trademark, no lookalikes of existing characters.

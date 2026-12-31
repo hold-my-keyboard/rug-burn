@@ -98,6 +98,8 @@ SOUNDS = [
         level=-5, takes=["jClPFS2wUzrvJk5QnSa0"], only=True, longest=0.9,
     ),
     # ---- rail zapper ----
+    # Played faster the fuller the coil is.
+    sound("weapon/rail_charge", LOOP, 1, "High voltage transformer humming under load, steady electric buzz with fine crackle, constant", level=-6),
     sound(
         "weapon/rail_hold", LOOP, 1,
         "Tesla coil humming at maximum power, snapping electricity, saturated bass buzz, constant",

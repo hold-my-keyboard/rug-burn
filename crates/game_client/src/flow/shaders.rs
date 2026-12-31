@@ -6,7 +6,7 @@
 //! keeps all shaders to itself that the loading screen does not need, until that is on screen.
 //!
 //! Models, textures and furniture are made by the same threads that compile. They wait as well, see
-//! [`LoadPhase::Window`](crate::state::LoadPhase::Window).
+//! [`LoadPhase::Window`](client_base::state::LoadPhase::Window).
 
 use bevy::prelude::*;
 use bevy::render::render_resource::{CachedPipelineState, PipelineCache};

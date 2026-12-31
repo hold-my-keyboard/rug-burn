@@ -5,7 +5,8 @@ Everything here runs without opening a window on the desktop and without sound.
 | | |
 | :-- | :-- |
 | `tools/game check` | format, type check, lint |
-| `tools/game test [crate...]` | tests, no window or GPU needed |
+| `tools/game test [crate...]` | the small tests, seconds, no window or GPU needed |
+| `tools/game test --all` | every test, with whole matches, drives and a server: about a minute |
 | `tools/game shot FILE.png [game args]` | picture after 4 seconds of game time (frame 240). The very first run on a computer makes all textures before that, which takes minutes |
 | `tools/game bench FILE.json [game args]` | frame and GPU pass times over 720 frames |
 | `tools/game hidden [game args]` | the real windowed game on an invisible KDE desktop, for menus, input and resizing. It starts with default settings and does not touch yours, nor your saved cars |

@@ -1,6 +1,6 @@
 //! What one car does, tick by tick. `trace bumps|wall|glance|brush|turn|bend|oil|push dustmite [from] [to]
 //! [steer]`
-#[path = "../tests/track/mod.rs"]
+#[path = "../tests/all/track/mod.rs"]
 mod track;
 use avian3d::prelude::AngularVelocity;
 use bevy::prelude::*;

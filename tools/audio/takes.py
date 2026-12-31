@@ -7,17 +7,25 @@ import numpy as np
 
 import dsp
 from catalog import SOUNDS
-from fetch import RAW, TAKES
+from fetch import RAW, ROOT, TAKES
 
 # The connector shortens the prompts in its lists to 200 characters.
 LISTED = 190
+# What the models on this computer made, see generate.py: the files lie in the Faber workspace, and beside them the list.
+WORKSPACE = ROOT / "music" / "faber-workspace"
+MADE = WORKSPACE / "Audio" / "SFX" / "takes" / "takes.json"
 # Songs from Suno: `<id>.wav`, a list of them, and every instrument of a song as `stems/<id>/<instrument>.wav`.
 SUNO = RAW / "suno"
 
 
+def made():
+    """The takes of generate.py by their id: `sound`, `prompt`, `model`, `seed` and `file`, a path in the workspace."""
+    return json.loads(MADE.read_text()) if MADE.exists() else {}
+
+
 def everything():
     """All generations by their id: the words they were made from, model and date, and the maker if it was not ElevenLabs."""
-    info = json.loads(TAKES.read_text()) if TAKES.exists() else {}
+    info = {**(json.loads(TAKES.read_text()) if TAKES.exists() else {}), **made()}
     songs = SUNO / "songs.json"
     for song in json.loads(songs.read_text())["songs"] if songs.exists() else ():
         info[song["id"]] = {
@@ -36,7 +44,7 @@ class Shelf:
         self.info = everything()
         self.by_prompt = {}
         for ident, take in sorted(self.info.items()):
-            if (RAW / f"{ident}.mp3").exists():
+            if "file" in take or (RAW / f"{ident}.mp3").exists():
                 self.by_prompt.setdefault(take["prompt"][:LISTED], []).append(ident)
 
     def prompt(self, sound, ident):
@@ -65,6 +73,8 @@ class Shelf:
             return sum(dsp.load(SUNO / "stems" / ident / f"{instrument}.wav") for instrument in band)
         if (SUNO / f"{ident}.wav").exists():
             return dsp.load(SUNO / f"{ident}.wav")
+        if "file" in self.info.get(ident, ()):
+            return dsp.load(WORKSPACE / self.info[ident]["file"])
         store = RAW / "decoded" / f"{ident}.npy"
         if store.exists():
             return np.load(store).astype(np.float64)

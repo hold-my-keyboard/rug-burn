@@ -3,44 +3,21 @@
 //! its shaders are ready before the first match.
 
 use super::shaders::{ShaderBacklog, window_is_ready};
-use super::{Curtain, Playing, config_from};
-use crate::audio::Bank;
-use crate::cli::{Args, Scene};
-use crate::items;
-use crate::prefs::Remember;
-use crate::projectiles::ShotModels;
-use crate::state::{AppState, LoadPhase, WARM_UP_SPOT, WarmUpEntity};
-use crate::vehicles::VehicleAssets;
+use super::{Curtain, LoadProgress, Playing, config_from};
 use arena_bedroom::Furnishing;
 use bevy::prelude::*;
+use client_audio::Bank;
+use client_base::cli::{Args, Scene};
+use client_base::prefs::Remember;
+use client_base::state::{AppState, LoadPhase, WARM_UP_SPOT, WarmUpEntity};
+use client_cars::items;
+use client_cars::projectiles::ShotModels;
+use client_cars::vehicles::VehicleAssets;
 use core_sim::prelude::*;
 use render_rt::particles::films_ready;
 use render_rt::prelude::{GameCamera, RenderCapabilities, RenderSettings, SurfaceLibrary};
 use render_rt::raster::bake::BakeState;
 use std::time::{Duration, SystemTime};
-
-/// How far loading is, for the loading screen.
-#[derive(Resource, Clone, Copy, Debug, Default, PartialEq)]
-pub struct LoadProgress {
-    /// 0 to 1 over everything.
-    pub done: f32,
-    /// What is being worked on, for people: "Unfolding the rug".
-    pub task: &'static str,
-    /// The parts of it that are ready and all of them, where there are many.
-    pub parts: Option<(usize, usize)>,
-    /// This start makes things that the next one finds on the disk, and it takes its time.
-    pub fresh: bool,
-}
-
-impl LoadProgress {
-    /// "Mixing the paint, 120 of 310".
-    pub fn line(&self) -> String {
-        match self.parts {
-            Some((ready, all)) => format!("{}, {ready} of {all}", self.task),
-            None => self.task.to_owned(),
-        }
-    }
-}
 
 /// One owner of things that take time. `progress` gives (done, total); done == total is ready. What
 /// is not part of this run of the game has nothing to wait for.

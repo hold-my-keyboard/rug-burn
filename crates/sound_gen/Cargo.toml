@@ -1,6 +1,6 @@
 [package]
 name = "sound_gen"
-description = "Everything you hear: synthesis of engines, tyres, weapons, hits and signals, and the real-time mixer."
+description = "Everything you hear: recordings that follow the cars, the table of all sounds, and the real-time mixer."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

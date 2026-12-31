@@ -1,7 +1,7 @@
 //! Prints how every shell drives on every drivetrain it can carry:
 //! `cargo run --release -p core_sim --example driving_table [name filter]`
 
-#[path = "../tests/track/mod.rs"]
+#[path = "../tests/all/track/mod.rs"]
 mod track;
 
 use core_sim::prelude::*;

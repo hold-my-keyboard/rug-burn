@@ -2,13 +2,10 @@
 //! business ([`core_sim::combat::aim`]); this is what a driver has to make of it.
 
 use bevy::prelude::*;
-use core_sim::combat::SHELL_GRAVITY;
-use core_sim::combat::aim::{lead_point, lead_throw, muzzle_speed, solve_throw};
+use core_sim::combat::aim::{charge_for, lead_throw, muzzle_speed, solve_throw};
+use core_sim::combat::{SAW_GRAVITY, SHELL_GRAVITY};
 use core_sim::prelude::*;
 
-/// Saw blades ride along the ground, but nothing carries them up to a target that stands this much
-/// higher than the muzzle.
-const HIGHER: f32 = 1.5;
 /// A share of the sideways error: people miss to the side more than up and down.
 const HEIGHT_ERROR: f32 = 0.45;
 
@@ -38,7 +35,7 @@ pub struct Solution {
 
 /// Works out the aim, or nothing if the target is out of reach.
 pub fn solve(weapon: PrimaryWeapon, shell: Shell, from: Vec3, mark: Mark) -> Option<Solution> {
-    let speed = muzzle_speed(weapon, shell);
+    let speed = muzzle_speed(weapon, shell, charge_for(from.distance(mark.middle)));
     match (weapon, speed) {
         (PrimaryWeapon::Mortar, Some(speed)) => {
             // The gun throws the shell to whatever its line of sight meets. Aimed at the roof of a
@@ -57,19 +54,14 @@ pub fn solve(weapon: PrimaryWeapon, shell: Shell, from: Vec3, mark: Mark) -> Opt
             })
         }
         (_, Some(speed)) => {
-            let meeting = lead_point(from, speed, mark.middle, mark.velocity);
-            let mut solution = Solution {
-                point: meeting,
+            // A blade falls on the way, so one aims above the place where it will meet the target.
+            let (meeting, way) = lead_throw(from, speed, SAW_GRAVITY, mark.middle, mark.velocity)?;
+            Some(Solution {
+                point: from + way * meeting.distance(from),
                 meeting,
-                time: meeting.distance(from) / speed,
+                time: solve_throw(from, meeting, speed, SAW_GRAVITY)?.flat.1,
                 height_error: HEIGHT_ERROR,
-            };
-            if meeting.y > from.y + HIGHER {
-                let throw = solve_throw(from, meeting, speed, SHELL_GRAVITY)?;
-                solution.point = from + throw.flat.0 * meeting.distance(from);
-                solution.time = throw.flat.1;
-            }
-            Some(solution)
+            })
         }
         _ => Some(Solution {
             point: mark.middle,
@@ -118,19 +110,20 @@ mod tests {
         let shelf = mark(Vec3::new(60.0, 20.0, 0.0), Vec3::ZERO);
         let shot = solve(PrimaryWeapon::SawLauncher, Shell::Dustmite, from, shelf).unwrap();
         // Fly it.
-        let mut velocity = (shot.point - from).normalize() * SAW_SPEED;
+        let mut velocity = (shot.point - from).normalize() * SAW_SPEED[0];
         let mut at = from;
         let mut closest = f32::INFINITY;
         for _ in 0..240 {
-            velocity.y -= SHELL_GRAVITY / 240.0;
+            velocity.y -= SAW_GRAVITY / 240.0;
             at += velocity / 240.0;
             closest = closest.min(at.distance(shelf.middle));
         }
         assert!(closest < 1.0, "missed by {closest}");
-        // On the level the blade simply goes ahead.
+        // On the level it still falls on the way.
         let level = mark(Vec3::new(60.0, 0.0, 0.0), Vec3::ZERO);
         let shot = solve(PrimaryWeapon::SawLauncher, Shell::Dustmite, from, level).unwrap();
-        assert_eq!(shot.point, shot.meeting);
+        let above = shot.point.y - shot.meeting.y;
+        assert!((0.5..2.0).contains(&above), "{above}");
     }
 
     #[test]

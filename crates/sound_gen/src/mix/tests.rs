@@ -1,6 +1,6 @@
 use super::*;
-use crate::dsp::buf::{peak, rms};
-use crate::live::{Controls, EngineControls, EngineId, Kit, Patch};
+use crate::dsp::{peak, rms};
+use crate::live::{Controls, EngineControls, EngineId, Patch, Records};
 use std::sync::Arc;
 
 const RATE: f32 = 48_000.0;
@@ -333,7 +333,7 @@ fn ended_voices_come_home_with_their_instrument() {
     let (handle, feed) = channel();
     let mut mixer = Mixer::new(RATE, Some(feed));
     let controls = Controls::Engine(EngineControls::default());
-    let engine = Patch::Engine(EngineId::MuscleV8).build(&controls, &Kit::bare(), 1);
+    let engine = Patch::Engine(EngineId::MuscleV8).build(&controls, &Records::of_tones(), 1);
     let mut live = cmd(7, &tone(440.0, 960), false, VoiceParams::default());
     live.source = Source::Live(engine);
     assert!(handle.send(Command::Play(live)));
@@ -380,14 +380,15 @@ fn a_sound_that_is_stopped_before_it_starts_is_never_heard() {
 #[test]
 fn live_instruments_keep_their_pitch_at_any_card_rate_and_bend_with_doppler() {
     use crate::live::{TextureControls, TextureId};
-    // The turret motor's strongest tone is 185 Hz.
+    // Every recording of the tests is a tone of 185 Hz.
     let strongest = |card: f32, rate: f32| {
         let mut mixer = Mixer::new(card, None);
         let controls = Controls::Texture(TextureControls {
             intensity: 1.0,
             pitch: 1.0,
         });
-        let motor = Patch::Texture(TextureId::TurretMotor).build(&controls, &Kit::bare(), 1);
+        let motor =
+            Patch::Texture(TextureId::TurretMotor).build(&controls, &Records::of_tones(), 1);
         let mut live = cmd(1, &tone(1.0, 8), false, VoiceParams::default());
         live.source = Source::Live(motor);
         live.params.rate = rate;

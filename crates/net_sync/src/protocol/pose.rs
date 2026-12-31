@@ -1,4 +1,4 @@
-//! Where a car is, on the wire: 28 bytes, thirty times a second, for every car in the match.
+//! Where a car is, on the wire: 33 bytes, thirty times a second, for every car in the match.
 
 use crate::wire::*;
 use avian3d::prelude::{AngularVelocity, LinearVelocity, Position, Rotation};
@@ -32,6 +32,10 @@ pub struct NetPose {
     /// [`VehicleState::heat`].
     pub heat: f32,
     pub overheated: bool,
+    /// [`VehicleState::hop`].
+    pub hop: f32,
+    /// [`VehicleState::leap`].
+    pub leap: Leap,
 }
 
 /// Twelve bits for each turret angle.
@@ -39,9 +43,16 @@ const TURRET_STEPS: f32 = 4096.0;
 /// Seven bits for the heat; the eighth says whether the car is overheated.
 const HEAT_STEPS: f32 = 127.0;
 const OVERHEATED: u8 = 0x80;
+/// Five bits for the ticks a held jump still pushes, then one each.
+const LIFT: u8 = 0x1f;
+const HELD: u8 = 0x20;
+const SPENT: u8 = 0x40;
+const FLYING: u8 = 0x80;
+/// How far a car has turned over, in steps of this many radians.
+const TURNED_STEP: f32 = 0.2;
 
 impl NetPose {
-    pub const BYTES: usize = 28;
+    pub const BYTES: usize = 33;
 
     /// The pose of a body as both sides will compare it.
     pub fn of(
@@ -61,6 +72,8 @@ impl NetPose {
             boost: state.boost,
             heat: state.heat,
             overheated: state.overheated,
+            hop: state.hop,
+            leap: state.leap,
         };
         let mut bytes = Vec::with_capacity(Self::BYTES);
         exact.encode(&mut Put(&mut bytes));
@@ -81,6 +94,17 @@ impl NetPose {
         let heat = (pack_unit(self.heat) as f32 / 255.0 * HEAT_STEPS).round() as u8;
         p.unit(self.boost)
             .u8(heat | if self.overheated { OVERHEATED } else { 0 });
+        let leap = &self.leap;
+        let flag = |on: bool, bit: u8| if on { bit } else { 0 };
+        let turned = |angle: f32| (angle / TURNED_STEP).round() as i8 as u8;
+        p.u8(leap.lift.min(LIFT)
+            | flag(leap.held, HELD)
+            | flag(leap.spent, SPENT)
+            | flag(leap.flying, FLYING))
+            .u8((self.hop / TICK).round() as u8)
+            .u8(leap.roll as u8)
+            .u8(turned(leap.turned.x))
+            .u8(turned(leap.turned.y));
     }
 
     pub fn decode(t: &mut Take) -> Result<Self, WireError> {
@@ -91,6 +115,11 @@ impl NetPose {
         let both = u32::from_le_bytes([t.u8()?, t.u8()?, t.u8()?, 0]);
         let boost = t.unit()?;
         let heat = t.u8()?;
+        let flags = t.u8()?;
+        let hop = f32::from(t.u8()?) * TICK;
+        let roll = t.u8()? as i8;
+        let mut turned = || Ok(f32::from(t.u8()? as i8) * TURNED_STEP);
+        let turned = Vec2::new(turned()?, turned()?);
         let angle = |steps: u32| {
             let a = steps as f32 / TURRET_STEPS * std::f32::consts::TAU;
             if a > std::f32::consts::PI {
@@ -111,6 +140,15 @@ impl NetPose {
             boost,
             heat: f32::from(heat & !OVERHEATED) / HEAT_STEPS,
             overheated: heat & OVERHEATED != 0,
+            hop,
+            leap: Leap {
+                held: flags & HELD != 0,
+                spent: flags & SPENT != 0,
+                flying: flags & FLYING != 0,
+                lift: flags & LIFT,
+                roll,
+                turned,
+            },
         })
     }
 
@@ -123,6 +161,7 @@ impl NetPose {
             || (confirmed.boost - predicted.boost).abs() > TANK_TOLERANCE
             || (confirmed.heat - predicted.heat).abs() > TANK_TOLERANCE
             || confirmed.overheated != predicted.overheated
+            || confirmed.leap.spent != predicted.leap.spent
     }
 
     /// A point between two samples on the curve that fits both speeds, so that a car seen thirty
@@ -152,6 +191,8 @@ impl NetPose {
             boost: a.boost + (b.boost - a.boost) * t,
             heat: a.heat + (b.heat - a.heat) * t,
             overheated: a.overheated,
+            hop: a.hop,
+            leap: a.leap,
         }
     }
 }
@@ -196,6 +237,15 @@ mod tests {
             boost: 0.4,
             heat: 0.7,
             overheated: true,
+            hop: 0.5,
+            leap: Leap {
+                held: true,
+                spent: false,
+                flying: true,
+                lift: 9,
+                roll: -13,
+                turned: Vec2::new(4.2, -6.0),
+            },
         }
     }
 
@@ -227,6 +277,14 @@ mod tests {
         assert!(back.spin.distance(exact.spin) < 0.004);
         assert!((back.turret.yaw - exact.turret.yaw).abs() < 0.002);
         assert!((back.turret.pitch - exact.turret.pitch).abs() < 0.002);
+        assert!((back.hop - 0.5).abs() < TICK * 0.51);
+        assert!(back.leap.turned.distance(pose().leap.turned) < 0.15);
+        let turned = back.leap.turned;
+        let sent = Leap {
+            turned,
+            ..pose().leap
+        };
+        assert_eq!(back.leap, sent);
         assert!((back.boost - 0.4).abs() < 0.01 && (back.heat - 0.7).abs() < 0.01);
         assert!(back.overheated);
         assert!(

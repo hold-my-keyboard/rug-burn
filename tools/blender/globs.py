@@ -7,7 +7,7 @@ import random
 
 import toyparts as rp
 
-# The same oil as the puddles in game_client/src/vfx/puddles.rs: slot and tint.
+# The same oil as the puddles in client_vfx/src/puddles.rs: slot and tint.
 OIL = ("SodaLiquid", "#463e34")
 
 

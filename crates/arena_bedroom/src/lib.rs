@@ -85,6 +85,7 @@ fn build_arena(mut commands: Commands, mut info: ResMut<ArenaInfo>) {
         let pickup = Pickup {
             kind: pad.kind,
             pad: index as u16,
+            air: pad.air,
             cooldown: 0.0,
         };
         commands.spawn_scene(scenes::pickup_pad(pickup, pad.position));

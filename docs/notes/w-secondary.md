@@ -9,7 +9,7 @@
 | `tools/blender/itemkit.py`, `ordnance.py`, `globs.py` | Parts that several models share: brackets, the missile and the mine, blobs of liquid |
 | `tools/blender/weapons/`, `tools/blender/pickups/` | One script per model |
 | `asset_gen::tactical` | Which plow a shell gets, and how far its blade slides. `mounted(item, shell)` gives the finished model |
-| `game_client::items` | Pickup pads with their items, dropped sentries, and how the towed trailer follows its truck |
+| `client_cars::items` | Pickup pads with their items, dropped sentries, and how the towed trailer follows its truck |
 
 `tools/game model weapons/cap_mines --preview` builds one and renders `captures/models/weapons/cap_mines.png`.
 
@@ -37,7 +37,7 @@ To look at them in the game's own light (`--scene viewer --model ...`):
   The tests in `tactical.rs` check the floor and the steering wheels for every shell.
 - **The missile rack is flat** (0.6 high at scale 1), because every gun has to turn over it.
 - **The trailer is the round of its own magazine** (`Ammo_0`): when it is dropped it disappears from the truck and only
-  the hitch plate stays. The dropped one is drawn by `game_client::items`, with `Ground` on the position of the
+  the hitch plate stays. The dropped one is drawn by `client_cars::items`, with `Ground` on the position of the
   `Sentry`.
 - **Colours**: blue-grey brackets everywhere, then one strong colour per item, so that you see from behind what somebody
   carries: yellow with red and white missiles, yellow column with coloured caps, turquoise and pink glue, black and amber

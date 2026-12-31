@@ -1,33 +1,22 @@
-//! Instruments that are played live on the audio thread: engines, tyres, tracks, flames, fans.
+//! Recordings that are played live on the audio thread: engines, tyres, tracks, flames, fans.
 //!
-//! Everything that lasts is made here, sample by sample: from recordings where there are any, bent to
-//! what the car does right now, or by a synthesiser, which follows every value and never repeats.
+//! Everything that lasts is played here, sample by sample, and bent to what the car does right now.
 
 mod climb;
 mod climbing;
-mod combustion;
-mod electric;
 mod engines;
 mod floors;
 mod ground;
-mod levels;
-mod motor;
-mod noises;
 mod records;
 mod rolling;
 mod tape;
-mod texture;
 mod textures;
-mod tracks;
-mod windup;
 
 pub use engines::EngineId;
 pub use floors::{Floor, Tyre};
 pub use ground::GroundControls;
-pub use levels::{LevelGrid, Levels};
-pub use records::{Kit, Record, Records};
-pub use texture::TextureControls;
-pub use textures::TextureId;
+pub use records::Records;
+pub use textures::{TextureControls, TextureId};
 
 /// How an engine is driven. Everything is 0..1 unless noted.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -91,7 +80,7 @@ pub enum Patch {
     Texture(TextureId),
 }
 
-/// Loudness in dB of engines, tyres and synthetic textures at their loudest. Good enough for deciding
+/// Loudness in dB of engines and tyres at their loudest. Good enough for deciding
 /// what can be heard at all.
 const AT_MOST: f32 = -19.0;
 
@@ -100,40 +89,51 @@ impl Patch {
     pub fn loudness(self) -> f32 {
         match self {
             Self::Engine(_) | Self::Ground(_) => AT_MOST,
-            Self::Texture(id) => id.tape().map_or(AT_MOST, |tape| tape.level),
+            Self::Texture(id) => id.tape().level,
         }
     }
 
-    /// Builds the instrument with its knobs already in place, from recordings if there are any.
+    /// Builds the instrument with its knobs already in place. What was not recorded is silent.
     /// Allocates: call it on the game thread.
-    pub fn build(self, controls: &Controls, kit: &Kit, seed: u32) -> Box<dyn Instrument> {
-        let records = &kit.records;
+    pub fn build(self, controls: &Controls, records: &Records, seed: u32) -> Box<dyn Instrument> {
         let mut instrument: Box<dyn Instrument> = match self {
-            Self::Engine(id) => {
-                let engine = || engines::build(id, kit.levels.of(id), seed);
-                if let Some(climbing) = climbing::ClimbingMotor::new(id, records, seed) {
-                    Box::new(climbing)
-                } else if let Some(recorded) =
-                    motor::RecordedMotor::new(id, records, engine(), seed)
-                {
-                    Box::new(recorded)
-                } else {
-                    engine()
-                }
-            }
+            Self::Engine(id) => match climbing::ClimbingMotor::new(id, records, seed) {
+                Some(motor) => Box::new(motor),
+                None => Box::new(Silence),
+            },
             Self::Ground(Tyre::Treads) => Box::new(rolling::RecordedTracks::new(records, seed)),
             Self::Ground(tyre) => Box::new(rolling::RecordedGround::new(tyre, records, seed)),
             Self::Texture(id) => {
-                let tape = id.tape();
-                match tape.and_then(|t| Some((t, records.pick(t.name, seed)?))) {
-                    Some((spec, record)) => Box::new(tape::LoopTape::new(spec, record, seed)),
-                    None => Box::new(texture::Texture::new(id.spec(), seed)),
+                let spec = id.tape();
+                match records.pick(spec.name, seed) {
+                    Some(sample) => Box::new(tape::LoopTape::new(spec, sample.clone(), seed)),
+                    None => Box::new(Silence),
                 }
             }
         };
         instrument.control(controls);
         instrument
     }
+}
+
+/// Names of all recordings that instruments are built from.
+pub fn recordings() -> impl Iterator<Item = String> {
+    let textures = TextureId::ALL
+        .into_iter()
+        .map(|id| id.tape().name.to_owned());
+    climbing::names().chain(rolling::names()).chain(textures)
+}
+
+/// Stands in for a recording that is missing or still being read.
+struct Silence;
+
+impl Instrument for Silence {
+    fn render(&mut self, mid: &mut [f32], side: &mut [f32]) {
+        mid.fill(0.0);
+        side.fill(0.0);
+    }
+
+    fn control(&mut self, _: &Controls) {}
 }
 
 #[cfg(test)]

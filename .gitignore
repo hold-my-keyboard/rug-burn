@@ -7,7 +7,7 @@ __pycache__
 *.blend1
 # Made from assets/audio by tools/game pack-audio.
 /assets/audio.pack
-# Where Faber Studio works. Its projects, its settings and the scores the songs were written from are kept. Takes and renders
+# Where Faber Studio works. Its projects, its layout and the scores the songs were written from are kept. Takes and renders
 # are not, they are gigabytes, and neither is what Faber makes anew by itself: its index, its undo history and its locks.
 /music/faber-workspace/*
 !/music/faber-workspace/Inbox/
@@ -20,6 +20,8 @@ __pycache__
 /music/faber-workspace/.faber/*
 !/music/faber-workspace/.faber/*.json
 /music/faber-workspace/.faber/history.json
+# The addresses of the AI providers of whoever works here.
+/music/faber-workspace/.faber/settings.json
 /music/faber-workspace/.faber/open.json
 !/music/faber-workspace/.faber/sound/
 # Renders of earlier title songs. Their projects are kept.

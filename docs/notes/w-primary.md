@@ -17,7 +17,7 @@
 * `crates/asset_gen/src/weapons.rs`: `WeaponModel` gives names of nodes their jobs. For a `WeaponPose` it
   answers `local/global` (where a node is), `muzzle`, `glow` (lamps and hot metal), `shown` (rounds) and
   `spin_speed`. Tests compare it with `core_sim::combat::muzzle`.
-* `crates/game_client/src/projectiles/`: hangs a model on every `Projectile` and moves it (`motion.rs`):
+* `crates/client_cars/src/projectiles/`: hangs a model on every `Projectile` and moves it (`motion.rs`):
   grows out of the muzzle, shells spin, blades roll and lean, mines tumble and blink, globs wobble. Look at
   all of them with `--scene viewer --model shots`. Trails, lights, puddles and flying nails belong to vfx.
 

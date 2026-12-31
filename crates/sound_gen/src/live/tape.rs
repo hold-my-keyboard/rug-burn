@@ -1,7 +1,7 @@
 //! Endless recordings: a loop of tape that runs at any speed, and an instrument around it for
 //! everything that hisses, hums and burns.
 
-use super::{Controls, Instrument, Record, TextureControls};
+use super::{Controls, Instrument, TextureControls};
 use crate::dsp::live::{Drift, Noise, Svf, between, ease};
 use crate::dsp::{SR, db, lerp};
 use crate::mix::Sample;
@@ -78,14 +78,14 @@ pub struct LoopTape {
 }
 
 impl LoopTape {
-    pub fn new(spec: TapeSpec, record: &Record, seed: u32) -> Self {
+    pub fn new(spec: TapeSpec, sample: Arc<Sample>, seed: u32) -> Self {
         let rest = TextureControls {
             intensity: 0.0,
             pitch: 1.0,
         };
         Self {
             spec,
-            reel: Reel::new(record.sample.clone(), Noise::new(seed).unit()),
+            reel: Reel::new(sample, Noise::new(seed).unit()),
             target: rest,
             now: rest,
             fresh: true,

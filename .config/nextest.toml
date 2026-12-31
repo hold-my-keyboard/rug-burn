@@ -1,0 +1,37 @@
+# The tests, in two levels. `tools/game test` runs the small ones: a few seconds, after every change. `tools/game test --all` runs the
+# big ones too, before a release or a push. Whoever names a test gets it, whatever its level.
+#
+# Every test is a program run of its own, as many at a time as tools/cores.sh lets us have.
+
+[profile.default]
+# The big ones play: whole matches, drives through the room with every car, a server with its players.
+default-filter = """
+not (
+  (kind(test) and (package(arena_bedroom) or package(asset_gen) or package(bot_ai) or package(net_sync)))
+  or (package(core_sim) and test(/^(balance|driving|flight|hazards|loaders|matches|planted)::/))
+  or (package(client_camera) and test(/^ride::/))
+  or (package(client_cars) and test(/^vehicles::(tests|gear::tests::every_shell)/))
+  or (package(game_client) and test(/ten_matches_in_a_row/))
+  or (package(sound_gen) and test(/every_engine_gets_louder/))
+)
+"""
+# One failure is no reason to keep the others to oneself.
+fail-fast = false
+status-level = "fail"
+final-status-level = "fail"
+failure-output = "immediate-final"
+# Says which test is stuck, and stops it after ten minutes.
+slow-timeout = { period = "60s", terminate-after = 10 }
+
+[profile.all]
+default-filter = "all()"
+
+# How long every test took: target/nextest/<level>/junit.xml.
+[profile.default.junit]
+path = "junit.xml"
+
+# These use many cores by themselves. They start first, so that nobody waits for them in the end.
+[[profile.default.overrides]]
+filter = "(package(arena_bedroom) and test(/^(drops|links)::/)) or (package(asset_gen) and binary(track_drive))"
+threads-required = 8
+priority = 100

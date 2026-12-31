@@ -6,7 +6,6 @@ use crate::field::Car;
 use crate::roads::Mobility;
 use bevy::prelude::*;
 use core_sim::prelude::*;
-use core_sim::vehicle::Handling;
 
 /// Moving less than this far...
 const PROGRESS: f32 = 3.0;
@@ -42,9 +41,9 @@ const BACK_OFF: f32 = 2.0;
 /// Turning on the spot is no standstill, but only for this long.
 const PIVOTING: f32 = 2.5;
 
-/// The action key makes light cars hop. In others it digs, or lets go of a trailer.
-fn can_hop(me: &Car) -> bool {
-    Handling::of(me.class()).hop > 0.0
+/// Light cars hop out of trouble and over it. The others turn themselves over.
+pub(super) fn can_hop(me: &Car) -> bool {
+    matches!(me.class(), VehicleClass::Buggy | VehicleClass::Muscle)
 }
 
 #[derive(Clone, Debug, Default)]
@@ -167,7 +166,7 @@ impl Rescue {
             }
             input.boost = escape.boost && careful.is_none();
             if escape.hop && escape.age < TAP {
-                input.action = can_hop(me);
+                input.jump = can_hop(me);
                 input.flip = true;
             }
             // Free again before the time is up?
@@ -272,7 +271,7 @@ impl Rescue {
         input.steer = freer;
         input.strafe = freer;
         input.boost = phase < 0.4 && wish.speed > 0.0;
-        input.action = phase < 0.1 && can_hop(me);
+        input.jump = phase < 0.1 && can_hop(me);
         input.flip = true;
     }
 }

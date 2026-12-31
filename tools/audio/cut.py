@@ -38,6 +38,8 @@ Options a sound may carry in the catalogue (all optional):
     own         a motor: the note an ear hears in the take, Hz; it is then played as much faster as `note` needs
     track       where to follow the note of such a take, when its loud whine is a multiple of a deeper note
     body        how much of its colour a take keeps when `own` changes its speed, 0..1 (0.6)
+    held        a motor whose note moves: (from, to, [(second, Hz), ...]) of the take; it is read at such a speed that it
+                stays at `note`
     with        [(take, its own note, dB), ...]: more takes of the same motor under it, at the same note
     lope        0..1, how much weaker every second beat of a motor gets; the note is an octave lower then
     bpm, bars   music: the tempo, and the stretches that make the loop: [(first bar, number of bars), ...]. Music with
@@ -84,7 +86,7 @@ CEILING = -1.6
 # How far peaks may be pressed down to reach the loudness of the group, dB.
 SQUEEZE = {"Impact": 5.0, "Weapon": 5.0, "Voice": 7.0, "Engine": 4.0}
 RUMBLE_HZ = 25.0
-# Takes with more faults than this are left out: the game then plays its own synthesised sound instead.
+# Takes with more faults than this are left out.
 USABLE = 5.0
 # Two knocks this close together, seconds, are one to the ear: `single` does not cut between them, or a light hit is
 # nothing but a tick.
@@ -98,6 +100,30 @@ MOTOR_SECONDS = 5.0
 # A one-shot ends where it is this far under its top for good, dB. The game has 18 voices for one-shots, and hits and shots
 # come in dozens: a second of nearly nothing after each of them takes the voice away from the next one.
 TAIL = {"Impact": 46.0, "Weapon": 46.0}
+
+
+# How much energy a one-shot may have in all, dB against its loudest eighth of a second, by which the game levels it. A
+# sound with a long body is no louder on its own, but in a fight dozens of them lie on top of each other and bury the rest.
+BODY = {"Impact": 2.5, "Weapon": 2.5, "Ground": 1.5}
+BODIES = {
+    "explosion/medium": 3.2, "explosion/large": 4.2, "explosion/debris": 3.5, "explosion/sub": 5.0, "wreck/big": 4.2,
+    "weapon/missile_bang": 3.0, "weapon/mine_bang": 3.0, "weapon/cannon_tail": 6.0, "weapon/missile_launch": 4.0,
+    "weapon/emp_pulse": 4.0, "weapon/emp_charge": 9.0, "weapon/oil_ignite": 4.0, "weapon/overheat": 5.0, "prop/domino_run": 7.0,
+    "prop/bricks_tumble": 5.0, "prop/blocks_tumble": 5.0, "wreck/hubcap": 5.0, "weapon/sentry_unfold": 5.0,
+    "weapon/sentry_expire": 5.0, "weapon/gatling_up": 6.0, "weapon/gatling_down": 6.0, "weapon/ready": 5.0,
+    "weapon/missile_lock": 6.0, "weapon/mine_arm": 5.0, "weapon/rail_fizzle": 5.0,
+    # Of the car itself, and what happens to it in a fight.
+    "boost/start": 4.0, "boost/end": 3.0, "engine/blowoff": 3.0, "engine/air_brake": 3.0, "engine/backfire": 2.5,
+    "engine/pops": 2.5, "engine/shift": 2.0, "engine/hop": 3.0, "engine/flip": 4.0, "engine/hitch": 3.5,
+    "hydraulics/grab": 3.0, "hydraulics/throw": 3.5, "hydraulics/release": 3.0, "hydraulics/claw_fire": 3.0,
+    "hydraulics/claw_catch": 3.0, "hydraulics/stop": 2.5, "game/spawn": 4.0, "game/put_back": 3.5, "game/shield_hit": 2.0,
+    "game/booster_pad": 4.0, "hit/kill": 4.0,
+}  # fmt: skip
+
+
+# How much of a sound that goes on for minutes may lie between 2 and 10 kHz, dB of the whole. Microphones hear the air
+# around a motor and a wheel as well, and that hiss is what stays in the ear when everything else changes.
+HISS = {"roll": -13.0, "skid": -9.0, "track": -14.0, "boost": -20.0, "scrape": -7.0, "engine": -16.0}
 
 
 @dataclass
@@ -144,8 +170,49 @@ def cut(sound, raw, event=0, speed=1.0, stretch=None, take=None):
         result = _burst(sound, x, options, event)
     if forge.wanted(options) and "add" not in options and result.wave.shape[-1] > 0.012 * RATE:
         result.wave = forge.forged(result.wave, options, wrap=sound.kind in ENDLESS)
+    result.wave = slim(sound, result.wave)
+    most = HISS.get(sound.name.split("/")[0])
+    # A clockwork motor, papers and what is wet are nothing but hiss.
+    if sound.kind in ENDLESS and most is not None and not any(word in sound.name for word in ("thimble", "paper", "fabric", "wind")):
+        result.wave = without_hiss(result.wave, most, wrap=True)
     level(sound, result)
     return result
+
+
+def hiss(wave):
+    power = np.abs(np.fft.rfft(wave)) ** 2
+    freq = np.fft.rfftfreq(len(wave), 1 / RATE)
+    return float(10 * np.log10(power[(freq > 2000) & (freq < 10_000)].sum() / max(power.sum(), 1e-12) + 1e-9))
+
+
+def without_hiss(wave, most, wrap=False, deepest=12):
+    """Turns down what lies above 2 kHz, as far as it must to be less than `most`, and not further than `deepest` dB."""
+    result = wave
+    for less in range(1, deepest + 1):
+        if hiss(result) <= most:
+            break
+        result = dsp.filtered(wave, dsp.shelf(1800, -less, high=True), wrap)
+    return result
+
+
+def body(wave):
+    """Energy of the whole wave against that of its loudest eighth of a second, dB."""
+    power, size = wave**2, RATE // 8
+    return float(10 * np.log10(max(power.sum(), 1e-12) / max(dsp.moving_mean(power, size).max() * size, 1e-12)))
+
+
+def slim(sound, wave):
+    """Lets a one-shot die away as fast as it must to stay under its `BODY`."""
+    most = BODIES.get(sound.name, BODY.get(sound.group))
+    if sound.kind in ENDLESS or wave.ndim != 1 or most is None or body(wave) <= most:
+        return wave
+    slow, fast = 4.0, 160.0
+    for _ in range(9):
+        rate = (slow * fast) ** 0.5
+        slow, fast = (rate, fast) if body(wave * _falling(wave, 0.08, rate)) > most else (slow, rate)
+    wave = wave * _falling(wave, 0.08, fast)
+    wave, _ = _trim_tail(wave, wave, {}, TAIL.get(sound.group, 46.0))
+    return dsp.centred(dsp.fade_out(wave, min(0.35 * len(wave) / RATE, 0.12)))
 
 
 def _color(x, options, wrap):
@@ -414,6 +481,11 @@ def _loop(sound, x, options):
 
 def _motor(sound, result, x, options):
     """The stretch of a take where its note holds, brought to the wanted note."""
+    if "held" in options:
+        import motors
+
+        result.hz = options["note"]
+        return motors.held(x[0], options["note"], *options["held"])
     # `own`: the note the take has. `track`: where to follow it, when it whines at a multiple of a deeper note.
     own = options.get("own")
     track = options.get("track", own)

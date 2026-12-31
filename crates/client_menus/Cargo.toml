@@ -1,0 +1,32 @@
+[package]
+name = "client_menus"
+description = "Title screen, lobby, settings, pause and results."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = ["dev"]
+# Tools for play tests and films. The game ships without them.
+dev = []
+
+[dependencies]
+core_sim.workspace = true
+asset_gen.workspace = true
+net_sync.workspace = true
+render_rt.workspace = true
+client_base.workspace = true
+client_ui.workspace = true
+client_cars.workspace = true
+bevy.workspace = true
+avian3d.workspace = true
+leafwing-input-manager.workspace = true
+
+[dev-dependencies]
+arena_bedroom.workspace = true
+
+[lints]
+workspace = true

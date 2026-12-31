@@ -1,8 +1,5 @@
 use super::*;
-use crate::dsp::buf::{peak, rms};
-use crate::dsp::{SR, loudness, secs};
-use crate::mix::Sample;
-use std::sync::Arc;
+use crate::dsp::{loudness, peak, rms, secs};
 
 fn play(mut instrument: Box<dyn Instrument>, seconds: f32) -> Vec<f32> {
     let mut mid = vec![0.0; secs(seconds)];
@@ -17,25 +14,14 @@ fn play(mut instrument: Box<dyn Instrument>, seconds: f32) -> Vec<f32> {
 fn engine(id: EngineId, controls: EngineControls, seconds: f32) -> Vec<f32> {
     let patch = Patch::Engine(id);
     let mid = play(
-        patch.build(&Controls::Engine(controls), &Kit::bare(), 3),
+        patch.build(&Controls::Engine(controls), &Records::of_tones(), 3),
         seconds,
     );
     mid[secs(0.3)..].to_vec()
 }
 
-/// Energy of `buf` at one frequency.
-fn power(buf: &[f32], hz: f32) -> f32 {
-    let (mut re, mut im) = (0.0f64, 0.0f64);
-    for (i, x) in buf.iter().enumerate() {
-        let phase = std::f64::consts::TAU * f64::from(hz) * i as f64 / f64::from(SR);
-        re += f64::from(*x) * phase.cos();
-        im += f64::from(*x) * phase.sin();
-    }
-    ((re * re + im * im) / (buf.len() as f64).powi(2)) as f32
-}
-
 #[test]
-fn every_instrument_plays_without_blowing_up() {
+fn every_instrument_plays_its_recording_and_nothing_else() {
     let mut patches: Vec<(Patch, Controls)> = Vec::new();
     for id in EngineId::ALL {
         for (rpm, load, spark) in [
@@ -76,8 +62,14 @@ fn every_instrument_plays_without_blowing_up() {
         };
         patches.push((Patch::Texture(id), Controls::Texture(c)));
     }
+    let (records, nothing) = (Records::of_tones(), Records::default());
     for (patch, controls) in patches {
-        let out = play(patch.build(&controls, &Kit::bare(), 11), 0.8);
+        let silence = play(patch.build(&controls, &nothing, 11), 0.1);
+        assert!(
+            silence.iter().all(|x| *x == 0.0),
+            "{patch:?} makes something up"
+        );
+        let out = play(patch.build(&controls, &records, 11), 0.8);
         assert!(out.iter().all(|x| x.is_finite()), "{patch:?}");
         assert!(peak(&out) < 12.0, "{patch:?} peaks at {}", peak(&out));
         // Hits always push the same way; the mixer takes out what is left below 24 Hz.
@@ -87,80 +79,25 @@ fn every_instrument_plays_without_blowing_up() {
 }
 
 #[test]
-fn a_straight_six_sounds_its_firing_note_and_a_v8_also_the_notes_between() {
-    // 2300 rpm redline, six cylinders: 115 puffs a second.
-    let c = EngineControls {
-        rpm: 1.0,
-        load: 1.0,
-        ..Default::default()
-    };
-    let six = engine(EngineId::HaulerSix, c, 2.3);
-    assert!(power(&six, 115.0) > 3.0 * power(&six, 100.0));
-    // The V8's banks fire unevenly: strong half orders below the firing note (5900 rpm: 393 Hz).
-    let eight = engine(EngineId::MuscleV8, c, 2.3);
-    let order = 5900.0 / 120.0;
-    let burble: f32 = [2.0, 3.0, 5.0, 6.0]
-        .map(|k| power(&eight, k * order))
-        .iter()
-        .sum();
-    let between: f32 = [2.5, 3.5, 5.5, 6.5]
-        .map(|k| power(&eight, k * order))
-        .iter()
-        .sum();
-    assert!(burble > 2.0 * between, "{burble} against {between}");
-}
-
-#[test]
-fn revving_up_makes_every_wheeled_engine_brighter() {
+fn every_engine_gets_louder_with_the_revs_and_with_the_load() {
     for id in EngineId::ALL {
-        let at = |rpm| {
+        let at = |rpm, load| {
             let c = EngineControls {
                 rpm,
-                load: 0.8,
+                load,
                 ..Default::default()
             };
-            loudness::brightness(&engine(id, c, 0.8))
+            loudness::steady(&engine(id, c, 1.0))
         };
+        let (idle, coasting, pulling) = (at(0.0, 0.0), at(0.8, 0.0), at(0.8, 1.0));
         assert!(
-            at(0.95) > 1.1 * at(0.25),
-            "{id:?}: {} {}",
-            at(0.25),
-            at(0.95)
+            coasting > idle + 1.0,
+            "{id:?}: idle {idle}, coasting {coasting}"
         );
-    }
-}
-
-#[test]
-fn levels_bring_engines_to_the_same_curve() {
-    for id in [
-        EngineId::RcBrushless,
-        EngineId::MuscleV8,
-        EngineId::TankTwelve,
-    ] {
-        let kit = Kit {
-            levels: Levels::from_grids(
-                EngineId::ALL
-                    .map(|e| {
-                        if e == id {
-                            Levels::tune(e)
-                        } else {
-                            LevelGrid::FLAT
-                        }
-                    })
-                    .to_vec(),
-            ),
-            ..Kit::bare()
-        };
-        let c = EngineControls {
-            rpm: 0.75,
-            load: 0.7,
-            speed: 45.0,
-            ..Default::default()
-        };
-        let out = play(Patch::Engine(id).build(&Controls::Engine(c), &kit, 5), 1.5);
-        let level = loudness::steady(&out[secs(0.5)..]) - id.trim();
-        // -31 + 7 * 0.75^0.8 + 5.5 * 0.7
-        assert!((level + 21.6).abs() < 2.0, "{id:?} at {level}");
+        assert!(
+            pulling > coasting + 3.0,
+            "{id:?}: coasting {coasting}, pulling {pulling}"
+        );
     }
 }
 
@@ -172,7 +109,7 @@ fn an_engine_without_spark_dies_away() {
         load: 0.6,
         ..Default::default()
     };
-    let mut instrument = patch.build(&Controls::Engine(running), &Kit::bare(), 3);
+    let mut instrument = patch.build(&Controls::Engine(running), &Records::of_tones(), 3);
     let mut out = vec![0.0; secs(2.0)];
     let mut side = [0.0; 64];
     for (i, chunk) in out.chunks_mut(64).enumerate() {
@@ -192,7 +129,7 @@ fn an_engine_without_spark_dies_away() {
 }
 
 #[test]
-fn sliding_on_wood_squeals_and_on_carpet_only_rustles() {
+fn a_slide_is_louder_than_rolling_and_louder_on_wood_than_on_carpet() {
     let slide = |floor, slip| {
         let c = GroundControls {
             speed: 55.0,
@@ -201,7 +138,11 @@ fn sliding_on_wood_squeals_and_on_carpet_only_rustles() {
             ..Default::default()
         };
         let patch = Patch::Ground(Tyre::Slick);
-        play(patch.build(&Controls::Ground(c), &Kit::bare(), 2), 1.0)[secs(0.3)..].to_vec()
+        play(
+            patch.build(&Controls::Ground(c), &Records::of_tones(), 2),
+            1.0,
+        )[secs(0.3)..]
+            .to_vec()
     };
     let wood = loudness::steady(&slide(Floor::Hardwood, 1.0));
     let rolling = loudness::steady(&slide(Floor::Hardwood, 0.0));
@@ -213,60 +154,10 @@ fn sliding_on_wood_squeals_and_on_carpet_only_rustles() {
     assert!(wood > rug + 2.0, "wood {wood} dB, rug {rug} dB");
 }
 
-/// A second of a tone with a few harmonics, at 0 dB like every loop from the library.
-fn hum(hz: f32) -> Record {
-    let buf: Vec<f32> = (0..48_000)
-        .map(|i| {
-            let phase = std::f32::consts::TAU * hz * i as f32 / SR;
-            0.3 * (phase.sin() + 0.5 * (2.0 * phase).sin() + 0.25 * (3.0 * phase).sin())
-        })
-        .collect();
-    let sample = Sample::pack(&buf, false, SR).at_loudness(loudness::steady(&buf));
-    Record {
-        sample: Arc::new(sample),
-        hz: Some(hz),
-    }
-}
-
-fn recorded_v8() -> Kit {
-    let mut kit = Kit::bare();
-    for (speed, hz) in [
-        ("idle", 50.0),
-        ("low", 90.0),
-        ("mid", 160.0),
-        ("high", 280.0),
-    ] {
-        kit.records
-            .add(&format!("engine/brickhouse/{speed}"), hum(hz));
-    }
-    kit
-}
-
 #[test]
-fn a_recorded_engine_plays_the_pitch_between_its_loops() {
-    let kit = recorded_v8();
-    let c = EngineControls {
-        rpm: 0.5,
-        load: 0.6,
-        ..Default::default()
-    };
-    let mut motor = Patch::Engine(EngineId::MuscleV8).build(&Controls::Engine(c), &kit, 5);
-    let (mut mid, mut side) = (vec![0.0; secs(2.0)], vec![0.0; secs(2.0)]);
-    motor.render(&mut mid, &mut side);
-    // Idle 50 Hz, top 280 x 1.18 Hz: half way is 190 Hz, give or take the hunting of the motor.
-    let near = |hz: f32| {
-        (-6..=6)
-            .map(|k| power(&mid[secs(0.5)..], hz * (1.0 + 0.002 * k as f32)))
-            .fold(0.0, f32::max)
-    };
-    assert!(near(190.2) > 8.0 * near(160.0).max(near(280.0)).max(near(225.0)));
-}
-
-#[test]
-fn a_recorded_engine_climbs_without_holes() {
-    let kit = recorded_v8();
-    let mut motor =
-        Patch::Engine(EngineId::MuscleV8).build(&Controls::Engine(Default::default()), &kit, 5);
+fn an_engine_climbs_without_holes() {
+    let rest = Controls::Engine(EngineControls::default());
+    let mut motor = Patch::Engine(EngineId::MuscleV8).build(&rest, &Records::of_tones(), 5);
     let mut mid = Vec::new();
     for frame in 0..180 {
         motor.control(&Controls::Engine(EngineControls {
@@ -289,77 +180,19 @@ fn a_recorded_engine_climbs_without_holes() {
 }
 
 #[test]
-fn a_recorded_floor_replaces_the_synthetic_one_and_only_there() {
-    let mut kit = Kit::bare();
-    kit.records.add("roll/metal", hum(700.0));
-    let on = |floor| {
-        let c = GroundControls {
-            speed: 60.0,
-            floor,
-            ..Default::default()
-        };
-        play(
-            Patch::Ground(Tyre::Slick).build(&Controls::Ground(c), &kit, 2),
-            1.0,
-        )
-    };
-    // The hum of the recording is pure, the synthetic floor is noise: compare the strongest tone
-    // around it with everything.
-    let purity = |buf: &[f32]| {
-        let buf = &buf[secs(0.3)..];
-        let tone = (0..160)
-            .map(|k| power(buf, 640.0 + 2.0 * k as f32))
-            .fold(0.0, f32::max);
-        tone / rms(buf).powi(2)
-    };
-    let (metal, wood) = (purity(&on(Floor::Metal)), purity(&on(Floor::Hardwood)));
-    assert!(metal > 10.0 * wood, "{metal} and {wood}");
-}
-
-#[test]
 fn recorded_tracks_follow_the_speed_and_the_floor() {
-    let mut kit = Kit::bare();
-    kit.records.add("track/clatter", hum(900.0));
-    kit.records.add("track/clatter_fast", hum(1200.0));
+    let records = Records::of_tones();
     let on = |floor, speed| {
         let c = GroundControls {
             speed,
             floor,
             ..Default::default()
         };
-        let tracks = Patch::Ground(Tyre::Treads).build(&Controls::Ground(c), &kit, 2);
+        let tracks = Patch::Ground(Tyre::Treads).build(&Controls::Ground(c), &records, 2);
         loudness::steady(&play(tracks, 1.2)[secs(0.4)..])
     };
     let (creep, fast) = (on(Floor::Hardwood, 5.0), on(Floor::Hardwood, 38.0));
     let rug = on(Floor::Carpet, 38.0);
     assert!(fast > creep + 9.0, "creeping {creep} dB, fast {fast} dB");
     assert!(fast > rug + 5.0, "wood {fast} dB, rug {rug} dB");
-}
-
-#[test]
-fn a_wind_up_motor_ticks_faster_when_it_runs_faster() {
-    let ticks = |rpm: f32| {
-        let buf = engine(
-            EngineId::Clockwork,
-            EngineControls {
-                rpm,
-                load: 0.5,
-                ..Default::default()
-            },
-            1.5,
-        );
-        let top = peak(&buf);
-        let mut count = 0;
-        let mut quiet = 0;
-        for x in &buf {
-            quiet += 1;
-            if x.abs() > 0.45 * top && quiet > secs(0.012) {
-                count += 1;
-                quiet = 0;
-            }
-        }
-        count
-    };
-    let (slow, fast) = (ticks(0.05), ticks(0.4));
-    assert!(fast > 2 * slow && slow > 3, "{slow} and {fast}");
 }

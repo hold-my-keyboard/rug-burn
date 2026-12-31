@@ -88,20 +88,25 @@ const TORCH: PrimarySpec = PrimarySpec {
 };
 
 const SAW: PrimarySpec = PrimarySpec {
-    damage: 18.0,
-    interval: 0.85,
+    damage: 16.0,
+    interval: 0.75,
     heat: 0.13,
-    range: 220.0,
-    near: 220.0,
+    range: 600.0,
+    near: 600.0,
     far_damage: 1.0,
     spread: 0.006,
     spread_growth: 0.01,
-    warm_up: 0.0,
+    warm_up: 0.8,
     recoil: 1.2,
     knock: 2.4,
 };
 
 impl PrimaryWeapon {
+    /// Holding the trigger builds up a charge, and letting go fires it.
+    pub fn charges(self) -> bool {
+        matches!(self, Self::RailZapper | Self::SawLauncher)
+    }
+
     pub fn spec(self) -> &'static PrimarySpec {
         match self {
             Self::NailGatling => &GATLING,
@@ -167,18 +172,22 @@ pub const BURN_DPS: f32 = 4.5;
 /// Seconds between two bites of a fire.
 pub const BURN_PULSE: f32 = 0.1;
 
-/// Saw: launch speed, seconds it rides, bounces it survives, radius of the blade.
-pub const SAW_SPEED: f32 = 135.0;
+/// Saw: launch speed of a tap, and of a full charge, which crosses the room. A charge buys distance and no
+/// damage. How it falls, units/s² (flatter than a shell: it is thin and spins), seconds it lasts, bounces it survives, radius of the blade.
+pub const SAW_SPEED: [f32; 2] = [220.0, 480.0];
+pub const SAW_GRAVITY: f32 = 34.0;
 pub const SAW_LIFE: f32 = 4.6;
 pub const SAW_BOUNCES: u8 = 7;
 pub const SAW_RADIUS: f32 = 1.1;
-/// Saw: how far below its rim it still finds the ground, and the steepest ground it climbs (the
+/// Saw: how thick it is for whoever it flies past, as a share of its radius, in the air and on its rim.
+pub const SAW_REACH: [f32; 2] = [1.0, 0.5];
+/// Saw: how far below its rim a blade that already rolls still finds the ground, and the steepest ground it climbs (the
 /// upward part of the ground's normal).
 pub const SAW_GROUND_SNAP: f32 = 0.6;
 pub const SAW_STEEPEST: f32 = 0.6;
 /// Saw: speed lost per second on the ground, the speed it never falls below, and the share it keeps
 /// when it bounces off something or cuts somebody.
-pub const SAW_DRAG: f32 = 10.0;
+pub const SAW_DRAG: f32 = 90.0;
 pub const SAW_SLOWEST: f32 = 70.0;
 pub const SAW_BOUNCE_KEEP: f32 = 0.9;
 pub const SAW_CUT_SLOWDOWN: f32 = 0.82;

@@ -1,6 +1,6 @@
 //! Building blocks that run on the audio thread: no allocation while they play, cheap per sample.
 //!
-//! Filters and resonators are tuned once per block; everything runs at [`SR`].
+//! Filters are tuned once per block; everything runs at [`SR`].
 
 use super::SR;
 
@@ -37,8 +37,8 @@ impl Noise {
     }
 }
 
-/// Sine of a phase given in turns (0..1 is one period). Good to about -60 dB, which is far below the
-/// noise every one of our machines makes.
+/// Sine of a phase given in turns (0..1 is one period). Good to about -60 dB, plenty for what it does here: it makes
+/// recordings louder and quieter in time with knobs on a tyre.
 pub fn sine(turns: f32) -> f32 {
     let x = turns - turns.round();
     let y = 8.0 * x - 16.0 * x * x.abs();
@@ -138,109 +138,6 @@ pub fn settle(x: &mut f32) {
     }
 }
 
-/// One ringing mode of a solid body, set off by hits.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Mode {
-    c1: f32,
-    c2: f32,
-    y1: f32,
-    y2: f32,
-    norm: f32,
-}
-
-impl Mode {
-    /// `tau` is the time in seconds for the ring to fall to a third.
-    pub fn new(hz: f32, tau: f32) -> Self {
-        let mut mode = Self::default();
-        mode.tune(hz, tau);
-        mode
-    }
-
-    pub fn tune(&mut self, hz: f32, tau: f32) {
-        let w = std::f32::consts::TAU * hz.clamp(10.0, SR * 0.45) / SR;
-        let r = fall(tau);
-        self.c1 = 2.0 * r * w.cos();
-        self.c2 = -r * r;
-        // A unit impulse rings with peak 1.
-        self.norm = w.sin();
-    }
-
-    pub fn tick(&mut self, x: f32) -> f32 {
-        let y = x * self.norm + self.c1 * self.y1 + self.c2 * self.y2;
-        self.y2 = self.y1;
-        self.y1 = y;
-        y
-    }
-
-    pub fn settle(&mut self) {
-        if self.y1.abs() + self.y2.abs() < 1e-9 {
-            self.y1 = 0.0;
-            self.y2 = 0.0;
-        }
-    }
-}
-
-/// A pipe, closed where the sound goes in and open at the far end: exhausts, intakes, mortar tubes.
-///
-/// The open end sends most of the lows back upside down and lets the highs out, so a pulse rings at
-/// the odd multiples of a quarter wave, like in a real exhaust.
-#[derive(Clone, Debug)]
-pub struct Tube {
-    line: Vec<f32>,
-    write: usize,
-    delay: f32,
-    reflect: f32,
-    damp: f32,
-    state: f32,
-    /// Samples a wave of strength 1 gains on its way: see [`Tube::steepened`].
-    steep: f32,
-    lead: f32,
-}
-
-/// Speed of sound in hot exhaust gas is higher than in air; pipes are given in metres of real-size
-/// cars, because the toys are meant to sound like full-size ones.
-const GAS_SOUND_SPEED: f32 = 440.0;
-
-impl Tube {
-    pub fn new(metres: f32, reflect: f32, damping_hz: f32) -> Self {
-        let delay = (2.0 * metres / GAS_SOUND_SPEED * SR).max(4.0);
-        Self {
-            line: vec![0.0; (delay as usize * 3 / 2 + 4).next_power_of_two()],
-            write: 0,
-            delay,
-            reflect,
-            damp: 1.0 - (-std::f32::consts::TAU * damping_hz / SR).exp(),
-            state: 0.0,
-            steep: 0.0,
-            lead: 0.0,
-        }
-    }
-
-    /// Strong waves run faster where the pressure is high, so on a long way their front gets steep.
-    /// That is why an engine under load is not only louder but rasps, and a trumpet turns brassy.
-    pub fn steepened(mut self, samples: f32) -> Self {
-        self.steep = samples.min(0.5 * self.delay);
-        self
-    }
-
-    /// Feeds one sample in at the closed end, returns what leaves the open end.
-    pub fn tick(&mut self, x: f32) -> f32 {
-        let mask = self.line.len() - 1;
-        let delay = self.delay - self.lead;
-        let whole = delay as usize;
-        let part = delay - whole as f32;
-        let a = self.line[(self.write + self.line.len() - whole) & mask];
-        let b = self.line[(self.write + self.line.len() - whole - 1) & mask];
-        let arriving = a + (b - a) * part;
-        self.lead = self.steep * arriving.clamp(-1.0, 1.0);
-        self.state += self.damp * (arriving - self.state);
-        let back = -self.reflect * self.state;
-        self.line[self.write] = x + back + 1e-20;
-        self.write = (self.write + 1) & mask;
-        arriving + back
-    }
-}
-
 /// Smooth random wandering in -1..1 with a given speed, for everything that should not be steady.
 #[derive(Clone, Debug)]
 pub struct Drift {
@@ -278,7 +175,7 @@ impl Drift {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dsp::buf::rms;
+    use crate::dsp::rms;
 
     #[test]
     fn the_quick_sine_is_a_sine() {
@@ -302,54 +199,6 @@ mod tests {
         let mean = samples.iter().sum::<f32>() / samples.len() as f32;
         assert!(mean.abs() < 0.02);
         assert!((rms(&samples) - 0.577).abs() < 0.02);
-    }
-
-    #[test]
-    fn a_struck_mode_rings_at_its_pitch_with_peak_one() {
-        let mut mode = Mode::new(440.0, 0.1);
-        let ring: Vec<f32> = (0..9600)
-            .map(|i| mode.tick(if i == 0 { 1.0 } else { 0.0 }))
-            .collect();
-        let peak = ring.iter().fold(0.0f32, |m, x| m.max(x.abs()));
-        assert!((0.85..1.05).contains(&peak), "peak {peak}");
-        let crossings = ring
-            .windows(2)
-            .take(4800)
-            .filter(|w| w[0] <= 0.0 && w[1] > 0.0)
-            .count();
-        assert!((42..=46).contains(&crossings), "{crossings} cycles");
-    }
-
-    #[test]
-    fn a_tube_rings_at_a_quarter_wave_and_not_at_its_double() {
-        let mut tube = Tube::new(1.0, 0.9, 5000.0);
-        let ring: Vec<f32> = (0..24_000)
-            .map(|i| tube.tick(if i == 0 { 1.0 } else { 0.0 }))
-            .collect();
-        let power = |hz: f32| {
-            let (mut re, mut im) = (0.0f32, 0.0f32);
-            for (i, x) in ring.iter().enumerate() {
-                let phase = std::f32::consts::TAU * hz * i as f32 / SR;
-                re += x * phase.cos();
-                im += x * phase.sin();
-            }
-            re * re + im * im
-        };
-        assert!(power(110.0) > 6.0 * power(220.0));
-        assert!(power(330.0) > 4.0 * power(220.0));
-    }
-
-    #[test]
-    fn a_strong_wave_leaves_a_long_tube_brighter() {
-        let highs = |strength: f32| {
-            let mut tube = Tube::new(2.5, 0.0, 20_000.0).steepened(12.0);
-            let out: Vec<f32> = (0..9600)
-                .map(|i| tube.tick(strength * sine(i as f32 * 150.0 / SR)))
-                .collect();
-            let bends: Vec<f32> = out.windows(2).map(|w| w[1] - w[0]).collect();
-            bends.iter().fold(0.0f32, |m, x| m.max(x.abs())) / strength
-        };
-        assert!(highs(1.0) > 1.15 * highs(0.1));
     }
 
     #[test]

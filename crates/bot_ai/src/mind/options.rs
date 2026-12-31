@@ -356,6 +356,8 @@ fn fetch(s: &Situation, index: u16, kind: PickupKind, at: Vec3, ready_in: f32) -
                 + if motion.overheated { 0.5 } else { 0.0 }
         }
         PickupKind::Overcharge => 0.95,
+        PickupKind::SuperGun | PickupKind::SuperItem => 1.2,
+        PickupKind::Fuel => 0.0,
         PickupKind::Shield => 0.65 + 0.5 * missing,
     };
     // Somebody nearer will have taken it by the time this bot arrives.

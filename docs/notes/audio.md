@@ -1,25 +1,25 @@
 # audio: everything you hear
 
-Code: `game_client/src/audio` and the crate `sound_gen`. The recordings have a page of their own, [sounds.md](sounds.md).
+Code: `client_audio/src` and the crate `sound_gen`. The recordings have a page of their own, [sounds.md](sounds.md).
 
 ## How it works
 
 | Where | What it does |
 | :-- | :-- |
-| `sound_gen::live` | Continuous sounds: engines, tyres on floors, tank tracks, torch, fire, wind, hums. From recordings where there are some, computed where there are none. `climb.rs` finds a motor's note on recordings of it going up and down, `climbing.rs` adds throttle, bass, turbo and pops |
-| `sound_gen::bank` | Short sounds: one table row per `Sfx` with level, reach, priority and the recipe for a missing recording. `band` plays the music that is not recorded |
-| `assets/songs/` | The songs of the title screen and the garage ([more](sounds.md#the-songs)) |
+| `sound_gen::live` | Continuous sounds: engines, tyres on floors, tank tracks, torch, fire, wind, hums. `climb.rs` finds a motor's note on recordings of it going up and down, `climbing.rs` adds the throttle and the pops |
+| `sound_gen::bank` | Short sounds: one table row per `Sfx` with level, reach and priority. `tunes.rs`: the songs by their purpose |
+| `assets/songs/` | The music: title screen, garage, matches ([more](sounds.md#the-songs)) |
 | `sound_gen::mix` | Mixer: voices, ears, room reverb; `tone.rs`, the desk: loudness and filters of every group; `duck.rs`: who makes room for whom; `glue.rs`: one compressor over everything; limiter. The same code plays live and writes files |
-| `vehicles/motor.rs` | Revs, load and gear as one hears and sees them: sound, dial and exhaust flames all ask here |
-| `audio/library.rs`, `bank.rs` | Read the recordings through `sound_files::Library::open`, make the rest, in the background at the start |
-| `audio/ears.rs` | Where a sound is: loudness, left and right, muffling, Doppler |
-| `audio/stage.rs`, `stage/places.rs` | Chooses what is heard. `hold` a sound that goes on every frame, `play` one that happens; who gets a voice |
-| `audio/alarm.rs` | How loud a warning may still be. Everything that beeps asks here first |
-| `audio/cars.rs`, `changes.rs`, `arms.rs`, `conditions.rs` | Engines and tyres; gears, boost, fork, splashes; weapons, turrets, forks and the claw's cable as machines; fire, steam, shields, wind |
-| `audio/cues.rs`, `hits.rs` | Every `FxCue`; what two materials sound like when they meet |
-| `audio/flight.rs`, `props.rs`, `world.rs`, `rooms.rs` | Shells, sentries, zone; toys that knock and roll; fan, clock, garden, house; echo of the place |
-| `audio/announcer.rs`, `commentator.rs`, `music.rs`, `screen.rs` | Match signals; one voice with a queue; songs by screen, mode and excitement; clicks of the interface kit and the workbench |
-| `audio/output.rs` | To the sound card through `bevy_kira_audio`, or into a file |
+| `client_cars/src/vehicles/motor.rs` | Revs, load and gear as one hears and sees them: sound, dial and exhaust flames all ask here |
+| `client_audio/src/library.rs`, `bank.rs` | Read the recordings through `sound_files::Library::open`, in the background at the start |
+| `client_audio/src/ears.rs` | Where a sound is: loudness, left and right, muffling, Doppler |
+| `client_audio/src/stage.rs`, `stage/places.rs` | Chooses what is heard. `hold` a sound that goes on every frame, `play` one that happens; who gets a voice |
+| `client_audio/src/alarm.rs` | How loud a warning may still be. Everything that beeps asks here first |
+| `client_audio/src/cars.rs`, `changes.rs`, `arms.rs`, `conditions.rs` | Engines and tyres; gears, boost, fork, splashes; weapons, turrets, forks and the claw's cable as machines; fire, steam, shields, wind |
+| `client_audio/src/cues.rs`, `hits.rs` | Every `FxCue`; what two materials sound like when they meet |
+| `client_audio/src/flight.rs`, `props.rs`, `world.rs`, `rooms.rs` | Shells, sentries, zone; toys that knock and roll; fan, clock, garden, house; echo of the place |
+| `client_audio/src/announcer.rs`, `commentator.rs`, `music.rs`, `screen.rs` | Match signals; one voice with a queue; songs by screen, mode and excitement; clicks of the interface kit and the workbench |
+| `client_audio/src/output.rs` | To the sound card through `bevy_kira_audio`, or into a file |
 
 A release carries `assets/audio.pack` instead of the folder: `tools/game pack-audio` makes it, `Library::open` reads either.
 
@@ -27,15 +27,15 @@ A release carries `assets/audio.pack` instead of the folder: `tools/game pack-au
 
 * The mixer is one Kira effect. Kira opens the device and calls it; it plays nothing itself. So there is one
   place that decides about voices, and a recording is exactly what a player hears.
-* Recordings win by name. They are measured at load with the same meter as the synthesised sounds and brought to
-  the level in the tables, so the mix does not depend on where a sound comes from. The meter hears like an ear and
-  hardly notices deep bass, so what lies below 75 Hz is cut to 18 % of the energy, except in engines and in the big
-  blasts, which have a sub-bass sound of their own.
-* A sound without a recipe (0 takes in the table) is only heard when it was recorded.
+* Everything is a recording. Until version 0.2.0 the game computed whatever nobody had recorded, and it sounded computed. Now a
+  sound without a file is silent: the log names it at the start, and the test `everything_the_game_plays_was_recorded` fails.
+* Every file is measured when it is loaded and brought to the level in the tables, so the mix does not depend on how loud a
+  file is. The meter hears like an ear and hardly notices deep bass, so what lies below 75 Hz is cut to 18 % of the energy,
+  except in engines and in the big blasts, which have a sub-bass sound of their own.
 * Recorded engines are recordings of a motor that climbs, with the note it has at every moment (`engine/*/tape`). The
   reading head runs along with a climb as long as that fits, rests on a held note while the car cruises, and jumps wave on
   wave to a better place when the tape would have to run more than a few percent faster or slower. Loops played faster and
-  slower sounded like a tape. The charge of the rail and the low-health beeps stay synthetic, because they follow a value.
+  slower sounded like a tape. The charge of the rail is a loop whose speed follows the value.
 * The gearbox one hears is not the one that drives. The simulation has up to six gears for a top speed a toy reaches in
   three seconds and changes them several times a second in a fight: to the ear a wasp. `Motor` has three long gears, a heavy
   crankshaft and a second between two changes.
@@ -43,7 +43,7 @@ A release carries `assets/audio.pack` instead of the folder: `tools/game pack-au
 * Recorded friction is a rush of noise, and in a fight cars slide half of the time: that was a gate of steam. So a slide
   begins later and lets go slower, loses half its loudness while it lasts, and rubber sings in it (a resonance that climbs
   with the slip, `rolling.rs`). On wood the player's tyres bark once when they let go (`changes.rs`).
-* Every synthesised engine is measured at 21 points of rpm and load and corrected to the same loudness curve.
+* All motors come out at one loudness curve over revs and load (`engines.rs`). Heavy ones may be up to 2 dB louder.
 * Eight groups: the player's own motor and tyres, the player's own weapons, hits and machines (`Mine`), the other cars, all
   other effects, the room, music, interface, announcer. What the player does comes first: it pushes the rest down for a
   moment. Effects and other cars are pressed when many of them sound at once.
@@ -80,13 +80,13 @@ A release carries `assets/audio.pack` instead of the folder: `tools/game pack-au
 * The commentator says one thing at a time. A line has a weight and gets stale; a heavier one interrupts. After a line the
   voice is silent for a while, seven seconds before small talk, two before something that matters: who never stops talking
   is not listened to.
-* Every song has two loops that run in step: the whole band and the bare groove. The music goes from one to the other on a bar
-  line, when a fight begins or has been over for a phrase. The computed band knows one tune for all matches, and a third version
-  of it for the last minute.
-* Recorded music has two songs for every mode. The band never stops where its loop ends: everything there leads up to its first
+* The song of a match has two loops that run in step: the whole band and the bare groove. The music goes from one to the other on a
+  bar line, when a fight begins or has been over for a phrase. A way to play can have a song of its own (`music/king_hot`), or two
+  (`_b`); without one it plays `music/match_hot` and `music/match_calm` (`Tune::stand_in`).
+* The band never stops where its loop ends: everything there leads up to its first
   bar, and a drum roll into nothing was the fault that listeners named most. In a long fight the groove takes the last eight
-  bars of the loop instead, and the band comes back with the first one. A toy piano counts every match in over exactly two bars
-  and the band drops on the green light; a drum roll leads into the last minute. Both exist as recordings only.
+  bars of the loop instead, and the band comes back with the first one. The band counts every match in, with a blow on three, two and
+  one, and drops on the green light; a drum roll leads into the last minute.
 * What goes on and on settles: a shield, a fire or a rattling wreck is loud for a second and then falls back by 5 to 9 dB.
 
 ## Testing
@@ -96,13 +96,13 @@ A release carries `assets/audio.pack` instead of the folder: `tools/game pack-au
   mixes on the `--stems` of one run. At the end the log says how many voices were busy, how loud every group was, which short
   sounds had the most energy and how often continuous ones were started. More than a few starts per second mean that
   something flickers.
-* `cargo run -p sound_gen --example lab -- engines|synth|floors|textures|bank|cost` renders and measures the sounds
-  alone, with the recordings (`synth`, `bank`: without).
+* `cargo run -p sound_gen --example lab -- engines|drive|floors|textures|cost` renders and measures the continuous
+  sounds alone.
 * `output.rs` has a test that plays through Kira's pretended sound card and counts the voices; `stage/tests.rs`
   checks that nothing flickers.
 * `--stems` writes one more file for every group next to `--sound x.wav` (`x.own.wav`, `x.mine.wav`, ...), after the desk and
   before the ducking. With them another balance can be tried on the same fight without playing it again.
-* `RUST_LOG=rug_burn::audio=debug` writes down every sound that starts, with its distance and whether it is the player's.
+* `RUST_LOG=client_audio=debug` writes down every sound that starts, with its distance and whether it is the player's.
   With `trace` there is also a line per frame with gear, revs, load and slip of the player's car;
   `lab -- drive FILE` plays all motors and tyres on them.
 * Pictures: `ffmpeg -i x.wav -lavfi showspectrumpic=s=1600x700 x.png`.

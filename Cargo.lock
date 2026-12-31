@@ -406,7 +406,7 @@ dependencies = [
 
 [[package]]
 name = "arena_bedroom"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "argh",
  "asset_gen",
@@ -530,7 +530,7 @@ dependencies = [
 
 [[package]]
 name = "asset_gen"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "avian3d",
  "bevy",
@@ -2651,7 +2651,7 @@ dependencies = [
 
 [[package]]
 name = "bot_ai"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "arena_bedroom",
  "argh",
@@ -2913,6 +2913,156 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
+name = "client_audio"
+version = "0.3.0"
+dependencies = [
+ "arena_bedroom",
+ "asset_gen",
+ "avian3d",
+ "bevy",
+ "bevy_kira_audio",
+ "client_base",
+ "client_cars",
+ "client_ui",
+ "core_sim",
+ "kira",
+ "rayon",
+ "render_rt",
+ "sound_files",
+ "sound_gen",
+]
+
+[[package]]
+name = "client_base"
+version = "0.3.0"
+dependencies = [
+ "argh",
+ "bevy",
+ "core_sim",
+ "dirs",
+ "leafwing-input-manager",
+ "net_sync",
+ "render_rt",
+ "ron",
+ "serde",
+ "sound_files",
+]
+
+[[package]]
+name = "client_camera"
+version = "0.3.0"
+dependencies = [
+ "arena_bedroom",
+ "argh",
+ "avian3d",
+ "bevy",
+ "bot_ai",
+ "client_base",
+ "client_cars",
+ "core_sim",
+ "leafwing-input-manager",
+ "net_sync",
+ "render_rt",
+]
+
+[[package]]
+name = "client_cars"
+version = "0.3.0"
+dependencies = [
+ "argh",
+ "asset_gen",
+ "avian3d",
+ "bevy",
+ "client_base",
+ "core_sim",
+ "leafwing-input-manager",
+ "net_sync",
+ "rand 0.10.5",
+ "rand_chacha 0.10.1",
+ "render_rt",
+]
+
+[[package]]
+name = "client_garage"
+version = "0.3.0"
+dependencies = [
+ "arena_bedroom",
+ "argh",
+ "asset_gen",
+ "bevy",
+ "client_base",
+ "client_cars",
+ "client_ui",
+ "core_sim",
+ "dirs",
+ "render_rt",
+ "sound_files",
+]
+
+[[package]]
+name = "client_hud"
+version = "0.3.0"
+dependencies = [
+ "asset_gen",
+ "avian3d",
+ "bevy",
+ "bytemuck",
+ "client_base",
+ "client_camera",
+ "client_cars",
+ "client_ui",
+ "core_sim",
+ "half",
+ "leafwing-input-manager",
+ "net_sync",
+ "rayon",
+ "render_rt",
+ "ttf-parser",
+]
+
+[[package]]
+name = "client_menus"
+version = "0.3.0"
+dependencies = [
+ "arena_bedroom",
+ "asset_gen",
+ "avian3d",
+ "bevy",
+ "client_base",
+ "client_cars",
+ "client_ui",
+ "core_sim",
+ "leafwing-input-manager",
+ "net_sync",
+ "render_rt",
+]
+
+[[package]]
+name = "client_ui"
+version = "0.3.0"
+dependencies = [
+ "arboard",
+ "asset_gen",
+ "bevy",
+ "client_base",
+ "swash",
+ "tiny-skia",
+]
+
+[[package]]
+name = "client_vfx"
+version = "0.3.0"
+dependencies = [
+ "asset_gen",
+ "avian3d",
+ "bevy",
+ "client_base",
+ "client_cars",
+ "core_sim",
+ "render_rt",
+]
+
+[[package]]
 name = "clipboard-win"
 version = "5.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3090,7 +3240,7 @@ dependencies = [
 
 [[package]]
 name = "core_sim"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "avian3d",
  "bevy",
@@ -3978,36 +4128,29 @@ dependencies = [
 
 [[package]]
 name = "game_client"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
- "arboard",
  "arena_bedroom",
  "argh",
  "asset_gen",
  "avian3d",
  "bevy",
  "bevy_brp_extras",
- "bevy_kira_audio",
  "bot_ai",
- "bytemuck",
+ "client_audio",
+ "client_base",
+ "client_camera",
+ "client_cars",
+ "client_garage",
+ "client_hud",
+ "client_menus",
+ "client_ui",
+ "client_vfx",
  "core_sim",
  "dirs",
- "half",
- "kira",
- "leafwing-input-manager",
  "net_sync",
- "rand 0.10.5",
- "rand_chacha 0.10.1",
- "rayon",
  "render_rt",
- "ron",
- "serde",
  "serde_json",
- "sound_files",
- "sound_gen",
- "swash",
- "tiny-skia",
- "ttf-parser",
  "wgpu",
 ]
 
@@ -6146,7 +6289,7 @@ dependencies = [
 
 [[package]]
 name = "net_sync"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "arena_bedroom",
  "argh",
@@ -7768,7 +7911,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "render_rt"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "argh",
  "asset_gen",
@@ -8392,7 +8535,7 @@ dependencies = [
 
 [[package]]
 name = "sound_files"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "rayon",
  "ron",
@@ -8403,7 +8546,7 @@ dependencies = [
 
 [[package]]
 name = "sound_gen"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "rayon",
  "sound_files",

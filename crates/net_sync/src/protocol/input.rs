@@ -16,6 +16,8 @@ const FIRE_PRIMARY: u8 = 1 << 2;
 const FIRE_SECONDARY: u8 = 1 << 3;
 const ACTION: u8 = 1 << 4;
 const FLIP: u8 = 1 << 5;
+const JUMP: u8 = 1 << 6;
+const GUIDE: u8 = 1 << 7;
 const PITCH_RANGE: f32 = std::f32::consts::FRAC_PI_2;
 
 /// One tick of input, in a few bytes. The default is "hands off the wheel".
@@ -24,10 +26,13 @@ pub struct DriveCmd {
     pub throttle: i8,
     pub steer: i8,
     pub strafe: i8,
+    pub pitch: i8,
     /// One bit per button.
     pub buttons: u8,
     pub aim_yaw: u16,
     pub aim_pitch: i16,
+    pub heading_yaw: u16,
+    pub heading_pitch: i16,
 }
 
 impl MapEntities for DriveCmd {
@@ -44,23 +49,27 @@ impl From<DriveInput> for DriveCmd {
             (input.fire_secondary, FIRE_SECONDARY),
             (input.action, ACTION),
             (input.flip, FLIP),
+            (input.jump, JUMP),
+            (input.guide, GUIDE),
         ] {
             if on {
                 buttons |= bit;
             }
         }
-        let pitch = if input.aim_pitch.is_finite() {
-            input.aim_pitch.clamp(-PITCH_RANGE, PITCH_RANGE)
-        } else {
-            0.0
+        let pitch = |angle: f32| {
+            let angle = if angle.is_finite() { angle } else { 0.0 };
+            (angle.clamp(-PITCH_RANGE, PITCH_RANGE) / PITCH_RANGE * 32767.0).round() as i16
         };
         Self {
             throttle: pack_signed_unit(input.throttle),
             steer: pack_signed_unit(input.steer),
             strafe: pack_signed_unit(input.strafe),
+            pitch: pack_signed_unit(input.pitch),
             buttons,
             aim_yaw: pack_angle(input.aim_yaw),
-            aim_pitch: (pitch / PITCH_RANGE * 32767.0).round() as i16,
+            aim_pitch: pitch(input.aim_pitch),
+            heading_yaw: pack_angle(input.heading_yaw),
+            heading_pitch: pitch(input.heading_pitch),
         }
     }
 }
@@ -68,18 +77,24 @@ impl From<DriveInput> for DriveCmd {
 impl From<DriveCmd> for DriveInput {
     fn from(cmd: DriveCmd) -> Self {
         let pressed = |bit| cmd.buttons & bit != 0;
+        let pitch = |steps: i16| f32::from(steps.max(-32767)) / 32767.0 * PITCH_RANGE;
         Self {
             throttle: unpack_signed_unit(cmd.throttle),
             steer: unpack_signed_unit(cmd.steer),
             strafe: unpack_signed_unit(cmd.strafe),
+            pitch: unpack_signed_unit(cmd.pitch),
             handbrake: pressed(HANDBRAKE),
             boost: pressed(BOOST),
             fire_primary: pressed(FIRE_PRIMARY),
             fire_secondary: pressed(FIRE_SECONDARY),
             action: pressed(ACTION),
             flip: pressed(FLIP),
+            jump: pressed(JUMP),
             aim_yaw: unpack_angle(cmd.aim_yaw),
-            aim_pitch: f32::from(cmd.aim_pitch.max(-32767)) / 32767.0 * PITCH_RANGE,
+            aim_pitch: pitch(cmd.aim_pitch),
+            guide: pressed(GUIDE),
+            heading_yaw: unpack_angle(cmd.heading_yaw),
+            heading_pitch: pitch(cmd.heading_pitch),
         }
     }
 }
@@ -107,6 +122,8 @@ mod tests {
             throttle: 0.8,
             steer: -0.35,
             strafe: 0.0,
+            pitch: 0.6,
+            jump: true,
             handbrake: true,
             boost: false,
             fire_primary: true,
@@ -115,13 +132,18 @@ mod tests {
             flip: false,
             aim_yaw: -2.5,
             aim_pitch: 0.3,
+            guide: true,
+            heading_yaw: 1.2,
+            heading_pitch: -0.7,
         };
         let back = DriveInput::from(DriveCmd::from(input));
         assert!((back.throttle - input.throttle).abs() < 0.01);
         assert!((back.steer - input.steer).abs() < 0.01);
         assert!((back.aim_yaw - input.aim_yaw).abs() < 1e-3);
         assert!((back.aim_pitch - input.aim_pitch).abs() < 1e-3);
-        assert!(back.handbrake && back.fire_primary && back.action);
+        assert!(back.handbrake && back.fire_primary && back.action && back.jump);
+        assert!((back.pitch - input.pitch).abs() < 0.01);
+        assert!(back.guide && back.heading().distance(input.heading()) < 1e-3);
         assert!(!back.boost && !back.fire_secondary && !back.flip);
     }
 

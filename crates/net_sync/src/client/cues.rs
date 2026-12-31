@@ -61,6 +61,7 @@ fn concerns(cue: &FxCue, us: SlotId) -> bool {
         | FxCue::Landed { slot, .. }
         | FxCue::PickedUp { slot, .. }
         | FxCue::Boosted { slot, .. }
+        | FxCue::Trick { slot, .. }
         | FxCue::TirePopped { slot, .. }
         | FxCue::Ignited { slot, .. }
         | FxCue::Tool { slot, .. }

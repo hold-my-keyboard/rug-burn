@@ -1,8 +1,13 @@
 //! The continuous sounds that are not engines or tyres, as data.
 
-use super::noises::*;
 use super::tape::TapeSpec;
-use super::texture::TextureSpec;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TextureControls {
+    pub intensity: f32,
+    /// Speed ratio of everything that turns, 1 = as in the table.
+    pub pitch: f32,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TextureId {
@@ -130,46 +135,8 @@ impl TextureId {
         Self::Winch,
     ];
 
-    pub fn spec(self) -> &'static TextureSpec {
-        match self {
-            Self::Torch => &TORCH,
-            Self::Fire | Self::OilFire => &FIRE,
-            Self::BarrelSpin => &BARREL_SPIN,
-            Self::CoilCharge => &COIL_CHARGE,
-            Self::CoilHold => &COIL_HOLD,
-            Self::SawFlight => &SAW_FLIGHT,
-            Self::MissileFlight => &MISSILE_FLIGHT,
-            Self::ShellFlight => &SHELL_FLIGHT,
-            Self::Boost => &BOOST,
-            Self::ShortCircuit | Self::Sputter => &SHORT_CIRCUIT,
-            Self::DeskFan => &DESK_FAN,
-            Self::RoomTone => &ROOM_TONE,
-            Self::Garden => &GARDEN,
-            Self::MarbleRoll => &MARBLE_ROLL,
-            Self::WoodRoll => &WOOD_ROLL,
-            Self::CanRoll | Self::Rattle => &CAN_ROLL,
-            Self::BallRoll => &BALL_ROLL,
-            Self::Hydraulics => &HYDRAULICS,
-            Self::TurretMotor | Self::Servo | Self::Winch => &TURRET_MOTOR,
-            Self::Steam | Self::AirCushion => &STEAM,
-            Self::Wind => &WIND,
-            Self::Scrape | Self::PlasticScrape | Self::PlowScrape => &SCRAPE,
-            Self::ZoneHum => &ZONE_HUM,
-            Self::ShieldHum => &SHIELD_HUM,
-            Self::OverchargeHum => &OVERCHARGE_HUM,
-            Self::MissileWarning => &MISSILE_WARNING,
-            Self::UnderBedTone | Self::DrawerTone | Self::ClosetTone => &BOX_TONE,
-            Self::Clock => &CLOCK,
-            Self::Lamp => &LAMP,
-            Self::PadHum => &PAD_HUM,
-            Self::BoosterHum => &BOOSTER_HUM,
-            Self::Turntable => &TURNTABLE,
-        }
-    }
-
-    /// The recording that plays instead, if it exists: name, loudness in dB, and how far it follows
-    /// the pitch. Sounds that must follow a value over a wide range stay synthetic.
-    pub fn tape(self) -> Option<TapeSpec> {
+    /// Its recording: name, loudness in dB, and how far it follows the pitch.
+    pub fn tape(self) -> TapeSpec {
         let (name, level, follow) = match self {
             Self::Torch => ("weapon/torch_loop", -17.5, 0.5),
             Self::Fire => ("fire/burn", -21.0, 0.3),
@@ -179,7 +146,7 @@ impl TextureId {
             Self::SawFlight => ("weapon/saw_loop", -18.0, 1.0),
             Self::MissileFlight => ("weapon/missile_loop", -17.5, 0.8),
             Self::ShellFlight => ("weapon/shell_whistle", -24.0, 1.0),
-            Self::Boost => ("boost/loop", -18.0, 0.6),
+            Self::Boost => ("boost/loop", -24.0, 0.6),
             Self::ShortCircuit => ("weapon/emp_fizzle", -21.0, 0.4),
             Self::DeskFan => ("place/fan", -23.0, 0.4),
             Self::RoomTone => ("place/room", -34.0, 0.0),
@@ -189,8 +156,8 @@ impl TextureId {
             Self::Hydraulics => ("hydraulics/loop", -21.0, 0.8),
             Self::TurretMotor => ("weapon/turret", -21.0, 0.8),
             Self::Servo => ("weapon/sentry_servo", -22.0, 0.8),
-            Self::Steam => ("engine/steam", -20.0, 0.3),
-            Self::Scrape => ("scrape/metal", -20.0, 0.5),
+            Self::Steam => ("engine/steam", -23.0, 0.3),
+            Self::Scrape => ("scrape/metal", -22.5, 0.5),
             Self::PlasticScrape => ("scrape/plastic", -21.0, 0.5),
             Self::PlowScrape => ("weapon/plow_scrape", -19.0, 0.6),
             Self::ShieldHum => ("game/shield_loop", -25.0, 0.8),
@@ -204,18 +171,20 @@ impl TextureId {
             Self::PadHum => ("game/pad_hum", -33.0, 0.5),
             Self::BoosterHum => ("game/booster_hum", -30.0, 0.5),
             Self::Turntable => ("ui/turntable", -34.0, 0.7),
-            Self::Rattle => ("engine/rattle", -24.0, 0.4),
-            Self::Sputter => ("engine/sputter", -21.0, 0.6),
+            Self::Rattle => ("engine/rattle", -26.0, 0.4),
+            Self::Sputter => ("engine/sputter", -24.0, 0.6),
             Self::AirCushion => ("roll/air_cushion", -24.0, 0.3),
             Self::Winch => ("hydraulics/winch", -23.0, 0.7),
-            Self::CoilCharge | Self::CanRoll | Self::BallRoll | Self::Wind | Self::ZoneHum => {
-                return None;
-            }
+            Self::CoilCharge => ("weapon/rail_charge", -23.0, 1.0),
+            Self::CanRoll => ("prop/can_roll", -23.0, 0.8),
+            Self::BallRoll => ("prop/ball_roll", -24.0, 0.8),
+            Self::Wind => ("roll/wind", -23.0, 0.5),
+            Self::ZoneHum => ("game/zone_hum", -26.0, 0.5),
         };
-        Some(TapeSpec {
+        TapeSpec {
             name,
             level,
             follow,
-        })
+        }
     }
 }

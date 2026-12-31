@@ -7,11 +7,11 @@
 //! `GAME_FILM_CODEC` replaces the encoder, for example with `-c:v h264_nvenc -qp 14`.
 
 use crate::capture::OffscreenTarget;
-use crate::cli::Args;
-use crate::state::AppState;
 use avian3d::prelude::LinearVelocity;
 use bevy::prelude::*;
 use bevy::render::gpu_readback::{Readback, ReadbackComplete};
+use client_base::cli::Args;
+use client_base::state::AppState;
 use core_sim::prelude::*;
 use render_rt::prelude::GameCamera;
 use std::fs::File;
@@ -233,6 +233,7 @@ fn worth_a_line(cue: &FxCue) -> Option<(Vec3, [Option<SlotId>; 2])> {
         FxCue::EmpPulse { slot, point, .. }
         | FxCue::Landed { slot, point, .. }
         | FxCue::Boosted { slot, point }
+        | FxCue::Trick { slot, point, .. }
         | FxCue::PartLost { slot, point, .. } => (point, [Some(slot), None]),
         FxCue::Ram {
             a,

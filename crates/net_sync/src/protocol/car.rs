@@ -104,6 +104,7 @@ impl NetMotion {
         state.boost = pose.boost;
         state.heat = pose.heat;
         state.overheated = pose.overheated;
+        (state.hop, state.leap) = (pose.hop, pose.leap);
         state.load = t.unit()?;
         state.skid = t.unit()?;
         state.lift = t.unit()?;
@@ -223,6 +224,8 @@ impl NetVitals {
             &mut status.oiled,
             &mut status.shielded,
             &mut status.overcharge,
+            &mut status.super_gun,
+            &mut status.super_item,
         ] {
             *timer = unpack_seconds(t.u8()?, TIMER_STEP);
         }
@@ -237,7 +240,7 @@ impl NetVitals {
     }
 }
 
-fn timers(status: &Status) -> [f32; 6] {
+fn timers(status: &Status) -> [f32; 8] {
     [
         status.emp,
         status.burning,
@@ -245,6 +248,8 @@ fn timers(status: &Status) -> [f32; 6] {
         status.oiled,
         status.shielded,
         status.overcharge,
+        status.super_gun,
+        status.super_item,
     ]
 }
 
@@ -257,6 +262,8 @@ pub fn run_down(status: &mut Status, dt: f32) {
         &mut status.oiled,
         &mut status.shielded,
         &mut status.overcharge,
+        &mut status.super_gun,
+        &mut status.super_item,
     ] {
         *timer = (*timer - dt).max(0.0);
     }

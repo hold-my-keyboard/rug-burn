@@ -6,9 +6,9 @@
 //! The new textures may fail as well, because the old ones are only freed after some frames. That
 //! is remembered, and the next step follows when the memory is really free.
 
-use crate::ui::Toast;
 use bevy::prelude::*;
 use bevy::render::error_handler::ErrorType;
+use client_ui::Toast;
 use render_rt::prelude::{RenderSettings, RtMode};
 
 /// Each step draws this share of the pixels of the one before, per side, down to the lowest scale.

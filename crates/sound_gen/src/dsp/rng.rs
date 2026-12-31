@@ -1,5 +1,4 @@
-//! A small deterministic random generator, so every sound comes out the same on every machine and
-//! the disk cache stays valid.
+//! A small deterministic random generator, so a match sounds the same every time it is recorded.
 
 #[derive(Clone, Debug)]
 pub struct Rng(u64);
@@ -44,11 +43,6 @@ impl Rng {
 
     pub fn range(&mut self, low: f32, high: f32) -> f32 {
         low + (high - low) * self.f32()
-    }
-
-    /// Roughly normal with standard deviation 1 (sum of four uniforms).
-    pub fn gauss(&mut self) -> f32 {
-        (self.f32() + self.f32() + self.f32() + self.f32() - 2.0) * 1.732
     }
 
     pub fn chance(&mut self, probability: f32) -> bool {

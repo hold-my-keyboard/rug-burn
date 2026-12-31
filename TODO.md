@@ -15,8 +15,8 @@ These have a test: `#[ignore]` with a pointer to this page, or a ceiling (`TOLER
       the hulls of cars meet. Shots, wheels and the camera must not notice it.
 - [ ] **Spots where a dropped car stays stuck**: 45 of 10,221 (3,407 spots, three cars), the goal is 40. All twelve cars:
       228 of 40,884.
-      Test: `no_place_is_a_trap` in `crates/arena_bedroom/tests/drops.rs`, with `GAME_SHELLS=all` for all twelve.
-      Pits that a car drives into are not among them: `--test pockets` looks for those and finds none.
+      Test: `no_place_is_a_trap` in `crates/arena_bedroom/tests/all/drops.rs`, with `GAME_SHELLS=all` for all twelve.
+      Pits that a car drives into are not among them: `tools/game test arena_bedroom pockets::` looks for those and finds none.
 
 ## Driving and rules
 
@@ -57,21 +57,19 @@ These have a test: `#[ignore]` with a pointer to this page, or a ceiling (`TOLER
       are as planned. No level was ever judged at its real distance.
 - [ ] The box of a missile lock is drawn over the name tag of the car it is on.
 - [ ] The chase camera rises over cars that drive below it, but a rig that is thrown onto it fills the picture with its
-      underside for up to a second (`over_cars` in `crates/game_client/src/camera/boom.rs`).
+      underside for up to a second (`over_cars` in `crates/client_camera/src/boom.rs`).
 - [ ] The television camera, which only developer builds have (`GAME_TV=1`, for films), sometimes stands inside a block or
-      behind a post for a quarter of a second (`crates/game_client/src/camera/tv.rs`).
+      behind a post for a quarter of a second (`crates/client_camera/src/tv.rs`).
 
 ## Sound
 
-- [ ] Nobody has judged the sound effects from Faber by ear, they were only ever measured. Gemini has listened to the set of the
-      film and to whole fights with it ([how](docs/notes/listening.md)). What the meters show: most combustion motors have over 90 %
-      of their idle below 120 Hz and next to nothing above 2 kHz at any speed, the loops of the rooms are 3 to 4 seconds long, and
-      the takes of `ui/click`, `ui/hover`, `ui/slide`, `ui/back`, `weapon/glue_splat` and `land/soft_light` are nearly the same. The
-      recipes are in `tools/audio/faber_recipes`. The balance of the groups is in
-      `crates/sound_gen/src/mix/tone.rs`, one number per sound in `bank/mod.rs`, computed motors in `live/engines.rs`, recorded
-      ones in `live/climbing.rs`.
-- [ ] All matches have the same computed tune (`bank/band/chase.rs`), and the count-in and the drum roll before the last minute are
-      silent: they exist in the set of the film only. The commentator has no voice either, so nobody comments on the match.
+- [ ] The balance of whole fights with the new effects was judged a few times only, and the listener changes its mind from one hearing
+      to the next. Other cars are hard to hear in a fight. The balance of the groups is in `crates/sound_gen/src/mix/tone.rs`, one
+      number per sound in `bank/mod.rs`, recorded motors in `live/climbing.rs`.
+- [ ] Jumps, flying, the superchargers and the charging saw launcher have no sounds of their own yet: they borrow others.
+- [ ] All four ways to play share one song. A song for one of them alone needs no code, only its name: `music/race_hot` and
+      `music/race_calm`, for example, in `assets/songs/manifest.ron`.
+- [ ] The commentator has no voice, so nobody comments on the match.
 
 ## Network
 
@@ -87,5 +85,5 @@ These have a test: `#[ignore]` with a pointer to this page, or a ceiling (`TOLER
       made that way.
 - [ ] Windows: nothing in the game should prevent it, nobody has tried. `tools/game` is a shell script.
 - [ ] Automatic checks on GitHub: format, lints and the tests that need no graphics card.
-- [ ] 22 files are longer than the 600 lines we allow ourselves, first of all `shells.rs` (901), `tests/combat.rs` (828) in
-      `core_sim` and `audio/music.rs` (790) in `game_client`.
+- [ ] 22 files are longer than the 600 lines we allow ourselves, first of all `shells.rs` (901), `tests/all/combat.rs` (828) in
+      `core_sim` and `music.rs` (790) in `client_audio`.

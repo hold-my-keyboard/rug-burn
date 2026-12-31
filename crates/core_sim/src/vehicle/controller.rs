@@ -59,6 +59,9 @@ type Drivable<'a> = (
     Forces,
 );
 
+/// Speeds between which a powerslide becomes possible, units/s.
+const SLIDE_SPEED: [f32; 2] = [10.0, 22.0];
+
 fn follow(now: f32, wanted: f32, step: f32) -> f32 {
     now + (wanted - now).clamp(-step, step)
 }
@@ -119,6 +122,13 @@ pub fn drive(
         } else {
             (state.skate - TICK).max(0.0)
         };
+        // Only somebody who is already rolling and stays on the gas can throw the tail out.
+        let slide = if stats.drive == DriveKind::Wheeled && !dead && input.throttle > 0.1 {
+            let pace = assist::fade(velocity.dot(forward), SLIDE_SPEED);
+            input.strafe.clamp(-1.0, 1.0) * pace * f32::from(u8::from(grounded >= 2))
+        } else {
+            0.0
+        };
         let mut car = Car {
             spec,
             hand,
@@ -146,7 +156,8 @@ pub fn drive(
             } else {
                 input.throttle.clamp(-1.0, 1.0)
             },
-            handbrake: input.handbrake && !dead,
+            handbrake: input.handbrake && !dead || slide != 0.0,
+            slide,
             skating: state.skate > 0.0,
             held,
         };
@@ -182,8 +193,14 @@ pub fn drive(
         };
         let time = STRAFE_TIME[usize::from(stats.drive == DriveKind::Hover)];
         state.strafe = follow(state.strafe, strafe, TICK / time);
+        // In a powerslide the front wheels look where the car goes, not where the nose points.
+        let turned = if slide != 0.0 {
+            0.25 * slide
+        } else {
+            state.steer
+        };
         for (index, wheel) in wheels.each.iter_mut().enumerate().take(count) {
-            wheel.steer = car.wheel_angle(state.steer, index);
+            wheel.steer = car.wheel_angle(turned, index);
         }
 
         let mut legs = car.legs(&state, &wheels, pedals);

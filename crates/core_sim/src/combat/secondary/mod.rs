@@ -31,6 +31,8 @@ pub struct User {
     pub vehicle: Vehicle,
     /// Damage multiplier: overcharge.
     pub power: f32,
+    /// Supercharged: more of it, and bigger.
+    pub supercharged: bool,
     /// Where the driver looks.
     pub aim: Vec3,
     /// This app decides what happens. Otherwise only show it.
@@ -106,7 +108,9 @@ pub fn use_items(
         }
         let spec = kind.spec();
         let able = secondary_works(parts) && status.emp <= 0.0 && !state.overheated;
-        if item.trigger || !able || item.cooldown > 0.0 || item.ammo == 0 {
+        let supercharged = status.super_item > 0.0;
+        let empty = item.ammo == 0 && !supercharged;
+        if item.trigger || !able || item.cooldown > 0.0 || empty {
             continue;
         }
         let Some(machine) = field.machine(entity) else {
@@ -119,14 +123,20 @@ pub fn use_items(
                 OVERCHARGE_FACTOR
             } else {
                 1.0
-            },
+            } * if supercharged { SUPER_POWER } else { 1.0 },
+            supercharged,
             aim: input.aim(),
             decides,
         };
         let used = match kind {
             SecondaryWeapon::HomingMissiles => {
                 let target = item.lock.filter(|_| item.lock_progress >= 1.0);
-                missiles::fire(&mut commands, &field, &user, target, item.ammo, &mut out)
+                // A supercharged rack fires from both sides at once.
+                let tubes = if supercharged { 2 } else { 1 };
+                (0..tubes).all(|n| {
+                    let tube = item.ammo.wrapping_add(n);
+                    missiles::fire(&mut commands, &field, &user, target, tube, &mut out)
+                })
             }
             SecondaryWeapon::CapMines => mines::drop(&mut commands, &user, &projectiles, &mut out),
             SecondaryWeapon::GlueDispenser => {
@@ -147,10 +157,16 @@ pub fn use_items(
             continue;
         }
         end_spawn_shield(&mut status);
-        item.cooldown = spec.cooldown;
+        item.cooldown = spec.cooldown
+            * match kind {
+                // Two missiles at a time are enough of a change.
+                SecondaryWeapon::HomingMissiles => 1.0,
+                _ if supercharged => SUPER_ITEM_PAUSE,
+                _ => 1.0,
+            };
         item.active = spec.active;
         item.trigger = !repeats(kind);
-        if kind != SecondaryWeapon::RamPlow {
+        if kind != SecondaryWeapon::RamPlow && !supercharged {
             item.ammo -= 1;
         }
         state.heat = (state.heat + spec.heat).min(1.0);
@@ -179,7 +195,8 @@ pub fn track_locks(
         if loadout.secondary != SecondaryWeapon::HomingMissiles {
             continue;
         }
-        let ready = item.ammo > 0 && status.emp <= 0.0 && secondary_works(parts);
+        let supercharged = status.super_item > 0.0;
+        let ready = (item.ammo > 0 || supercharged) && status.emp <= 0.0 && secondary_works(parts);
         let Some(me) = field.machine(entity).filter(|_| ready) else {
             item.lock = None;
             item.lock_progress = 0.0;
@@ -194,7 +211,8 @@ pub fn track_locks(
             .and_then(|slot| field.vehicle_of(slot))
             .is_some_and(|m| in_view(&m));
         if kept {
-            item.lock_progress = (item.lock_progress + TICK / LOCK_TIME).min(1.0);
+            let quick = if supercharged { SUPER_LOCK } else { 1.0 };
+            item.lock_progress = (item.lock_progress + TICK * quick / LOCK_TIME).min(1.0);
             let complete = item.lock.filter(|_| item.lock_progress >= 1.0);
             if let Some(target) = complete
                 && told.insert(entity, target) != Some(target)

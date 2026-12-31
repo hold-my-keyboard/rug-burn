@@ -1,9 +1,9 @@
 //! Follows the connection to a server: into its match, and out again when it is over or lost.
 
 use super::{Go, Playing};
-use crate::prefs::PlayerBuild;
-use crate::state::{AppState, MatchView};
 use bevy::prelude::*;
+use client_base::prefs::PlayerBuild;
+use client_base::state::{AppState, MatchView};
 use core_sim::prelude::*;
 use net_sync::{NetCommand, NetStatus};
 

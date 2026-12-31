@@ -45,6 +45,13 @@ pub fn boost(stats: &VehicleStats, speed: f32) -> f32 {
     stats.boost_thrust * stats.mass * (left * 4.0).min(1.0)
 }
 
+/// Thrust of the boost along the nose of a car in flight, in force units. `weight` is what pulls it
+/// down there.
+pub fn rocket(stats: &VehicleStats, speed: f32, weight: f32) -> f32 {
+    let left = (1.0 - speed / (stats.top_speed * stats.boost_top)).clamp(0.0, 1.0);
+    stats.rocket * weight * (left * 4.0).min(1.0)
+}
+
 /// What is left of the push while the box changes gear.
 pub fn shift_share(gearbox: Gearbox, shift: f32) -> f32 {
     if shift <= 0.0 {

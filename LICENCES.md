@@ -4,7 +4,7 @@ Rug Burn is free to play, read and mod for non-commercial use, under the
 [PolyForm Noncommercial License 1.0.0](LICENSE). It is **source-available**, not an OSI-approved open source license.
 This is a non-commercial educational and experimental project, © 2026 Mannsion/HMKGames (to the extent permitted by applicable law), with no intention of commercial sale; pull requests come in under the same terms with no commercial CLA, so code contributed to the game cannot be sold either.
 Some parts come from others or have conditions of their own; this page names them. It also lies in every release, which means
-every finished game that `tools/game release` or `tools/game install` builds, next to the folder `licences/` with the full texts.
+every finished game that `tools/game release` or `tools/game install --full` builds, next to the folder `licences/` with the full texts.
 
 | Part | Where | Terms |
 | :-- | :-- | :-- |
@@ -14,7 +14,6 @@ every finished game that `tools/game release` or `tools/game install` builds, ne
 | Bevy and about 600 other open source packages | inside the two programs | Each under its own licence, see below |
 | Fonts | `assets/fonts/`, two files of letter shapes in `crates/asset_gen/`, and inside the game | SIL Open Font License 1.1, see below |
 | Models, textures, pictures, names, logos | `assets/models/`, `assets/textures/`, `crates/asset_gen/`, `docs/pictures/`, `tools/arch/icons/` | Made for this game, by scripts in Blender and by the game itself. PolyForm Noncommercial 1.0.0 |
-| Sounds and music that the game computes | `crates/sound_gen/` | See below. PolyForm Noncommercial 1.0.0 |
 | Sound effects | `assets/audio/`, `tools/audio/` | Made for this game, see below. PolyForm Noncommercial 1.0.0 |
 | Songs | `assets/songs/`, `music/` | Made for this game, see below. PolyForm Noncommercial 1.0.0 |
 | Texts | `README.md`, `docs/` and the other pages | PolyForm Noncommercial 1.0.0 |
@@ -75,12 +74,18 @@ not sold on their own, and their licence has to come along.
 
 ## Sounds and music
 
-The sound effects in `assets/audio/` were made in Faber Studio from the recipes in `tools/audio/faber_recipes/`. All of them are
-synthesised: no recording of anybody else and no audio from an AI service is in them.
+The sound effects in `assets/audio/` were generated in Faber Studio, on our own computer, by the model Stable Audio 3 Small SFX of
+Stability AI. The prompts are in `tools/audio/catalog/`, and `assets/audio/manifest.ron` says for every file which prompt and which
+take it was made from. Powered by Stability AI.
 
-The songs in `assets/songs/`, one for the title screen and six for the garage, were written note by note by AI models under human
-direction and mixed in Faber Studio; no part of them was generated as audio. They are played by instruments that Faber models and by
-recorded ones from sample packs under CC0 1.0, which asks for nothing:
+The model is not in this repository, only what it made. Under the
+[Stability AI Community License](https://stability.ai/community-license) the outputs belong to whoever generated them. It asks two
+things that concern us: no generative foundation model may be made or improved with the outputs, and whoever uses the model
+commercially has to register with Stability AI, and needs another licence from a yearly revenue of one million US dollars on.
+
+The music in `assets/songs/`, for the title screen, the garage and the matches, was written note by note by AI models under human
+direction and mixed in Faber Studio; no part of it was generated as audio. It is played by recorded instruments from sample packs
+under CC0 1.0, which asks for nothing, and in the menu and the garage also by instruments that Faber models:
 
 * Virtuosity Drums by Versilian Studios and Karoryfer Samples
 * VSCO 2 Community Edition by Versilian Studios
@@ -88,8 +93,7 @@ recorded ones from sample packs under CC0 1.0, which asks for nothing:
 * the electric bass (YR) and electric guitar (FSBS) of FreePats
 * speaker cabinets by Basilica and by Jester Dyne
 
-The packs themselves are not in this repository. The music of the matches, and every sound that has no file, is computed by the code
-in `crates/sound_gen`.
+The packs themselves are not in this repository.
 
 A finished game can be built with another set of sounds, from a folder that `GAME_AUDIO` names. The terms of such a set are those of
 whoever made it, not the ones on this page.

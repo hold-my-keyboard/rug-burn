@@ -16,6 +16,10 @@ pub const PICKUP_RADIUS: f32 = 2.4;
 pub const REPAIR_SHARE: f32 = 0.45;
 pub const AMMO_SHARE: f32 = 0.5;
 pub const OVERCHARGE_SECONDS: f32 = 10.0;
+pub const SUPER_SECONDS: f32 = 15.0;
+pub const FUEL_SHARE: f32 = 0.35;
+/// The same for one that hangs in the air: nobody flies as exactly as they drive.
+pub const AIR_RADIUS: f32 = 6.0;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Reflect, Serialize, Deserialize)]
 pub enum PickupKind {
@@ -30,6 +34,25 @@ pub enum PickupKind {
     Overcharge,
     /// A few seconds in which nothing can hurt you.
     Shield,
+    /// Supercharges the main weapon. Hangs where only those get who fly well.
+    SuperGun,
+    /// Supercharges the tactical item.
+    SuperItem,
+    /// A third of a tank. There are many of them, and they are back soon.
+    Fuel,
+}
+
+impl PickupKind {
+    pub const ALL: [Self; 8] = [
+        Self::Repair,
+        Self::Ammo,
+        Self::Boost,
+        Self::Overcharge,
+        Self::Shield,
+        Self::SuperGun,
+        Self::SuperItem,
+        Self::Fuel,
+    ];
 }
 
 /// A pickup pad. Stays where it is; only `cooldown` changes.
@@ -39,6 +62,8 @@ pub struct Pickup {
     pub kind: PickupKind,
     /// Index into [`ArenaInfo::pickups`](crate::arena::ArenaInfo::pickups).
     pub pad: u16,
+    /// Hangs in the air instead of over a pad. Bots leave these alone.
+    pub air: bool,
     /// Seconds until it is back. 0 = there for the taking.
     pub cooldown: f32,
 }
@@ -51,6 +76,8 @@ impl Pickup {
             PickupKind::Boost => 12.0,
             PickupKind::Overcharge => 55.0,
             PickupKind::Shield => 48.0,
+            PickupKind::SuperGun | PickupKind::SuperItem => 80.0,
+            PickupKind::Fuel => 6.0,
         }
     }
 }
@@ -73,11 +100,17 @@ pub fn is_useful(
     parts: &Parts,
     status: &Status,
     item: &SecondaryState,
+    tank: f32,
 ) -> bool {
     match kind {
         PickupKind::Repair => health.share() < 1.0 || parts.lost != 0 || status.popped != 0,
         PickupKind::Ammo => item.ammo < item.max_ammo,
-        PickupKind::Boost | PickupKind::Overcharge | PickupKind::Shield => true,
+        PickupKind::Fuel => tank < 0.98,
+        PickupKind::Boost
+        | PickupKind::Overcharge
+        | PickupKind::Shield
+        | PickupKind::SuperGun
+        | PickupKind::SuperItem => true,
     }
 }
 
@@ -90,7 +123,8 @@ fn collect(
         let center = at.translation();
         if pad.cooldown > 0.0 {
             pad.cooldown = (pad.cooldown - TICK).max(0.0);
-            if pad.cooldown <= 0.0 {
+            // The small ones come and go all the time. Nobody needs to hear of it.
+            if pad.cooldown <= 0.0 && pad.kind != PickupKind::Fuel {
                 fx.write(FxCue::PickupReady {
                     kind: pad.kind,
                     point: center,
@@ -107,8 +141,8 @@ fn collect(
             let local = turn.0.inverse() * (center - position.0) - middle;
             let gap = local - local.clamp(-half, half);
             if !health.alive()
-                || gap.length() > PICKUP_RADIUS
-                || !is_useful(pad.kind, &health, &parts, &status, &item)
+                || gap.length() > if pad.air { AIR_RADIUS } else { PICKUP_RADIUS }
+                || !is_useful(pad.kind, &health, &parts, &status, &item, state.boost)
             {
                 continue;
             }
@@ -126,6 +160,17 @@ fn collect(
                     state.boost = 1.0;
                     state.heat = 0.0;
                     state.overheated = false;
+                }
+                PickupKind::Fuel => state.boost = (state.boost + FUEL_SHARE).min(1.0),
+                PickupKind::SuperGun => {
+                    status.super_gun = SUPER_SECONDS;
+                    state.heat = 0.0;
+                    state.overheated = false;
+                }
+                PickupKind::SuperItem => {
+                    status.super_item = SUPER_SECONDS;
+                    item.ammo = item.max_ammo;
+                    item.cooldown = 0.0;
                 }
                 PickupKind::Overcharge => status.overcharge = OVERCHARGE_SECONDS,
                 PickupKind::Shield => {

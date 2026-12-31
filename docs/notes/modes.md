@@ -58,5 +58,5 @@ Files: `core_sim/src/modes/`. The code is the truth, this is the map.
   whole matches with real bots in the real room, many times faster than real time, and prints how they end, how
   close they are, which class and weapon does what, and where cars get stuck. `--tables` adds final tables and
   awards, `--story` tells every wreck, call and rescue.
-* `core_sim/tests/matches/` plays whole matches in a small arena with simple drivers (`stage.rs`), and checks single
-  rules (`rules.rs`). `bot_ai/tests/matches.rs` does it with real bots in the real room.
+* `core_sim/tests/all/matches/` plays whole matches in a small arena with simple drivers (`stage.rs`), and checks single
+  rules (`rules.rs`). `bot_ai/tests/all/matches.rs` does it with real bots in the real room.

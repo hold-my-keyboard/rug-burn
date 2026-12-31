@@ -1,8 +1,9 @@
 //! Pure aiming helpers for bots, crosshairs and tests: how far a weapon reaches, how long a shot
 //! flies, where to point at something that moves. No components, no world access.
 //!
-//! Every main weapon hits what the turret points at: the cannon works out its own arc to the point
-//! under the crosshair. A driver therefore only has to lead the target, see [`aim_point`].
+//! Most main weapons hit what the turret points at: the cannon works out its own arc to the point
+//! under the crosshair. A driver only has to lead the target, and to aim a saw blade a little higher
+//! because it falls on the way, see [`aim_point`].
 
 use super::tuning::*;
 use crate::loadout::{PrimaryWeapon, SecondaryWeapon};
@@ -63,23 +64,27 @@ pub fn reach(item: SecondaryWeapon) -> Reach {
 pub fn flight_time(
     weapon: PrimaryWeapon,
     shell: Shell,
+    charge: f32,
     muzzle: Vec3,
     target: Vec3,
     velocity: Vec3,
 ) -> Option<f32> {
-    let Some(speed) = muzzle_speed(weapon, shell) else {
+    let Some(speed) = muzzle_speed(weapon, shell, charge) else {
         return (muzzle.distance(target) <= weapon.spec().range).then_some(0.0);
     };
     if weapon == PrimaryWeapon::Mortar {
         let (point, _) = lead_throw(muzzle, speed, SHELL_GRAVITY, target, velocity)?;
         return solve_throw(muzzle, point, speed, SHELL_GRAVITY).map(|t| t.flat.1);
     }
-    let point = lead_point(muzzle, speed, target, velocity);
-    Some(muzzle.distance(point) / speed).filter(|time| *time <= SAW_LIFE)
+    let (point, _) = lead_throw(muzzle, speed, SAW_GRAVITY, target, velocity)?;
+    solve_throw(muzzle, point, speed, SAW_GRAVITY)
+        .map(|throw| throw.flat.1)
+        .filter(|time| *time <= SAW_LIFE)
 }
 
-/// How fast a shot leaves the muzzle, or `None` for weapons that hit at once.
-pub fn muzzle_speed(weapon: PrimaryWeapon, shell: Shell) -> Option<f32> {
+/// How fast a shot leaves the muzzle, or `None` for weapons that hit at once. `charge` counts for saw blades
+/// only, 0..1.
+pub fn muzzle_speed(weapon: PrimaryWeapon, shell: Shell, charge: f32) -> Option<f32> {
     match weapon {
         PrimaryWeapon::Mortar => Some(match shell.class() {
             VehicleClass::Tank => CANNON_SPEED_TANK,
@@ -88,15 +93,24 @@ pub fn muzzle_speed(weapon: PrimaryWeapon, shell: Shell) -> Option<f32> {
             }
             VehicleClass::Buggy | VehicleClass::Muscle => CANNON_SPEED_LIGHT,
         }),
-        PrimaryWeapon::SawLauncher => Some(SAW_SPEED),
+        PrimaryWeapon::SawLauncher => {
+            let [tap, full] = SAW_SPEED;
+            Some(tap + (full - tap) * charge.clamp(0.0, 1.0))
+        }
         _ => None,
     }
+}
+
+/// How far a saw has to be charged for a target at this distance: close by a tap does, across the room it
+/// takes all of it.
+pub fn charge_for(distance: f32) -> f32 {
+    ((distance - 70.0) / 180.0).clamp(0.0, 1.0)
 }
 
 /// How far a weapon reaches on this shell. A lobbed shell only goes as far as the turret can lift.
 pub fn effective_range(weapon: PrimaryWeapon, shell: Shell) -> f32 {
     let reach = weapon.spec().range;
-    match (weapon, muzzle_speed(weapon, shell)) {
+    match (weapon, muzzle_speed(weapon, shell, 1.0)) {
         (PrimaryWeapon::Mortar, Some(speed)) => {
             let lift = shell.spec().turret_limits[2].to_radians().min(FRAC_PI_4);
             reach.min(speed * speed * (2.0 * lift).sin() / SHELL_GRAVITY)
@@ -113,7 +127,7 @@ pub fn best_distance(weapon: PrimaryWeapon) -> f32 {
         PrimaryWeapon::Mortar => 70.0,
         PrimaryWeapon::RailZapper => 110.0,
         PrimaryWeapon::Torch => 14.0,
-        PrimaryWeapon::SawLauncher => 50.0,
+        PrimaryWeapon::SawLauncher => 60.0,
     }
 }
 
@@ -131,14 +145,19 @@ pub fn damage_at(weapon: PrimaryWeapon, distance: f32) -> f32 {
 pub fn aim_point(
     weapon: PrimaryWeapon,
     shell: Shell,
+    charge: f32,
     muzzle: Vec3,
     target: Vec3,
     velocity: Vec3,
 ) -> Vec3 {
-    match (weapon, muzzle_speed(weapon, shell)) {
+    match (weapon, muzzle_speed(weapon, shell, charge)) {
         (PrimaryWeapon::Mortar, Some(speed)) => {
             lead_throw(muzzle, speed, SHELL_GRAVITY, target, velocity)
                 .map_or(target, |(point, _)| point)
+        }
+        (PrimaryWeapon::SawLauncher, Some(speed)) => {
+            lead_throw(muzzle, speed, SAW_GRAVITY, target, velocity)
+                .map_or(target, |(point, way)| muzzle + way * muzzle.distance(point))
         }
         (_, Some(speed)) => lead_point(muzzle, speed, target, velocity),
         _ => target,
@@ -182,7 +201,7 @@ pub fn solve_throw(from: Vec3, to: Vec3, speed: f32, gravity: f32) -> Option<Thr
 /// goes when that is out of reach. `rotation` is that of the vehicle, whose turret only lifts so
 /// far.
 pub fn lob(shell: Shell, from: Vec3, goal: Vec3, rotation: Quat) -> Vec3 {
-    let speed = muzzle_speed(PrimaryWeapon::Mortar, shell).unwrap_or(CANNON_SPEED_LIGHT);
+    let speed = muzzle_speed(PrimaryWeapon::Mortar, shell, 1.0).unwrap_or(CANNON_SPEED_LIGHT);
     let direction = solve_throw(from, goal, speed, SHELL_GRAVITY).map_or_else(
         || {
             let along = (goal - from).normalize_or(rotation * Vec3::NEG_Z);
@@ -293,10 +312,10 @@ mod tests {
 
     #[test]
     fn guns_reach_further_on_bigger_shells() {
-        let speed = |s| muzzle_speed(PrimaryWeapon::Mortar, s).unwrap();
+        let speed = |s| muzzle_speed(PrimaryWeapon::Mortar, s, 1.0).unwrap();
         assert!(speed(Shell::Thimble) > speed(Shell::BigGulch));
         assert!(speed(Shell::BigGulch) > speed(Shell::Dustmite));
-        assert!(muzzle_speed(PrimaryWeapon::RailZapper, Shell::Thimble).is_none());
+        assert!(muzzle_speed(PrimaryWeapon::RailZapper, Shell::Thimble, 1.0).is_none());
         for shell in Shell::ALL {
             for weapon in PrimaryWeapon::ALL {
                 let range = effective_range(weapon, shell);
@@ -320,13 +339,13 @@ mod tests {
     fn flight_times_grow_with_distance() {
         let time = |w, distance: f32| {
             let target = Vec3::new(0.0, 1.0, -distance);
-            flight_time(w, Shell::Brickhouse, Vec3::Y * 2.0, target, Vec3::ZERO)
+            flight_time(w, Shell::Brickhouse, 1.0, Vec3::Y * 2.0, target, Vec3::ZERO)
         };
         assert_eq!(time(PrimaryWeapon::RailZapper, 90.0), Some(0.0));
         assert_eq!(time(PrimaryWeapon::Torch, 90.0), None);
         for weapon in [PrimaryWeapon::Mortar, PrimaryWeapon::SawLauncher] {
             assert!(time(weapon, 30.0).unwrap() < time(weapon, 90.0).unwrap());
-            assert!(time(weapon, 30.0).unwrap() > 0.1);
+            assert!(time(weapon, 30.0).unwrap() > 0.05);
         }
     }
 

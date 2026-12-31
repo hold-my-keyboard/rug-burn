@@ -1,5 +1,5 @@
 //! How loud something sounds, rather than how high its peaks are: the weighting of ITU-R BS.1770
-//! with short windows. The bank uses it to bring every sound to the level its recipe asks for.
+//! with short windows. Every recording is brought to 0 dB with it, so that the tables say how loud things are.
 
 use super::{SR, secs, to_db};
 

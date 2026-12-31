@@ -1,7 +1,7 @@
 # Driving
 
 Files: `crates/core_sim/src/vehicle/`, `lanes.rs`, `feel.rs`, `stats.rs`, `surface.rs`, the numbers in
-`shells.rs` and `vehicle/handling.rs`, `tests/{driving,planted,hazards,loaders}.rs`, `tests/track/`,
+`shells.rs` and `vehicle/handling.rs`, `tests/all/{driving,planted,hazards,loaders}.rs`, `tests/all/track/`,
 `examples/{driving_table,hands_table,trace}.rs`.
 
 ## What it should feel like
@@ -23,7 +23,7 @@ crawlers 40, rigs 45, tanks 28), cars stay on the ground, and a key always means
 `SimSet::Control`, in this order:
 
 1. `trample::set_crash_boxes`: cars that are flat or on a fork stop bumping into others.
-2. `recover::hop`, `recover::self_right`: the class action of light cars; back onto the wheels.
+2. `jets::jump`, `recover::self_right`: jump jets and dodges; back onto the wheels.
 3. `tools::work_tools`: Forkful's fork and Skiff's claw.
 4. `controller::drive`: reads the ground, then the driver, then pushes.
    * `footing.rs`, `find_ground`: every wheel looks down with a fan of 1 to 7 rays and rests like a circle
@@ -107,17 +107,42 @@ maths that touches the state goes through `bevy::math::ops`.
 * **Rays can fail.** parry3d 0.31.1 gives up with a panic when a long ray grazes a small convex body just so. Everything
   goes through `space.rs`, which asks again from a hair beside. Never use Avian's `SpatialQuery` directly.
 
+## Jumping and flying
+
+`jets.rs`, numbers per class in `handling.rs` (`hop`, `Air::lift`, `rocket`, `turn`). `VehicleState::leap` is what a car
+remembers between a jump and the landing; it is part of `NetPose`, so that a prediction that runs again jumps in the same tick.
+
+* `Leap::flying` is set by a jump. After 0.3 s in the air it is also set for a person, and for whoever lifts the nose. Until
+  then, and for bots, the air is what it was: the car turns its wheels to the ground and the boost lifts no more than 0.6 g.
+* **A person steers by looking** (`DriveInput::guide`, `heading_yaw`, `heading_pitch`, `jets::track`). The client sends the view,
+  and in flight the camera no longer follows the car but the hands (`CameraRig::fly`). The handbrake lets go of the nose; after
+  that the view returns to the nose first, or the car would turn to whatever was shot at last (`CameraRig::free`).
+* `AIR_GRIP`: a boosting car loses the speed that does not go along its nose. Without it cars drift sideways and hardly climb,
+  however strong the rocket is.
+* The push of the boost in flight is counted in weights of the car. The tank does not refill before the wheels are down.
+* Falling without boost, below 9 units, the wheels turn to the ground whatever the view does.
+* `tools/game test core_sim flight:: --no-capture` prints what one tank does for a car that looks 43 degrees up: tanks get 78
+  to 92 high, everybody else from 148 up to the ceiling at 250.
+* `places::fuel` lays the small bottles: first where a jump of the road graph begins, then evenly, 56 apart. `TRAILS` hang
+  between the furniture.
+* Bots do not fly. They leave the pickups in the air and the small bottles alone, but take what they drive over; buggies and
+  muscle cars still hop over mines.
+* A race needs every gate in order. A flight saves the road between two gates, not the gates.
+* **The powerslide** (`assist::powerslide`, `Car::slide`): `DriveInput::strafe` on tyres, from 10 units/s on and on the gas. The
+  body swings out to the class's drift angle and then turns only as fast as its path bends; the steering changes the angle by
+  half. Tracks turn hard with the same keys, rollers swing the tail out (`side_keys` in `input/mod.rs`), and `Car::power_turn`
+  whips whoever goes sideways and steers on the gas around, hovercraft too.
+
 ## The class action
 
 | Class | `action` |
 | --- | --- |
-| Buggy, muscle | hop, 18 and 11 units/s up, every 1.1 s |
 | Forkful | tap: scoop up a prop or a car up to 95 % of its own weight; tap again: throw. A car gets free after 2.6 s, sooner with its boost |
 | Skiff | hold: the claw flies 62 units to the point the driver looks at and reels in. Drags what is lighter, swings around the rest, jumps over the edge it bit into |
 | Rig | drops the sentry trailer (combat) |
 
 `VehicleState.tool` says what is held (`cargo`), where it is (`hook`) and how long the line is. `FxCue::Tool` tells the
-moments. The line is drawn by `vfx/cable.rs`, and `NetMotion` sends the hook of other people's loaders.
+moments. The line is drawn by `client_vfx/src/cable.rs`, and `NetMotion` sends the hook of other people's loaders.
 
 ## Numbers
 
@@ -264,7 +289,7 @@ any help it is 57 of 96. The Skiff is the only one that still touches a rail on 
   Real relocations are in `modes/rescue.rs`.
 * Front tyres of the crawlers rub at the fender at full lock and full compression. Accepted, nobody sees it.
 * The blind driver of `nobody_gets_lost_in_a_messy_room` must cover 150 units in a minute, not 250: he pushes against
-  walls. `ROOMS=20 cargo test -p core_sim --test driving messy` tries many rooms.
+  walls. `ROOMS=20 tools/game test core_sim driving::messy` tries many rooms.
 * Tanks cannot take a loop: at no speed and no radius we tried (10 pairs). Their long flat belly scrapes along the
   inside. The room has no loop, and `tests/track_drive.rs` of `asset_gen` leaves them out.
 * Loose things bounce by the speed at which they hit now (`bounce.rs`), not by that of their first impact, or balls would hop

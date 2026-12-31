@@ -4,13 +4,14 @@
 //! it. Without an interface (`--no-ui`) or in a scripted run there is no curtain and every change
 //! happens at once. The menu and the lobby share one scene, so nothing closes between them.
 
-use super::{Go, Playing, begin};
-use crate::cli::Args;
-use crate::state::{AppState, MatchView, PauseState};
-use crate::ui::{Toast, UiModal};
+use super::{Curtain, Go, Playing, begin};
 use bevy::app::AppExit;
 use bevy::ecs::system::SystemState;
 use bevy::prelude::*;
+use client_base::cli::Args;
+use client_base::flow::CurtainStage as Stage;
+use client_base::state::{AppState, MatchView, PauseState};
+use client_ui::{Toast, UiModal};
 use net_sync::NetStatus;
 
 /// Seconds to close and to open.
@@ -19,71 +20,6 @@ const OPEN: f32 = 0.42;
 /// Frames the new screen gets behind the closed curtain before it opens: enough for its first
 /// layout, its first lighting samples and the hitch of spawning it.
 const SETTLE_FRAMES: u32 = 12;
-
-#[derive(Clone, Debug, Default, PartialEq)]
-enum Stage {
-    #[default]
-    Open,
-    Closing(Go),
-    Closed {
-        frames: u32,
-    },
-    Opening,
-}
-
-/// How far the screen is covered.
-#[derive(Resource, Clone, Debug, Default)]
-pub struct Curtain {
-    /// 0 = open, 1 = closed.
-    pub cover: f32,
-    /// It is on its way out: the bands leave on the other side than they came from.
-    pub leaving: bool,
-    stage: Stage,
-    /// Whether it is there at all.
-    pub drawn: bool,
-    /// Reasons to stay closed, by who asked. A screen that needs time to build can hold it.
-    holds: Vec<&'static str>,
-}
-
-impl Curtain {
-    /// Nothing is moving: buttons may be pressed.
-    pub fn is_open(&self) -> bool {
-        self.stage == Stage::Open
-    }
-
-    /// It closes on the way back to the menu.
-    pub fn goes_home(&self) -> bool {
-        matches!(self.stage, Stage::Closing(Go::Menu | Go::Lobby))
-    }
-
-    /// Enough of the screen can be seen for something to happen on it.
-    pub fn lets_see(&self) -> bool {
-        self.cover <= 0.5
-    }
-
-    /// Keeps the curtain closed until [`release`](Self::release) with the same name.
-    pub fn hold(&mut self, who: &'static str) {
-        if !self.holds.contains(&who) {
-            self.holds.push(who);
-        }
-    }
-
-    pub fn is_held_by(&self, who: &'static str) -> bool {
-        self.holds.contains(&who)
-    }
-
-    pub fn release(&mut self, who: &'static str) {
-        self.holds.retain(|h| *h != who);
-    }
-
-    /// Starts closed and opens: the end of the loading screen.
-    pub fn open_from_closed(&mut self) {
-        if self.drawn {
-            self.cover = 1.0;
-            self.stage = Stage::Closed { frames: 0 };
-        }
-    }
-}
 
 /// Moves the curtain and changes the state once it is closed.
 fn advance(world: &mut World, requests: &mut SystemState<MessageReader<Go>>) {

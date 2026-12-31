@@ -63,6 +63,7 @@ pub fn drop(
             yaw: std::f32::consts::PI,
             pitch: 0.0,
             cooldown: SENTRY_SETUP,
+            power: user.power,
             target: None,
             disabled: 0.0,
         },
@@ -220,7 +221,7 @@ fn stand_guard(
     });
     if let Some(hit) = hit {
         out.impact(SOURCE, &hit);
-        out.hurt(sentry.owner, SOURCE, &hit, spec.damage);
+        out.hurt(sentry.owner, SOURCE, &hit, spec.damage * sentry.power);
     }
 }
 

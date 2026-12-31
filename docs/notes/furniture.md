@@ -21,7 +21,7 @@ Files: `asset_gen/src/furniture`.
 * `arena_bedroom/src/level/dress/walls.rs` hangs all of it. Every wall has one big thing and smaller ones around it at
   different heights. Both clocks show 3:47, which fits the sun.
 
-## Tests (`cargo test -p asset_gen furniture`)
+## Tests (`tools/game test asset_gen furniture`)
 
 * `check.rs`: every mesh must be finite, have unit normals, face outwards and not stretch its texture.
 * `drive.rs`: rays from above compare solids with what one sees, on 17 surfaces: a car must not sink in or float by more

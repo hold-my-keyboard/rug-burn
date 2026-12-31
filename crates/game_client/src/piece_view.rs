@@ -9,14 +9,14 @@
 //! same numbers as the `piece_sheet` example. Things for a wall hang on the west wall, which is free from end
 //! to end. On the table the front (-Z) is turned to the camera.
 
-use crate::cli::Args;
-use crate::state::AppState;
-use crate::viewer::{AddViewerScene, Studio, Turntable, scene_details};
 use arena_bedroom::plan::SUN_DIRECTION;
 use asset_gen::catalog::{self, Entry, Mount};
 use asset_gen::furniture::{self, Facing, OnWall, Opening, RoomSpec};
 use asset_gen::prelude::*;
 use bevy::prelude::*;
+use client_base::cli::Args;
+use client_base::state::AppState;
+use client_cars::viewer::{AddViewerScene, Studio, Turntable, scene_details};
 use core_sim::prelude::*;
 use render_rt::prelude::*;
 use std::f32::consts::PI;
