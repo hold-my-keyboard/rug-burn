@@ -18,24 +18,48 @@ are better: this is the place to come back to.
 
 ### Cars that fly
 
-* **New**: every car jumps. Hold the key to jump higher, press it again in the air for a second jump, or with a direction to dodge
-  with a roll.
+* **New**: every car jumps, tanks and trucks too. Before, only buggies and muscle cars could hop. Hold the key to jump higher, press it
+  again in the air for a second jump, or with a direction to dodge with a roll. The move in the air costs 12 % of the tank.
 * **New**: boost in the air is a rocket, and the car flies where you look. Hold the handbrake and it keeps its line while you aim
   the gun somewhere else. A and D roll it, S flips it, and close to the ground it puts its wheels down by itself.
-* **New**: fuel all over the room: more than sixty small bottles on the roads, and trails of them through the air from one piece of
-  furniture to the next.
-* **New**: four superchargers hang where only good pilots get: above the bookshelf, inside the spiral of the orange track, over the
-  top shelf of the closet and above the rim of the basketball hoop. Two charge the main weapon for 15 seconds, two the tactical item, and each does something else:
-  three shells or blades at once, twice the nails, a flame of twice the length, missiles in pairs, three mines, bigger puddles and
-  pulses. They are back after 80 seconds.
-* **Changed**: saw blades fly. They leave fast, fall on the way and roll on where they touch the ground, and they cut whoever they
-  meet in the air. Hold the trigger to charge: a tap crosses half the room, a full charge all of it. The damage stays the same.
+* **New**: a flip or a roll that ends on the wheels gives fuel back. In the air the tank does not refill by itself.
+* **New**: flames under the wheels when a car jumps.
+* **Changed**: the boost is stronger, half as fast again as the top speed instead of a third. A tank lasts five seconds instead of 2.2
+  and is full again after six instead of nine.
 * **Changed**: in flight every gun points nearly straight up and down.
-* **New**: a flip or a roll that ends on the wheels gives fuel back.
-* **New**: Q and E on the gas throw a moving car into a powerslide to that side: the tail steps out and stays there, and the
-  steering makes the slide wider or narrower. A hovercraft that goes sideways and steers on the gas whips around.
-* **Changed**: the boost is stronger, and a tank lasts five seconds instead of two.
-* **Changed**: jump is on Space and A, the handbrake on left Ctrl, boost on left Shift and B. Keys that you chose yourself stay.
+
+### Sliding
+
+* **New**: Q and E on the gas throw a moving car into a powerslide to that side: the tail steps out and stays there, and the steering
+  makes the slide wider or narrower. Tanks turn hard with the same keys, and a loader on rollers swings its tail out.
+* **New**: a hovercraft that goes sideways and steers on the gas whips around.
+
+### Fuel and superchargers
+
+* **New**: more than sixty small bottles of fuel on the roads, and trails of them through the air from one piece of furniture to the
+  next. Each fills a third of the tank and is back after six seconds.
+* **New**: four superchargers hang where only good pilots get: above the bookshelf, inside the spiral of the orange track, over the top
+  shelf of the closet and above the rim of the basketball hoop. Two charge the main weapon for 15 seconds, two the tactical item, and
+  each does something else: three shells or blades at once, twice the nails, a flame of twice the length, a stronger rail, missiles in
+  pairs, three mines, bigger puddles and pulses. They are back after 80 seconds, and the HUD says while one is running.
+
+### Saw blades
+
+* **Changed**: they fly. They fall on the way, roll on where they touch the ground, and cut whoever they meet in the air. They used to
+  start on the ground.
+* **New**: hold the trigger to charge. A tap leaves at 220 units a second and crosses half the room, a full charge at 480 all of it. It
+  used to be 135.
+* **Changed**: a blade does 16 damage instead of 18, charged or not, and the launcher is ready again after 0.75 seconds instead of 0.85.
+* **Changed**: bots charge a blade as far as their target is away, and shoot them at whoever is above them.
+
+### Keys
+
+* **Changed**: jump is on Space and A, the handbrake on left Ctrl and X, boost on left Shift and B. Keys that you chose yourself stay.
+* **Changed**: "Strafe" is now called "Slide or strafe" in Settings, Controls.
+
+### Playing together
+
+* **Changed**: jumps, flight and charged shots go over the network. Everybody needs 0.3.0: older versions cannot join.
 
 ### A song for the matches
 
@@ -45,20 +69,29 @@ are better: this is the place to come back to.
 * **New**: the band counts the match in, three, two, one. A drum roll leads into the last minute, and that is the same song, faster and
   a step higher.
 * **New**: three endings, for a match that is won, lost, or won by nobody.
-* **Removed**: every sound and every tune that the game used to compute, and the code for it. All that you hear is a recording now.
 
 ### Sounds you can believe
 
-* **Changed**: every sound effect is new. The set of 0.2.0 was computed, and sounded like it: a listener who did not know which was
-  which gave it 2.4 of 10. The new one is generated by Stable Audio 3 in Faber Studio, picked by ear out of more than
-  5,800 takes, and gets 7.7.
+* **Changed**: every sound effect is new, 347 of them. The set of 0.2.0 was computed, and sounded like it: a listener who did not know
+  which was which gave it 2.4 of 10. The new one is generated by Stable Audio 3 in Faber Studio, chosen in blind comparisons out of
+  more than 5,800 takes, and gets 7.7.
 * **Changed**: all twelve cars have real motors, from the V8 of Brickhouse to the clockwork of Thimble. They were electronic hums.
+* **New**: recordings for the charging rail gun, a can and a ball that roll, the wind at speed, and the zone of the king.
 * **Changed**: blasts are a little quieter and die away faster, and your own motor is louder, so that a fight stays readable.
+* **Removed**: every sound and every tune that the game used to compute, with the code and the scripts for them: turbos, gear whine, a
+  distant lawn mower, tyres made of noise, the old tune of the matches. All that you hear is a recording now.
 
 ### Under the hood
 
-* **Changed**: a change to the game is ready to play in seconds, where it took half a minute, and all tests together take one minute.
-  The client is ten crates instead of one, and every build and test run leaves half of the computer free.
+* **Changed**: a small change to the game is ready to play in 2 to 6 seconds. It took 37.
+* **Changed**: the client is ten crates instead of one of 69,000 lines, so a change compiles its own part only.
+* **New**: quick builds with a preview compiler, Cranelift and the linker mold, where they are installed. Without them everything builds
+  as before.
+* **Changed**: every build and test run through `tools/game` leaves half of the processor free, whatever computer it is.
+* **Changed**: the tests have two levels. `tools/game test` runs 1,291 small ones in five seconds, `tools/game test --all` all 1,457 in
+  about a minute. They run side by side, and every crate has one test program instead of up to nine.
+* **Changed**: `tools/game install` installs a quick build for trying things out, `tools/game install --full` the finished game.
+* **New**: the projects of all songs in Faber Studio are part of the repository.
 
 ## 0.2.0, 30 December 2026
 
