@@ -34,7 +34,7 @@ Files: `crates/arena_bedroom` and `core_sim/src/{arena,nav}.rs`.
   over the rims of a drawer are `shirts_over_rims`: the lowest layer ends inside the side walls. It used to end flush with
   the outside of the wood, at a very flat angle, and the two came out of each other in wedges. `level/props.rs`: loose
   things.
-* `level/dress/` belongs to furniture (`walls`), soft (`soft`) and toys (`toys`).
+* `level/dress/` belongs to furniture (`walls`), soft (`soft`) and toys (`toys`); `prints` lays out the paper, none of it solid.
 * `level/world.rs`: `StaticWorld` answers "how high is the ground, is this free, can a car roll from A to B" without a
   physics world. The builder settles nodes, spawns, pads, gates and props with it. Its meshes are plain skins; the ones in the
   physics are prepared against catching wheels on seams, and that gives them an inside (all of the space below the quilt).
@@ -44,7 +44,8 @@ Files: `crates/arena_bedroom` and `core_sim/src/{arena,nav}.rs`.
   by less than two degrees, which makes them faces of their own (0.05 lower at the rim of the rug, 0.1 on the seat of the
   chair). In the room that goes for what looks up, on toys for all sides. A unit test asks for it everywhere.
 * `level/places.rs`: the first free-for-all spawn is the finest, the player of a new match gets it. Every start has 80 free
-  units in front of it; `every_start_looks_into_the_room` measures that.
+  units in front of it; `every_start_looks_into_the_room` measures that. The pickups are set there too. Some hang where only
+  those who fly get (`air`): the supercharge pads, two boost bottles and trails of fuel from one high place to the next (`TRAILS`).
 * `Level::problems` lists every mistake found while building: steps and low ceilings on roads, nodes in the air, places
   nobody can leave. A test wants it empty. The game logs them as warnings.
 * `lib.rs` spawns everything solid in `Startup`. `look.rs` makes meshes and their simpler versions on worker threads and
@@ -81,6 +82,7 @@ Files: `crates/arena_bedroom` and `core_sim/src/{arena,nav}.rs`.
 * `--example settle -- --scene topple`: does everything come to rest again? Wakes, pushes, drops, blasts or scatters all loose
   things, or sends cars through them, and names whoever still moves in the last five seconds. `--trace 12` follows one thing
   with all its contacts.
+* `--example walls`: invisible walls, and things one drives through. `--example whatis -- 187,11.7,-8` names what is at a place.
 * `cloth::`: no cloth goes through furniture or lies in one plane with it, in the room and in the closet at every
   swing. `--example clip` lists such places with numbers, `-- --closet` prints how far each garment can swing (for the lists
   in `clothes.rs`), and `-- --picture out.png --camera "x,y,z:tx,ty,tz"` draws the room in plain colours in a second, without a

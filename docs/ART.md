@@ -85,7 +85,16 @@ JSON; the test `core_sim/tests/all/contract.rs` fails while its measures are old
 | `Arm_FL`, `Arm_FR`, `Arm_RL`, `Arm_RR` | Optional suspension arms. Origin at the inner pivot, outer end at the wheel centre. Swing with the wheel |
 | `Axle_F`, `Axle_R` | Optional solid axles instead of arms. Origin in the middle of the axle |
 | `Shock_FL` ... `Shock_RR` | Optional spring struts. Origin at the upper mount, with a child empty `Shock_FL_End` at the lower one. Aimed and stretched by the game |
-| `Lift` | Forkful: the fork carriage, slides up |
+| `Lift*` | Part of a mast or boom (Forkful's fork carriage). Goes where its `X_Open` empty stands as the lift rises |
+| `Forks` | The tines of a forklift. A plow takes their place |
+| `Claw_L`, `Claw_R` | Halves of a grapple, each with an `_Open` empty: open while the lift is up and nothing is held |
+| `Hub_FL` ... `Hub_RR` | Optional. What sits on one wheel: rises, falls and steers with it |
+| `Link_*`, `Shaft_*` | Optional rods and drive shafts, with an `_End` child: aimed and stretched like the springs |
+| `Antenna_*` | Sways on its stem when the car accelerates |
+| `Exhaust*` | Exhaust pipe: shakes with the engine |
+| `Rudder_*` | Turns around its post when the car turns |
+| `Beacon_*` | Blinking warning light |
+| `Spin_X_Key` (also `_Y_`, `_Z_`) | Wind-up key: turns slowly, faster while driving |
 | `Spin_X_*`, `Spin_Y_*`, `Spin_Z_*` | Turns all the time around that axis of the **game** (fans, propellers) |
 
 Wheels, tyres, tracks and hover pads are **not** in the model: they depend on the drivetrain part and come

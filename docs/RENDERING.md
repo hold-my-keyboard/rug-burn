@@ -98,13 +98,15 @@ Bevy's `MainPassResolutionOverride`. Passes draw into the top left corner of ful
    textures instead of a finished picture (below).
 4. **Denoise and composite** (`render_rt::denoise`): writes light x surface colour + glow into the view
    target, multiplied by `view.exposure`.
-5. **Transparent pass** (Bevy): particles, glass, tracers.
+5. **Marks** (`render_rt::marks`): skid marks, scorches, chips, soot and wet tracks on surfaces.
 6. **Volumetrics** (`render_rt::volumetrics`): sunbeams, dust, headlight shafts.
-7. **Upscale** (`render_rt::upscale`): internal to output, also the anti-aliasing. After this pass
+7. **Transparent pass** (Bevy) and smoke (`render_rt::particles`): glass, tracers, puffs.
+8. **Upscale** (`render_rt::upscale`): internal to output, also the anti-aliasing. After this pass
    everything runs at output resolution.
-8. **Lens** (`render_rt::lens`): tilt-shift depth of field, motion blur, bloom, exposure, grading,
-   tonemapping, screen effects.
-9. **UI**.
+9. **Sparks** (`render_rt::particles`), so that the upscaler does not wash them out.
+10. **Lens** (`render_rt::lens`): tilt-shift depth of field, motion blur, bloom, exposure, grading,
+    tonemapping, screen effects.
+11. **UI**.
 
 ### Between lighting and denoiser
 
@@ -183,7 +185,7 @@ room are around 100 to 600 lux. Under the bed it is nearly dark: 0.5 to 3 lux, p
   Such a mesh is seen by rays but gives no light and blocks none. For a realistic look `nits = candela / (pi x radius^2)` with
   `candela = lumens / (4 pi)`, but a dimmer lens is fine.
 * **Glowing surfaces without a lamp** light the room by themselves when they are large and bright enough
-  (screens, light strips, lamp shades): nits x area above 400 units, for example 20 nits over 5 x 5. Fainter
+  (screens, light strips, lamp shades): nits x area of 100 or more, for example 20 nits over 5 x 5. Fainter
   ones are only seen in reflections.
 * **The window** is a `room_solari::prelude::SkyPortal`: a rectangle with the colours of the sky in nits, local -Z
   into the room. Put it at the **outer** face of the wall, so frame and reveal cast shadows. The sun only
@@ -232,9 +234,9 @@ last row are the middle one of three runs:
 
 `--tier` takes a tier as it is, `--rt hybrid` changes its mode; only a start without either fits the settings to the computer.
 
-A picture takes the 3090 Ti 1.6 ms plus 1.8 ms for every million pixels in `Hybrid`, and 4.0 ms plus 4.0 ms in `Full`. With
-upscaling at 7680x2160 (`Hybrid`, a match with six cars): 20.8 ms at a render scale of 0.75 and 12.4 ms at 0.5, where every
-pixel takes 31 to 32 ms.
+`RtMode::cost` reckons for the 3090 Ti with 1.7 ms plus 1.8 ms for every million pixels in `Hybrid`, and 3.1 ms plus 4.0 ms in
+`Full`. With upscaling at 7680x2160 (`Hybrid`, a match with six cars): 20.8 ms at a render scale of 0.75 and 12.4 ms at 0.5,
+where every pixel takes 31 to 32 ms.
 
 **The RTX 4090 has not been measured since every pixel is drawn.** On December 22nd it needed 13.2 ms for what took the 3090 Ti
 25.6 (`Full`, 3840x1080 drawn for 7680x2160): 1.94 times as fast, with 1.8 times the pictures a second. That makes about 16 ms

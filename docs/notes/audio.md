@@ -15,7 +15,7 @@ Code: `client_audio/src` and the crate `sound_gen`. The recordings have a page o
 | `client_audio/src/ears.rs` | Where a sound is: loudness, left and right, muffling, Doppler |
 | `client_audio/src/stage.rs`, `stage/places.rs` | Chooses what is heard. `hold` a sound that goes on every frame, `play` one that happens; who gets a voice |
 | `client_audio/src/alarm.rs` | How loud a warning may still be. Everything that beeps asks here first |
-| `client_audio/src/cars.rs`, `changes.rs`, `arms.rs`, `conditions.rs` | Engines and tyres; gears, boost, fork, splashes; weapons, turrets, forks and the claw's cable as machines; fire, steam, shields, wind |
+| `client_audio/src/cars.rs`, `changes.rs`, `arms.rs`, `conditions.rs` | Engines and tyres; gears, boost, hops and flips, air brake, fork, splashes; weapons, turrets, forks and the claw's cable as machines; fire, steam, shields, wind |
 | `client_audio/src/cues.rs`, `hits.rs` | Every `FxCue`; what two materials sound like when they meet |
 | `client_audio/src/flight.rs`, `props.rs`, `world.rs`, `rooms.rs` | Shells, sentries, zone; toys that knock and roll; fan, clock, garden, house; echo of the place |
 | `client_audio/src/announcer.rs`, `commentator.rs`, `music.rs`, `screen.rs` | Match signals; one voice with a queue; songs by screen, mode and excitement; clicks of the interface kit and the workbench |
@@ -30,8 +30,9 @@ A release carries `assets/audio.pack` instead of the folder: `tools/game pack-au
 * Everything is a recording. Until version 0.2.0 the game computed whatever nobody had recorded, and it sounded computed. Now a
   sound without a file is silent: the log names it at the start, and the test `everything_the_game_plays_was_recorded` fails.
 * Every file is measured when it is loaded and brought to the level in the tables, so the mix does not depend on how loud a
-  file is. The meter hears like an ear and hardly notices deep bass, so what lies below 75 Hz is cut to 18 % of the energy,
-  except in engines and in the big blasts, which have a sub-bass sound of their own.
+  file is. The meter hears like an ear and hardly notices deep bass, so in mono files at most 18 % of the energy may lie below
+  75 Hz. Hits, weapons and match signals may keep 25 % below 45 Hz, because their punch is made on purpose. Engines, the large
+  explosion, the sub-bass of a blast and the tail of the cannon are left as they are.
 * Recorded engines are recordings of a motor that climbs, with the note it has at every moment (`engine/*/tape`). The
   reading head runs along with a climb as long as that fits, rests on a held note while the car cruises, and jumps wave on
   wave to a better place when the tape would have to run more than a few percent faster or slower. Loops played faster and
@@ -54,9 +55,10 @@ A release carries `assets/audio.pack` instead of the folder: `tools/game pack-au
   real car passing.
 * Nothing is stored that must be cleaned up: a held sound nobody asks for in a frame fades out.
 * Continuous sounds: at most 21 of cars, weapons and things and 5 of the room, so a fight at the window does not silence
-  the garden, and at most 4 of the same texture. What plays has 6 dB of advantage over what wants its place, or the last
-  two in the queue switch each other on and off. Quieter than -56 dB nothing gets a voice. With 18 short sounds, music and
-  commentator that makes about 48; the pool has 64 for what is fading out, and that is cut first.
+  the garden, and at most 4 of the same texture. Of the other cars at most 4 motors and 3 sets of tyres are heard. What
+  plays has 6 dB of advantage over what wants its place, or the last two in the queue switch each other on and off.
+  Quieter than -56 dB nothing gets a voice. With 18 short sounds, music and commentator that makes about 48; the pool
+  has 64 for what is fading out, and that is cut first.
 * A warning is news for three seconds: full loudness for one, 12 dB less at the end, then silence until the danger has
   been gone for six. `Alarm` is for dangers that last (little health, a sentry, the wrong way), `Nags` for events that
   repeat (lock, seeker, mine, points in the zone). A new target, another mine and every missile are news of their own.

@@ -37,5 +37,6 @@ shapes with four levels of detail. Turning simulation state into transforms: `ge
 ## Looking at it
 
 `tools/game shot captures/x.png --scene viewer --model wheels:big_gulch:knobby --rt reference --camera
-"4,3,6:2,1.7,2.6:26"`. More words after further colons: `popped`, `matte`, `flake`, `step3` (belts). A fixed
-camera stops the turntable, so the reference lighting can add up.
+"4,3,6:2,1.7,2.6:26"`. More words after further colons: `popped`, `matte`, `flake`, the name of a rim design
+(`deepdish`), `step3` (belts). A fixed camera stops the turntable, so the
+reference lighting can add up.

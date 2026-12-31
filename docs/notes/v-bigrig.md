@@ -1,7 +1,7 @@
 # Big Rigs: Longhaul and Slabside
 
 Two scripted Blender models. `tools/game model vehicles/longhaul` (or `slabside`) builds one in about
-10 seconds; add `--preview` for pictures with stand-in wheels in `target/previews/`.
+10 seconds; add `--preview` for pictures with stand-in wheels in `captures/models/vehicles/`.
 
 ## Files (`tools/blender/vehicles/`)
 

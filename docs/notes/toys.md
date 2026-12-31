@@ -8,9 +8,9 @@ titles, pictures. Look at any of them with `--scene viewer --model piece:NAME`; 
 | File | Functions |
 |---|---|
 | `track/` | `Walk` (turtle: `straight, left, right, spiral_left, hump, rise, loop_the_loop, kicker, jump, booster`) or `Route::from_waypoints` for your own samples; `build(&route, &style, ground, detail)` returns `Track { piece, centre, boosters, jumps }` |
-| `blocks.rs`, `bricks.rs`, `brick_models.rs` | `letter_block`; `brick, plate, brick_wall, brick_tower` (loose bodies); `brick_model, brick_fort` (one still piece, cheap) |
+| `blocks.rs`, `bricks.rs`, `brick_models.rs`, `heap.rs` | `letter_block`; `brick, plate, brick_wall, brick_tower` (loose bodies); `brick_model, brick_fort, brick_heap, bin_of_bricks` (one still piece, cheap) |
 | `books/` | `book, shelved_book, book_row, book_stack, open_book` (ramp), `notebook` |
-| `stationery/`, `desk.rs`, `art.rs` | `pencil, crayon, marker, ruler, eraser, sharpener, paper_clip, push_pin, craft_stick, wire`; `protractor, scissors`; `drawing, sticker, pencil_cup` |
+| `stationery/`, `desk.rs`, `art.rs` | `pencil, crayon, marker, ruler, eraser, sharpener, paper_clip, push_pin, craft_stick, dowel`; `protractor, scissors`; `drawing, sticker, pencil_cup` |
 | `cardboard/` | `cardboard_sheet, cardboard_tunnel, shoebox, shoebox_lid, cardboard_tube, tape_roll` |
 | `games/`, `board_game.rs` | `domino, domino_row, die, marble, coin, playing_card, jigsaw_piece, pawn`; `game_board, card_pile` |
 | `kitchen.rs`, `spinning.rs` | `soda_can, puddle, snack_bowl, cereal_ring, paper_cup`; `play_ball, bouncy_ball, spinning_top, yo_yo` |

@@ -72,7 +72,8 @@ floor and rug differ there; that is the materials, not the light.
 
 ## Settings per tier
 
-`light_samples` 1 and `max_bounces` 2 on every tier (`RenderSettings` of `render_rt`). 2 and 3 would be the next
-step for the highest tier; their cost at 7680x2160 is not known. `max_bounces` only counts mirrors in mirrors. A
-second light sample makes shadows of many lamps calmer, it does nothing for sunlight. In small pictures the larger
-of the setting and `rays_per_pixel` counts.
+`light_samples` 1 and `bounces` 2 on every tier (`RenderSettings` of `render_rt`; the renderer hands them to Solari, where the
+second is called `max_bounces`). 2 and 3 would be the next step for the highest tier; their cost at
+7680x2160 is not known. `bounces` only counts mirrors in mirrors. A second light sample makes shadows of many
+lamps calmer, it does nothing for sunlight. In small pictures the larger of the setting and `rays_per_pixel`
+counts.

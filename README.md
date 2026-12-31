@@ -22,9 +22,8 @@ A ray-traced car combat game in Rust and Bevy, built by an AI in one night.<br>
 [![Watch the film](docs/pictures/loop.webp)](https://youtu.be/f0dstpO4Cw4)
 <p align="center"><b><a href="https://youtu.be/f0dstpO4Cw4">Watch the whole film with sound, in 4K</a></b></p>
 
-**New since the demo:** the cars drive like heavy cars instead of light toys, the picture is sharp and calm, and blocks lie
-still. The film shows the driving of the first night, and its sounds and songs come from ElevenLabs and Suno. The game in this
-repository has sounds and songs of its own. **[What changed](CHANGELOG.md)**
+The film shows the first version. Its sounds and songs come from ElevenLabs and Suno and are not in this repository, and the cars
+drive differently now. **[What changed since](CHANGELOG.md)**
 
 Twelve die-cast cars, five main weapons, seven dirty tricks and one very large bedroom: under the bed, over the desk, along
 the plastic stunt track, up to the top of the dresser. Play alone against bots or with up to twelve people over the network.
@@ -80,8 +79,7 @@ On 22 December 2026 Opus 5.6 rebuilt the way the game mixes and times its sound:
   from the exhaust go by the same gears.
 * **Music** goes from the bare groove to the whole band on a bar line when a fight begins, and back again when it is over.
 
-The sounds in this repository are others: 347 effects, a song for the title screen, one for each class of car in the garage and one
-for the matches, all [made in Faber Studio](docs/notes/sounds.md) since 30 December. Nobody comments on the match in them.
+The sounds and songs in this repository are [made in Faber Studio](docs/notes/sounds.md). The commentator has no voice in them.
 
 **The film sounds different.** Its sounds and its announcer come from ElevenLabs, most of its music from Suno. The terms allow them
 inside a finished game but not as loose files for everybody, so they are not here.
@@ -135,16 +133,15 @@ stretched them. On the same day Opus 5.6 went through that as well:
 * **Blocks lie still** again after somebody knocked them over, where they used to tremble for ever, and clothes no longer reach
   through wood.
 
-### The fifth pass: cars that fly, sounds that hit, a song for the fight
+### The fifth pass: jumping, flying, new sounds
 
-On 30 December the person asked for more fun, and got a different game:
+30 and 31 December 2026:
 
-* **Every car jumps and flies.** Boost in the air is a rocket, and the car goes where you look. More than sixty bottles of fuel lie on
-  the roads and hang between the furniture, and four superchargers where only good pilots get.
-* **Saw blades fly** and can be charged, and Q and E throw a car into a powerslide.
-* **Every sound is a recording now**, and the matches have a song of their own. Nothing is computed any more: the first set was, and a
-  listener who did not know which was which gave it 2.4 of 10. The new one got 7.7.
-* **Building got fast.** The client is ten crates instead of one, a change is ready to play in seconds, and 1,300 small tests run in five.
+* All twelve cars can jump, and boost works in the air. The car flies towards the camera direction.
+* Fuel bottles on the ground and in the air, and four superchargers in places that need flying.
+* Saw blades fly and can be charged. Q and E are a powerslide.
+* All sound effects are replaced by recordings generated with Stable Audio 3, and the matches have a song.
+* The client is split into ten crates, and a small change builds in 2 to 6 seconds.
 
 ## Play it
 

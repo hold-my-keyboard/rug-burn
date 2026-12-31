@@ -9,9 +9,10 @@ Files: `render_rt/src/lens` and `render_rt/src/volumetrics`.
   belong to the edges of the picture: around the own car there is a tenth of the static of `emp`, a
   twentieth of `flash` and nothing of the other two.
 * `LensFocus` is the camera rig's input: `distance` to the sharp plane on the view axis, `range` that stays
-  sharp in front of and behind it, `strength` (0.6 a match, 1 a photograph for garage and menu), `tilt` of the
-  lens in radians. With 0.3 the floor and the cars on it keep a quarter of their blur and stay readable far
-  ahead, everything that stands up melts away. Use 0 for photographs.
+  sharp in front of and behind it, `strength` (0.55 in a match for who wants it soft, else 0; 1 in the garage;
+  the menus set it shot by shot), `tilt` of the lens in radians. With 0.3 the floor and the cars on it keep a
+  quarter of their blur and stay readable far ahead, everything that stands up melts away. Use 0 for
+  photographs.
 * `KeepSharp { radius }` on an entity: blur is held down in a soft sphere around it (nearest 16). For cars,
   with half their length as `radius`; the sphere is 1.7 times bigger, so a trailer is in it too.
 * The lens owns exposure, glow, tone curve, grading: `Tonemapping::None` is set on the `GameCamera` by the

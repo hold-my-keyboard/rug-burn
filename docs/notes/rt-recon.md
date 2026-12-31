@@ -5,7 +5,7 @@ Files: `crates/render_rt/src/{denoise,upscale}` and the test bench `examples/rec
 ## Order in a frame (`Core3d`)
 
 `solari_lighting` (full) or `RoomLightingSystems` (raster, hybrid) -> opaque pass -> `DenoiseSystems` ->
-`MarkSystems` -> `copy_opaque` -> transparent pass, particles, volumetrics -> `UpscaleSystems` -> lens.
+`MarkSystems` -> `AirSystems` (volumetrics) -> `copy_opaque` -> transparent pass, smoke -> `UpscaleSystems` -> sparks -> lens.
 What comes after `copy_opaque` counts as "painted on top" for the upscaler and keeps little history.
 
 ## Denoiser (full mode only, hybrid has its own filter in `raster::half`)
@@ -58,7 +58,7 @@ Decisions worth knowing:
 * A pixel whose G-buffer is all zero was drawn by a forward-only material: rays, denoiser and composite leave it
   alone.
 
-## Upscaler (all modes but `Reference`, off while DLSS runs)
+## Upscaler (all modes but `Reference`)
 
 `Upscaler` sits on the `GameCamera`; `controller.rs` sets its `scale` from `RenderTelemetry::gpu_ms`, and
 leaves it alone if the card reports no time. While the window waits for the screen it never aims at more

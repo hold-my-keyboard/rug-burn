@@ -33,7 +33,8 @@ of the room the same. Solari and the path tracer do not go through this code at 
 * **What shadow maps cost**: each is a picture of the room, for both processors. A point light needs six, so only two of them
   get maps (`MOST_ALL_AROUND`). The sun has its maps only while the beam from a window can be in the picture
   (`sunlight_in_view`: the window's rectangle pushed along the sunlight, against the sides of the picture, 1.5 s of delay).
-  Three cascades, not two: with two the second has 0.8 units per texel, and the stripes that the blinds throw are gone.
+  The Raster tier has three cascades, not two (the others ask for four): with two the second has 0.8 units per texel, and the
+  stripes that the blinds throw are gone.
 * **Hybrid** (`hybrid/trace.wesl`): from one of every four pixels one ray to the sun, one to one lamp (picked by
   how much light it brings), one short ray for light and shade near by, one reflection. No shadow maps.
 * **Why reflections no longer shimmer**: people saw "shines that shift". The past was cut down to what the 25 rays around a

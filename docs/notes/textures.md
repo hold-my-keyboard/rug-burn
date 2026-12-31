@@ -46,7 +46,7 @@ Files: `crates/asset_gen/src/textures`, `cache.rs`, `surface.rs`.
 ## Prints
 
 * `SurfaceKind::Print` seeds 0 to 3 are four sheets of 64 x 64 cm: posters and small prints, school pages, book
-  covers, games. `textures::prints` knows what lies where (`Print { sheet, at, size }`, `uv(x, y)` from 0 to 1).
+  covers, games. `textures::recipes::print` knows what lies where (`Print { sheet, at, size }`, `uv(x, y)` from 0 to 1).
 * `asset_gen::prints` makes paper out of them: `hanging` (posters, with tape), `lying` (pages), `detour` (the
   board game). `arena_bedroom/src/level/dress/prints.rs` hangs and drops them in the room.
 * Drawing: `canvas` (vector shapes and text in centimetres), `motifs` (car, rocket, cat, ...), `scrawl` (a child's

@@ -14,7 +14,7 @@ client_base ──► client_ui ────┬──► client_hud, client_gara
      └──► client_cars ────────┼──► client_vfx, client_audio ─────────────────┼──► game_client  (binary `rug_burn`)
                └──► client_camera (──► client_hud) ──────────────────────────┘
 net_sync also builds the dedicated server, binary `rug_burn_server`.
-sound_gen and sound_files are used only by client_audio and know nothing about the others.
+sound_gen is used only by client_audio, sound_files also by client_base and client_garage. Both know nothing about the others.
 vendor/room_solari = Bevy Solari 0.20.1 with our changes, used only by render_rt.
 ```
 

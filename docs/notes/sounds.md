@@ -16,9 +16,11 @@ recording and is silent.
   hits stay up to 14 dB below because their peaks are at the limit already, so the mixer levels every file by its own
   meter. `level` in the manifest says how much louder or quieter a sound is meant to be; files are not turned down for it.
 * `engine/*/tape` are recordings of a motor going up and down. `notes` in the manifest is its curve: (second, Hz). The four
-  loops `idle`, `low`, `mid`, `high` with one `hz` each are older; menus and start and stop still use them.
+  loops `idle`, `low`, `mid`, `high` with one `hz` each are older and the game plays none of them. Starting and stopping are
+  files of their own.
 * `music/<mode>_hot` and `music/<mode>_calm` are the whole band and the bare groove of one song: same tempo and same bar lines,
-  so they may be swapped on any bar. `_b` is the second song of a mode, menu and garage have two as well.
+  so they may be swapped on any bar. A mode without songs of its own plays `music/match_hot` and `_calm`. A name that ends in `_b`
+  is a second song for the same purpose, which takes turns with the first; the songs in this repository have none.
 
 ## The effects
 
@@ -26,7 +28,7 @@ recording and is silent.
 generated on 30 December 2026 by Stable Audio 3 Small SFX, which runs in Faber Studio on our own graphics card and makes about three
 takes a second. `tools/audio/` does the rest:
 
-1. Once: `faber workspace init music/faber-workspace`. The takes lie there, and Git ignores that folder.
+1. Once: `faber workspace init music/faber-workspace`. The takes lie there. Git keeps the projects and scores of that folder and ignores takes and renders.
 2. `generate.py [NAME]` asks for takes. The prompts are those of `catalog/` and the ones in `catalog/wishes.py`, which are written
    for this model.
 3. `listen.py [NAME]` lets Gemini score them, blind, and writes the winners into `catalog/picks.json`. The first round hears up to
@@ -83,7 +85,8 @@ The songs are projects of Faber Studio: `music/title_song.composition.json`, `mu
 (`seamless_loop`) and writes a `.timeline.json` beside it, with bars, sections and cues. The garage follows that file
 ([garage.md](garage.md)), so export both together. The title song is older and has none; `client_menus/src/tour.rs` counts its 96 bars. Its loop
 was made by printing it twice in a row and cutting out the second pass. Whatever writes the file has to keep its exact length, as
-`tools/audio/vorbis.py` does, for the reason named at the end of this page.
+`tools/audio/vorbis.py` does, for the reason named at the end of this page. `music/title_theme`, `_ii` and `_iii` are earlier
+title songs; Git keeps their projects, not their renders.
 
 The match song is 48 bars at 138 beats a minute in E minor, six parts of eight: riff, horns, tune, stomp, break, climb. One hook runs
 through all of it. The last minute is the same song at 154, a tone higher. The count-in runs at 120, so that three, two and one fall
