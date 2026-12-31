@@ -7,11 +7,23 @@ __pycache__
 *.blend1
 # Made from assets/audio by tools/game pack-audio.
 /assets/audio.pack
-# Where Faber Studio works: its index, drafts and exports. What the game uses lies in assets/audio, assets/songs and
-# music/garage.
-/music/faber-workspace/
-# Earlier title songs, not used by the game.
-/music/title_theme*/
+# Where Faber Studio works. Its projects, its settings and the scores the songs were written from are kept. Takes and renders
+# are not, they are gigabytes, and neither is what Faber makes anew by itself: its index, its undo history and its locks.
+/music/faber-workspace/*
+!/music/faber-workspace/Inbox/
+/music/faber-workspace/Inbox/**
+!/music/faber-workspace/Inbox/**/
+!/music/faber-workspace/Inbox/**/*.composition.json
+!/music/faber-workspace/score/
+/music/faber-workspace/score/song/
+!/music/faber-workspace/.faber/
+/music/faber-workspace/.faber/*
+!/music/faber-workspace/.faber/*.json
+/music/faber-workspace/.faber/history.json
+/music/faber-workspace/.faber/open.json
+!/music/faber-workspace/.faber/sound/
+# Renders of earlier title songs. Their projects are kept.
+/music/title_theme*/*.ogg
 # What makepkg leaves when it is run in the folder itself.
 /tools/arch/src/
 /tools/arch/pkg/

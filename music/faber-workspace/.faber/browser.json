@@ -1,0 +1,36 @@
+{
+  "auto_play": false,
+  "look": false,
+  "look_height": 268.0,
+  "order": "name",
+  "place": null,
+  "places": {
+    "all": {
+      "chosen": "Inbox/Garage Muscle/Garage Muscle.composition.json",
+      "folded": [],
+      "kinds": [],
+      "opened": [
+        "Audio",
+        "Audio/SFX",
+        "Audio/SFX/motors",
+        "Audio/SFX/motors/base",
+        "Exports",
+        "Exports/sfx",
+        "Exports/sfx/engine",
+        "Exports/sfx/engine/big_gulch",
+        "Inbox",
+        "Inbox/Garage Buggy",
+        "Inbox/Garage Crawler",
+        "Inbox/Garage Muscle",
+        "Inbox/Rug Burn Garage - Big Rig"
+      ],
+      "scroll": 153.0,
+      "visit": 22
+    }
+  },
+  "project": null,
+  "tile": 112.0,
+  "tiles": false,
+  "trash_told": 0,
+  "version": 1
+}

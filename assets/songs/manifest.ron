@@ -22,4 +22,28 @@
     (name: "music/garage_loader", group: Music, loop: true, level: 0.0, takes: [
         (file: "garage_loader.ogg", seconds: 48.813563, frames: 2343051, channels: 2, loudness: -19.4, peak: -3.0, bars: 24, maker: "Faber Studio", model: "CC0 sample packs and modelled instruments", date: "2026-12-30", generation: "music/garage/loader.composition.json", prompt: "quirky mechanical warehouse-funk groove garage theme for Forkful and Skiff utility loaders"),
     ]),
+    (name: "music/match_hot", group: Music, loop: true, level: 0.0, takes: [
+        (file: "match_hot.ogg", seconds: 83.478271, frames: 4006957, channels: 2, loudness: -15.39, peak: -1.50, bars: 48, maker: "Faber Studio", model: "CC0 sample packs, notes by Claude Opus 5.6", date: "2026-12-30", generation: "music/match/song.composition.json", prompt: "big beat rock for a deathmatch of toy cars, the whole band"),
+    ]),
+    (name: "music/match_calm", group: Music, loop: true, level: 0.0, takes: [
+        (file: "match_calm.ogg", seconds: 83.478271, frames: 4006957, channels: 2, loudness: -16.47, peak: -1.53, bars: 48, maker: "Faber Studio", model: "CC0 sample packs, notes by Claude Opus 5.6", date: "2026-12-30", generation: "music/match/song.composition.json", prompt: "the same song, drums, bass and a muted guitar"),
+    ]),
+    (name: "music/last_minute", group: Music, loop: true, level: 0.0, takes: [
+        (file: "last_minute.ogg", seconds: 49.870125, frames: 2393766, channels: 2, loudness: -15.34, peak: -2.15, bars: 32, maker: "Faber Studio", model: "CC0 sample packs, notes by Claude Opus 5.6", date: "2026-12-30", generation: "music/match/last_minute.composition.json", prompt: "the match song faster and a tone higher"),
+    ]),
+    (name: "music/countdown", group: Music, loop: false, level: 0.0, takes: [
+        (file: "count_in.ogg", seconds: 4.000000, frames: 192000, channels: 2, loudness: -15.38, peak: -1.43, maker: "Faber Studio", model: "CC0 sample packs, notes by Claude Opus 5.6", date: "2026-12-30", generation: "music/match/count_in.composition.json", prompt: "three, two, one, for the whole band"),
+    ]),
+    (name: "music/drum_roll", group: Music, loop: false, level: 0.0, takes: [
+        (file: "drum_roll.ogg", seconds: 1.558437, frames: 74805, channels: 2, loudness: -14.58, peak: -1.88, maker: "Faber Studio", model: "CC0 sample packs, notes by Claude Opus 5.6", date: "2026-12-30", generation: "music/match/drum_roll.composition.json", prompt: "one bar of drums into the last minute"),
+    ]),
+    (name: "music/victory", group: Music, loop: false, level: 0.0, takes: [
+        (file: "victory.ogg", seconds: 7.400000, frames: 355200, channels: 2, loudness: -14.58, peak: -1.54, maker: "Faber Studio", model: "CC0 sample packs, notes by Claude Opus 5.6", date: "2026-12-30", generation: "music/match/endings.composition.json", prompt: "the hook, and up into E major"),
+    ]),
+    (name: "music/defeat", group: Music, loop: false, level: 0.0, takes: [
+        (file: "defeat.ogg", seconds: 7.800000, frames: 374400, channels: 2, loudness: -14.64, peak: -1.46, maker: "Faber Studio", model: "CC0 sample packs, notes by Claude Opus 5.6", date: "2026-12-30", generation: "music/match/endings.composition.json", prompt: "four steps down"),
+    ]),
+    (name: "music/draw", group: Music, loop: false, level: 0.0, takes: [
+        (file: "draw.ogg", seconds: 7.000000, frames: 336000, channels: 2, loudness: -14.88, peak: -1.43, maker: "Faber Studio", model: "CC0 sample packs, notes by Claude Opus 5.6", date: "2026-12-30", generation: "music/match/endings.composition.json", prompt: "two blows and an open chord"),
+    ]),
 ]

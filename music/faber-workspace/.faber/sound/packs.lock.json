@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "packs": {
+    "basilica.nave-cab-irs": {
+      "id": "basilica.nave-cab-irs",
+      "version": "1.0.0",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/basilica-audio/Nave/tree/d6e6fe05aac7533983d909c2ce0c63949ea616ec/resources/irs",
+      "asset_hashes": {
+        "modelled_1x15_vintage.wav": "fd7de6a4fbe4e1fe6a820b657a2dc5e6693db74236ef668c23374d7eee8182e4",
+        "modelled_2x12_alnico_cone.wav": "7248ecba47f2bb2aa6658dda8a962fbbe55bd21e6d04d2e4c23f6497965bf671",
+        "modelled_8x10_cone.wav": "67aa93d0e238e88b74b455c3b5322d455d61c007620ace2d2cb88b54c6a793e2"
+      }
+    },
+    "freepats.bass-guitar-yr": {
+      "id": "freepats.bass-guitar-yr",
+      "version": "2019-09-30",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/freepats/electric-bass-YR/releases/tag/2019-09-30",
+      "asset_hashes": {
+        "PickedBassYR 20190930.sfz": "cf318e0a6ab9ed6d5e5dc2a540992db76c6475f8e91c69209004ad6a54912598"
+      }
+    },
+    "freepats.electric-guitar-fsbs-direct": {
+      "id": "freepats.electric-guitar-fsbs-direct",
+      "version": "2022-09-11",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/freepats/electric-guitar-FSBS-direct/releases/tag/2022-09-11",
+      "asset_hashes": {
+        "EGuitarFSBS-direct bridge 20220911.sfz": "2b8e302ff01914dec2fe539d707cadc2b4cc581e55a4162b9bcaada41509cace"
+      }
+    },
+    "jester-dyne.brutal-cab-irs": {
+      "id": "jester-dyne.brutal-cab-irs",
+      "version": "1.0.0",
+      "license": "CC0-1.0",
+      "source_url": "https://www.jester-dyne-productions.com/brutal-ir-pack/",
+      "asset_hashes": {
+        "Impulses/48kHz/1_Cookie_Monster.wav": "48b4e8dc8bde8595f8b8153128e99debd981c30b2b7a427e8bf8f3db0a84f49f",
+        "Impulses/48kHz/6_Vertical_Lip_Stabber.wav": "e6ee5508852cc8eecccf86802b1b9057f892a5aba8b97faf2e168dd76b2d2b1d"
+      }
+    },
+    "karoryfer.big-rusty-drums": {
+      "id": "karoryfer.big-rusty-drums",
+      "version": "1.0.0",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/sfzinstruments/karoryfer.big-rusty-drums/releases/tag/v1.100",
+      "asset_hashes": {
+        "Programs/02-basic.sfz": "a6ce6fdc2227f672a34df75dac7d4af5e4d82da5e2f1eba767765cdc42fd101a"
+      }
+    },
+    "karoryfer.black-and-blue-basses": {
+      "id": "karoryfer.black-and-blue-basses",
+      "version": "1.0.0",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/sfzinstruments/karoryfer.black-and-blue-basses/releases/tag/v1.002",
+      "asset_hashes": {
+        "Programs/03-babyblue_all.sfz": "ea6cdab651e6636d66d4611bc1bb75745240362b56105d41310909c4d5307b34",
+        "Programs/05-darkblack_pluck.sfz": "b7bd58a5aa1fedef48567809e64b4ef1911da288dcf0f23581aea69301543d08"
+      }
+    },
+    "karoryfer.frankensnare": {
+      "id": "karoryfer.frankensnare",
+      "version": "1.0.0",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/sfzinstruments/karoryfer.frankensnare/releases/tag/v2.100",
+      "asset_hashes": {
+        "Programs/07-14x65maple.sfz": "aa5c974a65206c36c39cc8fff8cf3d3862ed6fdaf41ef38b1be398257e07749b"
+      }
+    },
+    "versilian.virtuosity-drums": {
+      "id": "versilian.virtuosity-drums",
+      "version": "1.0.0",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/sfzinstruments/virtuosity_drums/releases/tag/v0.925",
+      "asset_hashes": {
+        "Programs/01-basic-kit.sfz": "a04683d87ad820bcb6045b8accf199fbcf69cb7b151674a7fd6c3df5ec526906"
+      }
+    },
+    "versilian.vsco2-ce": {
+      "id": "versilian.vsco2-ce",
+      "version": "1.1.0",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/sgossner/VSCO-2-CE/releases/tag/1.1.0",
+      "asset_hashes": {
+        "GM-StylePerc.sfz": "195c22cdfae069f36651c810189d94069489d6d5ceed36eec51c7061e7452297",
+        "Glockenspiel.sfz": "04fc6e8ed652d919288605139c8adf04b02da8f7101145921a2f0c2bba5f3907",
+        "Marimba.sfz": "55eabdca01bd62b1da57471a3ae3da21d80c7b9197b4c4b661db61df30990bae",
+        "OrganLoud.sfz": "cacb639e29eea3fe719057d44ef20d25b1542f4e20e225de9977b3e570485037",
+        "TromboneStac.sfz": "b3f0eb29f4106524f670dd6cf6109d633388e6cc8f613112296c7b814038a6db",
+        "TromboneSus.sfz": "373f28cfaaeedcd2b21e404063fa80b3d40ee969abe0af74d4735ae10d5712bd"
+      }
+    }
+  }
+}

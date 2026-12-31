@@ -1,0 +1,2111 @@
+{
+  "version": 3,
+  "document_id": "41e12e94-6ff5-4501-a206-6629a2032f74",
+  "document_kind": "composition",
+  "revision": 5,
+  "name": "Rug Burn - Drum Roll 2",
+  "bpm": 154.0,
+  "tempo_points": [],
+  "signature_points": [],
+  "time_sig_num": 4,
+  "time_sig_den": 4,
+  "musical_key": "E minor",
+  "sample_rate": 48000,
+  "loop_enabled": false,
+  "loop_start_beat": 0.0,
+  "loop_end_beat": 16.0,
+  "metronome_enabled": false,
+  "snap": "quarter",
+  "master_volume_db": 0.0,
+  "master_fx": [
+    {
+      "id": "fx-28",
+      "catalog_id": "equalizer",
+      "name": "Equalizer",
+      "bypassed": false,
+      "mix": 1.0,
+      "params": {
+        "Band1Enabled": 1.0,
+        "Band1FrequencyHz": 50.0,
+        "Band1GainDb": 2.0,
+        "Band1Q": 1.2,
+        "Band1Shape": 4.0,
+        "Band1SlopeDbPerOctave": 0.0,
+        "Band2Enabled": 1.0,
+        "Band2FrequencyHz": 250.0,
+        "Band2GainDb": -1.5,
+        "Band2Q": 1.2,
+        "Band2Shape": 4.0,
+        "Band2SlopeDbPerOctave": 0.0,
+        "Band3Enabled": 1.0,
+        "Band3FrequencyHz": 2100.0,
+        "Band3GainDb": -2.5,
+        "Band3Q": 1.1,
+        "Band3Shape": 4.0,
+        "Band3SlopeDbPerOctave": 0.0,
+        "Band4Enabled": 1.0,
+        "Band4FrequencyHz": 4000.0,
+        "Band4GainDb": -3.0,
+        "Band4Q": 0.9,
+        "Band4Shape": 4.0,
+        "Band4SlopeDbPerOctave": 0.0,
+        "Band5Enabled": 0.0,
+        "Band5FrequencyHz": 1000.0,
+        "Band5GainDb": 0.0,
+        "Band5Q": 1.0,
+        "Band5Shape": 4.0,
+        "Band5SlopeDbPerOctave": 0.0,
+        "Band6Enabled": 0.0,
+        "Band6FrequencyHz": 1000.0,
+        "Band6GainDb": 0.0,
+        "Band6Q": 1.0,
+        "Band6Shape": 4.0,
+        "Band6SlopeDbPerOctave": 0.0,
+        "Band7Enabled": 0.0,
+        "Band7FrequencyHz": 1000.0,
+        "Band7GainDb": 0.0,
+        "Band7Q": 1.0,
+        "Band7Shape": 4.0,
+        "Band7SlopeDbPerOctave": 0.0,
+        "Band8Enabled": 0.0,
+        "Band8FrequencyHz": 1000.0,
+        "Band8GainDb": 0.0,
+        "Band8Q": 1.0,
+        "Band8Shape": 4.0,
+        "Band8SlopeDbPerOctave": 0.0,
+        "OutputGainDb": 0.0
+      },
+      "data_slots": [],
+      "sidechain_track_id": null,
+      "preset_id": null
+    },
+    {
+      "id": "fx-29",
+      "catalog_id": "compressor",
+      "name": "Compressor",
+      "bypassed": false,
+      "mix": 1.0,
+      "params": {
+        "AttackMs": 20.0,
+        "Detection": 0.0,
+        "KneeDb": 6.0,
+        "LookaheadMs": 0.0,
+        "MakeupDb": 0.0,
+        "Mix": 1.0,
+        "RatioToOne": 2.2,
+        "ReleaseMs": 160.0,
+        "ThresholdDb": -19.0
+      },
+      "data_slots": [],
+      "sidechain_track_id": null,
+      "preset_id": null
+    },
+    {
+      "id": "fx-30",
+      "catalog_id": "limiter",
+      "name": "Limiter",
+      "bypassed": false,
+      "mix": 1.0,
+      "params": {
+        "CeilingDb": -1.5,
+        "InputGainDb": 0.0,
+        "LookaheadMs": 2.0,
+        "ReleaseMs": 80.0
+      },
+      "data_slots": [],
+      "sidechain_track_id": null,
+      "preset_id": null
+    }
+  ],
+  "tracks": [
+    {
+      "id": "trk-1",
+      "name": "Kick",
+      "color_hex": "#f59e0b",
+      "kind": "midi",
+      "output_track_id": null,
+      "sends": [],
+      "volume_db": -1.6,
+      "pan": 0.0,
+      "muted": false,
+      "soloed": false,
+      "armed": false,
+      "instrument": {
+        "kind": "sfz",
+        "preset_name": "",
+        "params": {
+          "RepeatVariation": 1.0
+        },
+        "patch": null,
+        "zones": [],
+        "drum_pads": [],
+        "wavetable_preset": null,
+        "soundfont": null,
+        "sfz": {
+          "path": "pack://karoryfer.big-rusty-drums@1.0.0/Programs/03-kick.sfz",
+          "pack_id": null,
+          "fingerprint": null,
+          "gain_db": 0.0,
+          "tune_cents": 0.0,
+          "keyswitch": null,
+          "old_levels": false
+        }
+      },
+      "fx_chain": [
+        {
+          "id": "fx-6",
+          "catalog_id": "equalizer",
+          "name": "Equalizer",
+          "bypassed": false,
+          "mix": 1.0,
+          "params": {
+            "Band1Enabled": 1.0,
+            "Band1FrequencyHz": 32.0,
+            "Band1GainDb": 0.0,
+            "Band1Q": 0.7,
+            "Band1Shape": 1.0,
+            "Band1SlopeDbPerOctave": 0.0,
+            "Band2Enabled": 1.0,
+            "Band2FrequencyHz": 62.0,
+            "Band2GainDb": 4.0,
+            "Band2Q": 1.3,
+            "Band2Shape": 4.0,
+            "Band2SlopeDbPerOctave": 0.0,
+            "Band3Enabled": 1.0,
+            "Band3FrequencyHz": 340.0,
+            "Band3GainDb": -5.0,
+            "Band3Q": 1.0,
+            "Band3Shape": 4.0,
+            "Band3SlopeDbPerOctave": 0.0,
+            "Band4Enabled": 1.0,
+            "Band4FrequencyHz": 3600.0,
+            "Band4GainDb": 3.5,
+            "Band4Q": 0.9,
+            "Band4Shape": 4.0,
+            "Band4SlopeDbPerOctave": 0.0,
+            "Band5Enabled": 0.0,
+            "Band5FrequencyHz": 1000.0,
+            "Band5GainDb": 0.0,
+            "Band5Q": 1.0,
+            "Band5Shape": 4.0,
+            "Band5SlopeDbPerOctave": 0.0,
+            "Band6Enabled": 0.0,
+            "Band6FrequencyHz": 1000.0,
+            "Band6GainDb": 0.0,
+            "Band6Q": 1.0,
+            "Band6Shape": 4.0,
+            "Band6SlopeDbPerOctave": 0.0,
+            "Band7Enabled": 0.0,
+            "Band7FrequencyHz": 1000.0,
+            "Band7GainDb": 0.0,
+            "Band7Q": 1.0,
+            "Band7Shape": 4.0,
+            "Band7SlopeDbPerOctave": 0.0,
+            "Band8Enabled": 0.0,
+            "Band8FrequencyHz": 1000.0,
+            "Band8GainDb": 0.0,
+            "Band8Q": 1.0,
+            "Band8Shape": 4.0,
+            "Band8SlopeDbPerOctave": 0.0,
+            "OutputGainDb": 0.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        },
+        {
+          "id": "fx-7",
+          "catalog_id": "compressor",
+          "name": "Compressor",
+          "bypassed": false,
+          "mix": 1.0,
+          "params": {
+            "AttackMs": 14.0,
+            "Detection": 0.0,
+            "KneeDb": 6.0,
+            "LookaheadMs": 0.0,
+            "MakeupDb": 0.0,
+            "Mix": 1.0,
+            "RatioToOne": 4.0,
+            "ReleaseMs": 80.0,
+            "ThresholdDb": -20.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        },
+        {
+          "id": "fx-8",
+          "catalog_id": "tape_saturation",
+          "name": "TapeSaturation",
+          "bypassed": false,
+          "mix": 0.5,
+          "params": {
+            "Drive": 0.5,
+            "EmphasisDb": 9.0,
+            "Mix": 0.5,
+            "OutputDb": 0.0,
+            "Saturation": 0.5,
+            "Width": 0.5
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        }
+      ],
+      "clips": [],
+      "midi_clips": [
+        {
+          "id": "mclip-1",
+          "name": "Kick 1",
+          "start_beat": 0.0,
+          "length_beats": 4.0,
+          "color_hex": "#f59e0b",
+          "muted": false,
+          "looping": false,
+          "notes": [
+            {
+              "id": "note-1",
+              "pitch": 36,
+              "start_tick": 3,
+              "length_ticks": 228,
+              "velocity": 105,
+              "channel": 0
+            },
+            {
+              "id": "note-2",
+              "pitch": 36,
+              "start_tick": 965,
+              "length_ticks": 228,
+              "velocity": 102,
+              "channel": 0
+            },
+            {
+              "id": "note-3",
+              "pitch": 36,
+              "start_tick": 1916,
+              "length_ticks": 228,
+              "velocity": 102,
+              "channel": 0
+            },
+            {
+              "id": "note-4",
+              "pitch": 36,
+              "start_tick": 2392,
+              "length_ticks": 228,
+              "velocity": 105,
+              "channel": 0
+            },
+            {
+              "id": "note-5",
+              "pitch": 36,
+              "start_tick": 2881,
+              "length_ticks": 228,
+              "velocity": 111,
+              "channel": 0
+            },
+            {
+              "id": "note-6",
+              "pitch": 36,
+              "start_tick": 3163,
+              "length_ticks": 228,
+              "velocity": 108,
+              "channel": 0
+            },
+            {
+              "id": "note-7",
+              "pitch": 36,
+              "start_tick": 3358,
+              "length_ticks": 228,
+              "velocity": 111,
+              "channel": 0
+            },
+            {
+              "id": "note-8",
+              "pitch": 36,
+              "start_tick": 3646,
+              "length_ticks": 194,
+              "velocity": 114,
+              "channel": 0
+            }
+          ],
+          "messages": []
+        }
+      ],
+      "automation": []
+    },
+    {
+      "id": "trk-2",
+      "name": "Snare",
+      "color_hex": "#ec4899",
+      "kind": "midi",
+      "output_track_id": null,
+      "sends": [],
+      "volume_db": -1.4,
+      "pan": 0.0,
+      "muted": false,
+      "soloed": false,
+      "armed": false,
+      "instrument": {
+        "kind": "sfz",
+        "preset_name": "",
+        "params": {
+          "RepeatVariation": 1.0
+        },
+        "patch": null,
+        "zones": [],
+        "drum_pads": [],
+        "wavetable_preset": null,
+        "soundfont": null,
+        "sfz": {
+          "path": "pack://karoryfer.big-rusty-drums@1.0.0/Programs/04-snare.sfz",
+          "pack_id": null,
+          "fingerprint": null,
+          "gain_db": 0.0,
+          "tune_cents": 0.0,
+          "keyswitch": null,
+          "old_levels": false
+        }
+      },
+      "fx_chain": [
+        {
+          "id": "fx-9",
+          "catalog_id": "equalizer",
+          "name": "Equalizer",
+          "bypassed": false,
+          "mix": 1.0,
+          "params": {
+            "Band1Enabled": 1.0,
+            "Band1FrequencyHz": 120.0,
+            "Band1GainDb": 0.0,
+            "Band1Q": 0.7,
+            "Band1Shape": 1.0,
+            "Band1SlopeDbPerOctave": 0.0,
+            "Band2Enabled": 1.0,
+            "Band2FrequencyHz": 205.0,
+            "Band2GainDb": 3.0,
+            "Band2Q": 1.2,
+            "Band2Shape": 4.0,
+            "Band2SlopeDbPerOctave": 0.0,
+            "Band3Enabled": 1.0,
+            "Band3FrequencyHz": 700.0,
+            "Band3GainDb": -2.0,
+            "Band3Q": 1.0,
+            "Band3Shape": 4.0,
+            "Band3SlopeDbPerOctave": 0.0,
+            "Band4Enabled": 1.0,
+            "Band4FrequencyHz": 4200.0,
+            "Band4GainDb": 2.5,
+            "Band4Q": 0.8,
+            "Band4Shape": 4.0,
+            "Band4SlopeDbPerOctave": 0.0,
+            "Band5Enabled": 1.0,
+            "Band5FrequencyHz": 9000.0,
+            "Band5GainDb": -2.0,
+            "Band5Q": 0.7,
+            "Band5Shape": 6.0,
+            "Band5SlopeDbPerOctave": 0.0,
+            "Band6Enabled": 0.0,
+            "Band6FrequencyHz": 1000.0,
+            "Band6GainDb": 0.0,
+            "Band6Q": 1.0,
+            "Band6Shape": 4.0,
+            "Band6SlopeDbPerOctave": 0.0,
+            "Band7Enabled": 0.0,
+            "Band7FrequencyHz": 1000.0,
+            "Band7GainDb": 0.0,
+            "Band7Q": 1.0,
+            "Band7Shape": 4.0,
+            "Band7SlopeDbPerOctave": 0.0,
+            "Band8Enabled": 0.0,
+            "Band8FrequencyHz": 1000.0,
+            "Band8GainDb": 0.0,
+            "Band8Q": 1.0,
+            "Band8Shape": 4.0,
+            "Band8SlopeDbPerOctave": 0.0,
+            "OutputGainDb": 0.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        },
+        {
+          "id": "fx-10",
+          "catalog_id": "compressor",
+          "name": "Compressor",
+          "bypassed": false,
+          "mix": 0.8,
+          "params": {
+            "AttackMs": 9.0,
+            "Detection": 0.0,
+            "KneeDb": 6.0,
+            "LookaheadMs": 0.0,
+            "MakeupDb": 3.0,
+            "Mix": 0.8,
+            "RatioToOne": 4.0,
+            "ReleaseMs": 90.0,
+            "ThresholdDb": -20.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        },
+        {
+          "id": "fx-11",
+          "catalog_id": "distortion",
+          "name": "Distortion",
+          "bypassed": false,
+          "mix": 0.25,
+          "params": {
+            "DriveDb": 8.0,
+            "Kind": 1.0,
+            "Mix": 0.25,
+            "OutputDb": -5.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        },
+        {
+          "id": "fx-12",
+          "catalog_id": "stage_hall",
+          "name": "StageHall",
+          "bypassed": false,
+          "mix": 0.14,
+          "params": {
+            "DecaySeconds": 0.0,
+            "HighDecay": 1.0,
+            "LowDecay": 1.0,
+            "Mix": 0.14,
+            "PreDelayMs": 8.0,
+            "Room": 0.0,
+            "Size": 1.0,
+            "Width": 1.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        }
+      ],
+      "clips": [],
+      "midi_clips": [
+        {
+          "id": "mclip-2",
+          "name": "Snare 1",
+          "start_beat": 0.0,
+          "length_beats": 4.0,
+          "color_hex": "#ec4899",
+          "muted": false,
+          "looping": false,
+          "notes": [
+            {
+              "id": "note-9",
+              "pitch": 38,
+              "start_tick": 10,
+              "length_ticks": 228,
+              "velocity": 73,
+              "channel": 0
+            },
+            {
+              "id": "note-10",
+              "pitch": 38,
+              "start_tick": 299,
+              "length_ticks": 228,
+              "velocity": 64,
+              "channel": 0
+            },
+            {
+              "id": "note-11",
+              "pitch": 38,
+              "start_tick": 490,
+              "length_ticks": 228,
+              "velocity": 71,
+              "channel": 0
+            },
+            {
+              "id": "note-12",
+              "pitch": 38,
+              "start_tick": 774,
+              "length_ticks": 228,
+              "velocity": 67,
+              "channel": 0
+            },
+            {
+              "id": "note-13",
+              "pitch": 38,
+              "start_tick": 965,
+              "length_ticks": 228,
+              "velocity": 73,
+              "channel": 0
+            },
+            {
+              "id": "note-14",
+              "pitch": 38,
+              "start_tick": 1250,
+              "length_ticks": 228,
+              "velocity": 75,
+              "channel": 0
+            },
+            {
+              "id": "note-15",
+              "pitch": 38,
+              "start_tick": 1455,
+              "length_ticks": 228,
+              "velocity": 94,
+              "channel": 0
+            },
+            {
+              "id": "note-16",
+              "pitch": 38,
+              "start_tick": 1730,
+              "length_ticks": 228,
+              "velocity": 94,
+              "channel": 0
+            },
+            {
+              "id": "note-17",
+              "pitch": 38,
+              "start_tick": 1927,
+              "length_ticks": 228,
+              "velocity": 97,
+              "channel": 0
+            },
+            {
+              "id": "note-18",
+              "pitch": 38,
+              "start_tick": 2210,
+              "length_ticks": 228,
+              "velocity": 96,
+              "channel": 0
+            },
+            {
+              "id": "note-19",
+              "pitch": 38,
+              "start_tick": 2408,
+              "length_ticks": 228,
+              "velocity": 96,
+              "channel": 0
+            },
+            {
+              "id": "note-20",
+              "pitch": 38,
+              "start_tick": 2688,
+              "length_ticks": 228,
+              "velocity": 101,
+              "channel": 0
+            },
+            {
+              "id": "note-21",
+              "pitch": 38,
+              "start_tick": 2890,
+              "length_ticks": 228,
+              "velocity": 122,
+              "channel": 0
+            },
+            {
+              "id": "note-22",
+              "pitch": 38,
+              "start_tick": 3166,
+              "length_ticks": 228,
+              "velocity": 111,
+              "channel": 0
+            },
+            {
+              "id": "note-23",
+              "pitch": 38,
+              "start_tick": 3374,
+              "length_ticks": 228,
+              "velocity": 110,
+              "channel": 0
+            },
+            {
+              "id": "note-24",
+              "pitch": 38,
+              "start_tick": 3649,
+              "length_ticks": 191,
+              "velocity": 113,
+              "channel": 0
+            }
+          ],
+          "messages": []
+        }
+      ],
+      "automation": []
+    },
+    {
+      "id": "trk-3",
+      "name": "Second Snare",
+      "color_hex": "#10b981",
+      "kind": "midi",
+      "output_track_id": null,
+      "sends": [],
+      "volume_db": -0.6,
+      "pan": 0.03,
+      "muted": false,
+      "soloed": false,
+      "armed": false,
+      "instrument": {
+        "kind": "sfz",
+        "preset_name": "FrankenSnare 14x6.5 Maple (recorded)",
+        "params": {
+          "RepeatVariation": 1.0
+        },
+        "patch": null,
+        "zones": [],
+        "drum_pads": [],
+        "wavetable_preset": null,
+        "soundfont": null,
+        "sfz": {
+          "path": "pack://karoryfer.frankensnare@1.0.0/Programs/07-14x65maple.sfz",
+          "pack_id": null,
+          "fingerprint": null,
+          "gain_db": 0.0,
+          "tune_cents": 0.0,
+          "keyswitch": null,
+          "old_levels": false
+        }
+      },
+      "fx_chain": [
+        {
+          "id": "fx-13",
+          "catalog_id": "equalizer",
+          "name": "Equalizer",
+          "bypassed": false,
+          "mix": 1.0,
+          "params": {
+            "Band1Enabled": 1.0,
+            "Band1FrequencyHz": 150.0,
+            "Band1GainDb": 0.0,
+            "Band1Q": 0.7,
+            "Band1Shape": 1.0,
+            "Band1SlopeDbPerOctave": 0.0,
+            "Band2Enabled": 1.0,
+            "Band2FrequencyHz": 200.0,
+            "Band2GainDb": 3.0,
+            "Band2Q": 1.0,
+            "Band2Shape": 4.0,
+            "Band2SlopeDbPerOctave": 0.0,
+            "Band3Enabled": 1.0,
+            "Band3FrequencyHz": 7000.0,
+            "Band3GainDb": -3.0,
+            "Band3Q": 0.7,
+            "Band3Shape": 6.0,
+            "Band3SlopeDbPerOctave": 0.0,
+            "Band4Enabled": 0.0,
+            "Band4FrequencyHz": 1000.0,
+            "Band4GainDb": 0.0,
+            "Band4Q": 1.0,
+            "Band4Shape": 4.0,
+            "Band4SlopeDbPerOctave": 0.0,
+            "Band5Enabled": 0.0,
+            "Band5FrequencyHz": 1000.0,
+            "Band5GainDb": 0.0,
+            "Band5Q": 1.0,
+            "Band5Shape": 4.0,
+            "Band5SlopeDbPerOctave": 0.0,
+            "Band6Enabled": 0.0,
+            "Band6FrequencyHz": 1000.0,
+            "Band6GainDb": 0.0,
+            "Band6Q": 1.0,
+            "Band6Shape": 4.0,
+            "Band6SlopeDbPerOctave": 0.0,
+            "Band7Enabled": 0.0,
+            "Band7FrequencyHz": 1000.0,
+            "Band7GainDb": 0.0,
+            "Band7Q": 1.0,
+            "Band7Shape": 4.0,
+            "Band7SlopeDbPerOctave": 0.0,
+            "Band8Enabled": 0.0,
+            "Band8FrequencyHz": 1000.0,
+            "Band8GainDb": 0.0,
+            "Band8Q": 1.0,
+            "Band8Shape": 4.0,
+            "Band8SlopeDbPerOctave": 0.0,
+            "OutputGainDb": 0.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        },
+        {
+          "id": "fx-14",
+          "catalog_id": "compressor",
+          "name": "Compressor",
+          "bypassed": false,
+          "mix": 1.0,
+          "params": {
+            "AttackMs": 8.0,
+            "Detection": 0.0,
+            "KneeDb": 6.0,
+            "LookaheadMs": 0.0,
+            "MakeupDb": 0.0,
+            "Mix": 1.0,
+            "RatioToOne": 4.0,
+            "ReleaseMs": 90.0,
+            "ThresholdDb": -20.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        },
+        {
+          "id": "fx-15",
+          "catalog_id": "stage_hall",
+          "name": "StageHall",
+          "bypassed": false,
+          "mix": 0.3,
+          "params": {
+            "DecaySeconds": 0.0,
+            "HighDecay": 1.0,
+            "LowDecay": 1.0,
+            "Mix": 0.3,
+            "PreDelayMs": 8.0,
+            "Room": 0.0,
+            "Size": 1.0,
+            "Width": 1.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        }
+      ],
+      "clips": [],
+      "midi_clips": [
+        {
+          "id": "mclip-3",
+          "name": "Second Snare 1",
+          "start_beat": 0.0,
+          "length_beats": 4.0,
+          "color_hex": "#10b981",
+          "muted": false,
+          "looping": false,
+          "notes": [
+            {
+              "id": "note-25",
+              "pitch": 38,
+              "start_tick": 1455,
+              "length_ticks": 228,
+              "velocity": 94,
+              "channel": 0
+            },
+            {
+              "id": "note-26",
+              "pitch": 38,
+              "start_tick": 1730,
+              "length_ticks": 228,
+              "velocity": 94,
+              "channel": 0
+            },
+            {
+              "id": "note-27",
+              "pitch": 38,
+              "start_tick": 1927,
+              "length_ticks": 228,
+              "velocity": 97,
+              "channel": 0
+            },
+            {
+              "id": "note-28",
+              "pitch": 38,
+              "start_tick": 2210,
+              "length_ticks": 228,
+              "velocity": 96,
+              "channel": 0
+            },
+            {
+              "id": "note-29",
+              "pitch": 38,
+              "start_tick": 2408,
+              "length_ticks": 228,
+              "velocity": 96,
+              "channel": 0
+            },
+            {
+              "id": "note-30",
+              "pitch": 38,
+              "start_tick": 2688,
+              "length_ticks": 228,
+              "velocity": 101,
+              "channel": 0
+            },
+            {
+              "id": "note-31",
+              "pitch": 38,
+              "start_tick": 2890,
+              "length_ticks": 228,
+              "velocity": 122,
+              "channel": 0
+            },
+            {
+              "id": "note-32",
+              "pitch": 38,
+              "start_tick": 3166,
+              "length_ticks": 228,
+              "velocity": 111,
+              "channel": 0
+            },
+            {
+              "id": "note-33",
+              "pitch": 38,
+              "start_tick": 3374,
+              "length_ticks": 228,
+              "velocity": 110,
+              "channel": 0
+            },
+            {
+              "id": "note-34",
+              "pitch": 38,
+              "start_tick": 3649,
+              "length_ticks": 191,
+              "velocity": 113,
+              "channel": 0
+            }
+          ],
+          "messages": []
+        }
+      ],
+      "automation": []
+    },
+    {
+      "id": "trk-4",
+      "name": "Toms",
+      "color_hex": "#f59e0b",
+      "kind": "midi",
+      "output_track_id": null,
+      "sends": [],
+      "volume_db": 2.0,
+      "pan": 0.0,
+      "muted": false,
+      "soloed": false,
+      "armed": false,
+      "instrument": {
+        "kind": "sfz",
+        "preset_name": "",
+        "params": {
+          "RepeatVariation": 1.0
+        },
+        "patch": null,
+        "zones": [],
+        "drum_pads": [],
+        "wavetable_preset": null,
+        "soundfont": null,
+        "sfz": {
+          "path": "pack://karoryfer.big-rusty-drums@1.0.0/Programs/05-toms.sfz",
+          "pack_id": null,
+          "fingerprint": null,
+          "gain_db": 0.0,
+          "tune_cents": 0.0,
+          "keyswitch": null,
+          "old_levels": false
+        }
+      },
+      "fx_chain": [
+        {
+          "id": "fx-16",
+          "catalog_id": "equalizer",
+          "name": "Equalizer",
+          "bypassed": false,
+          "mix": 1.0,
+          "params": {
+            "Band1Enabled": 1.0,
+            "Band1FrequencyHz": 55.0,
+            "Band1GainDb": 0.0,
+            "Band1Q": 0.7,
+            "Band1Shape": 1.0,
+            "Band1SlopeDbPerOctave": 0.0,
+            "Band2Enabled": 1.0,
+            "Band2FrequencyHz": 105.0,
+            "Band2GainDb": 3.0,
+            "Band2Q": 1.0,
+            "Band2Shape": 4.0,
+            "Band2SlopeDbPerOctave": 0.0,
+            "Band3Enabled": 1.0,
+            "Band3FrequencyHz": 420.0,
+            "Band3GainDb": -4.0,
+            "Band3Q": 1.0,
+            "Band3Shape": 4.0,
+            "Band3SlopeDbPerOctave": 0.0,
+            "Band4Enabled": 1.0,
+            "Band4FrequencyHz": 4000.0,
+            "Band4GainDb": 2.0,
+            "Band4Q": 1.0,
+            "Band4Shape": 4.0,
+            "Band4SlopeDbPerOctave": 0.0,
+            "Band5Enabled": 0.0,
+            "Band5FrequencyHz": 1000.0,
+            "Band5GainDb": 0.0,
+            "Band5Q": 1.0,
+            "Band5Shape": 4.0,
+            "Band5SlopeDbPerOctave": 0.0,
+            "Band6Enabled": 0.0,
+            "Band6FrequencyHz": 1000.0,
+            "Band6GainDb": 0.0,
+            "Band6Q": 1.0,
+            "Band6Shape": 4.0,
+            "Band6SlopeDbPerOctave": 0.0,
+            "Band7Enabled": 0.0,
+            "Band7FrequencyHz": 1000.0,
+            "Band7GainDb": 0.0,
+            "Band7Q": 1.0,
+            "Band7Shape": 4.0,
+            "Band7SlopeDbPerOctave": 0.0,
+            "Band8Enabled": 0.0,
+            "Band8FrequencyHz": 1000.0,
+            "Band8GainDb": 0.0,
+            "Band8Q": 1.0,
+            "Band8Shape": 4.0,
+            "Band8SlopeDbPerOctave": 0.0,
+            "OutputGainDb": 0.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        },
+        {
+          "id": "fx-17",
+          "catalog_id": "compressor",
+          "name": "Compressor",
+          "bypassed": false,
+          "mix": 1.0,
+          "params": {
+            "AttackMs": 12.0,
+            "Detection": 0.0,
+            "KneeDb": 6.0,
+            "LookaheadMs": 0.0,
+            "MakeupDb": 0.0,
+            "Mix": 1.0,
+            "RatioToOne": 3.0,
+            "ReleaseMs": 110.0,
+            "ThresholdDb": -20.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        },
+        {
+          "id": "fx-18",
+          "catalog_id": "stage_hall",
+          "name": "StageHall",
+          "bypassed": false,
+          "mix": 0.18,
+          "params": {
+            "DecaySeconds": 0.0,
+            "HighDecay": 1.0,
+            "LowDecay": 1.0,
+            "Mix": 0.18,
+            "PreDelayMs": 8.0,
+            "Room": 0.0,
+            "Size": 1.0,
+            "Width": 1.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        }
+      ],
+      "clips": [],
+      "midi_clips": [
+        {
+          "id": "mclip-4",
+          "name": "Toms 1",
+          "start_beat": 0.0,
+          "length_beats": 4.0,
+          "color_hex": "#f59e0b",
+          "muted": false,
+          "looping": false,
+          "notes": [
+            {
+              "id": "note-35",
+              "pitch": 47,
+              "start_tick": 2875,
+              "length_ticks": 228,
+              "velocity": 110,
+              "channel": 0
+            },
+            {
+              "id": "note-36",
+              "pitch": 45,
+              "start_tick": 3162,
+              "length_ticks": 228,
+              "velocity": 112,
+              "channel": 0
+            },
+            {
+              "id": "note-37",
+              "pitch": 43,
+              "start_tick": 3365,
+              "length_ticks": 228,
+              "velocity": 113,
+              "channel": 0
+            },
+            {
+              "id": "note-38",
+              "pitch": 41,
+              "start_tick": 3643,
+              "length_ticks": 197,
+              "velocity": 110,
+              "channel": 0
+            }
+          ],
+          "messages": []
+        }
+      ],
+      "automation": []
+    },
+    {
+      "id": "trk-5",
+      "name": "Cymbals",
+      "color_hex": "#8b5cf6",
+      "kind": "midi",
+      "output_track_id": null,
+      "sends": [],
+      "volume_db": 8.0,
+      "pan": -0.22,
+      "muted": false,
+      "soloed": false,
+      "armed": false,
+      "instrument": {
+        "kind": "sfz",
+        "preset_name": "",
+        "params": {
+          "RepeatVariation": 1.0
+        },
+        "patch": null,
+        "zones": [],
+        "drum_pads": [],
+        "wavetable_preset": null,
+        "soundfont": null,
+        "sfz": {
+          "path": "pack://karoryfer.big-rusty-drums@1.0.0/Programs/07-cymbals.sfz",
+          "pack_id": null,
+          "fingerprint": null,
+          "gain_db": 0.0,
+          "tune_cents": 0.0,
+          "keyswitch": null,
+          "old_levels": false
+        }
+      },
+      "fx_chain": [
+        {
+          "id": "fx-19",
+          "catalog_id": "equalizer",
+          "name": "Equalizer",
+          "bypassed": false,
+          "mix": 1.0,
+          "params": {
+            "Band1Enabled": 1.0,
+            "Band1FrequencyHz": 300.0,
+            "Band1GainDb": 0.0,
+            "Band1Q": 0.7,
+            "Band1Shape": 1.0,
+            "Band1SlopeDbPerOctave": 0.0,
+            "Band2Enabled": 1.0,
+            "Band2FrequencyHz": 3300.0,
+            "Band2GainDb": -3.0,
+            "Band2Q": 0.9,
+            "Band2Shape": 4.0,
+            "Band2SlopeDbPerOctave": 0.0,
+            "Band3Enabled": 1.0,
+            "Band3FrequencyHz": 8000.0,
+            "Band3GainDb": -4.0,
+            "Band3Q": 0.7,
+            "Band3Shape": 6.0,
+            "Band3SlopeDbPerOctave": 0.0,
+            "Band4Enabled": 0.0,
+            "Band4FrequencyHz": 1000.0,
+            "Band4GainDb": 0.0,
+            "Band4Q": 1.0,
+            "Band4Shape": 4.0,
+            "Band4SlopeDbPerOctave": 0.0,
+            "Band5Enabled": 0.0,
+            "Band5FrequencyHz": 1000.0,
+            "Band5GainDb": 0.0,
+            "Band5Q": 1.0,
+            "Band5Shape": 4.0,
+            "Band5SlopeDbPerOctave": 0.0,
+            "Band6Enabled": 0.0,
+            "Band6FrequencyHz": 1000.0,
+            "Band6GainDb": 0.0,
+            "Band6Q": 1.0,
+            "Band6Shape": 4.0,
+            "Band6SlopeDbPerOctave": 0.0,
+            "Band7Enabled": 0.0,
+            "Band7FrequencyHz": 1000.0,
+            "Band7GainDb": 0.0,
+            "Band7Q": 1.0,
+            "Band7Shape": 4.0,
+            "Band7SlopeDbPerOctave": 0.0,
+            "Band8Enabled": 0.0,
+            "Band8FrequencyHz": 1000.0,
+            "Band8GainDb": 0.0,
+            "Band8Q": 1.0,
+            "Band8Shape": 4.0,
+            "Band8SlopeDbPerOctave": 0.0,
+            "OutputGainDb": 0.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        },
+        {
+          "id": "fx-20",
+          "catalog_id": "stage_hall",
+          "name": "StageHall",
+          "bypassed": false,
+          "mix": 0.1,
+          "params": {
+            "DecaySeconds": 0.0,
+            "HighDecay": 1.0,
+            "LowDecay": 1.0,
+            "Mix": 0.1,
+            "PreDelayMs": 8.0,
+            "Room": 0.0,
+            "Size": 1.0,
+            "Width": 1.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        }
+      ],
+      "clips": [],
+      "midi_clips": [
+        {
+          "id": "mclip-5",
+          "name": "Cymbals 1",
+          "start_beat": 0.0,
+          "length_beats": 4.0,
+          "color_hex": "#8b5cf6",
+          "muted": false,
+          "looping": false,
+          "notes": [
+            {
+              "id": "note-39",
+              "pitch": 49,
+              "start_tick": 0,
+              "length_ticks": 684,
+              "velocity": 78,
+              "channel": 0
+            }
+          ],
+          "messages": []
+        }
+      ],
+      "automation": []
+    },
+    {
+      "id": "trk-6",
+      "name": "Drum Room",
+      "color_hex": "#f59e0b",
+      "kind": "midi",
+      "output_track_id": null,
+      "sends": [],
+      "volume_db": 0.8,
+      "pan": 0.0,
+      "muted": false,
+      "soloed": false,
+      "armed": false,
+      "instrument": {
+        "kind": "sfz",
+        "preset_name": "",
+        "params": {
+          "RepeatVariation": 1.0
+        },
+        "patch": null,
+        "zones": [],
+        "drum_pads": [],
+        "wavetable_preset": null,
+        "soundfont": null,
+        "sfz": {
+          "path": "pack://versilian.virtuosity-drums@1.0.0/Programs/07-room-mic.sfz",
+          "pack_id": null,
+          "fingerprint": null,
+          "gain_db": 0.0,
+          "tune_cents": 0.0,
+          "keyswitch": null,
+          "old_levels": false
+        }
+      },
+      "fx_chain": [
+        {
+          "id": "fx-21",
+          "catalog_id": "equalizer",
+          "name": "Equalizer",
+          "bypassed": false,
+          "mix": 1.0,
+          "params": {
+            "Band1Enabled": 1.0,
+            "Band1FrequencyHz": 45.0,
+            "Band1GainDb": 0.0,
+            "Band1Q": 0.7,
+            "Band1Shape": 1.0,
+            "Band1SlopeDbPerOctave": 0.0,
+            "Band2Enabled": 1.0,
+            "Band2FrequencyHz": 380.0,
+            "Band2GainDb": -4.0,
+            "Band2Q": 0.9,
+            "Band2Shape": 4.0,
+            "Band2SlopeDbPerOctave": 0.0,
+            "Band3Enabled": 1.0,
+            "Band3FrequencyHz": 7500.0,
+            "Band3GainDb": 0.0,
+            "Band3Q": 0.7,
+            "Band3Shape": 0.0,
+            "Band3SlopeDbPerOctave": 0.0,
+            "Band4Enabled": 0.0,
+            "Band4FrequencyHz": 1000.0,
+            "Band4GainDb": 0.0,
+            "Band4Q": 1.0,
+            "Band4Shape": 4.0,
+            "Band4SlopeDbPerOctave": 0.0,
+            "Band5Enabled": 0.0,
+            "Band5FrequencyHz": 1000.0,
+            "Band5GainDb": 0.0,
+            "Band5Q": 1.0,
+            "Band5Shape": 4.0,
+            "Band5SlopeDbPerOctave": 0.0,
+            "Band6Enabled": 0.0,
+            "Band6FrequencyHz": 1000.0,
+            "Band6GainDb": 0.0,
+            "Band6Q": 1.0,
+            "Band6Shape": 4.0,
+            "Band6SlopeDbPerOctave": 0.0,
+            "Band7Enabled": 0.0,
+            "Band7FrequencyHz": 1000.0,
+            "Band7GainDb": 0.0,
+            "Band7Q": 1.0,
+            "Band7Shape": 4.0,
+            "Band7SlopeDbPerOctave": 0.0,
+            "Band8Enabled": 0.0,
+            "Band8FrequencyHz": 1000.0,
+            "Band8GainDb": 0.0,
+            "Band8Q": 1.0,
+            "Band8Shape": 4.0,
+            "Band8SlopeDbPerOctave": 0.0,
+            "OutputGainDb": 0.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        },
+        {
+          "id": "fx-22",
+          "catalog_id": "compressor",
+          "name": "Compressor",
+          "bypassed": false,
+          "mix": 1.0,
+          "params": {
+            "AttackMs": 2.0,
+            "Detection": 0.0,
+            "KneeDb": 6.0,
+            "LookaheadMs": 0.0,
+            "MakeupDb": 14.0,
+            "Mix": 1.0,
+            "RatioToOne": 10.0,
+            "ReleaseMs": 140.0,
+            "ThresholdDb": -38.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        },
+        {
+          "id": "fx-23",
+          "catalog_id": "tape_saturation",
+          "name": "TapeSaturation",
+          "bypassed": false,
+          "mix": 0.7,
+          "params": {
+            "Drive": 0.6,
+            "EmphasisDb": 9.0,
+            "Mix": 0.7,
+            "OutputDb": 0.0,
+            "Saturation": 0.5,
+            "Width": 0.5
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        }
+      ],
+      "clips": [],
+      "midi_clips": [
+        {
+          "id": "mclip-6",
+          "name": "Drum Room 1",
+          "start_beat": 0.0,
+          "length_beats": 4.0,
+          "color_hex": "#f59e0b",
+          "muted": false,
+          "looping": false,
+          "notes": [
+            {
+              "id": "note-56",
+              "pitch": 36,
+              "start_tick": 3,
+              "length_ticks": 228,
+              "velocity": 105,
+              "channel": 0
+            },
+            {
+              "id": "note-40",
+              "pitch": 38,
+              "start_tick": 10,
+              "length_ticks": 228,
+              "velocity": 73,
+              "channel": 0
+            },
+            {
+              "id": "note-41",
+              "pitch": 38,
+              "start_tick": 299,
+              "length_ticks": 228,
+              "velocity": 64,
+              "channel": 0
+            },
+            {
+              "id": "note-42",
+              "pitch": 38,
+              "start_tick": 490,
+              "length_ticks": 228,
+              "velocity": 71,
+              "channel": 0
+            },
+            {
+              "id": "note-43",
+              "pitch": 38,
+              "start_tick": 774,
+              "length_ticks": 228,
+              "velocity": 67,
+              "channel": 0
+            },
+            {
+              "id": "note-57",
+              "pitch": 36,
+              "start_tick": 965,
+              "length_ticks": 228,
+              "velocity": 102,
+              "channel": 0
+            },
+            {
+              "id": "note-44",
+              "pitch": 38,
+              "start_tick": 965,
+              "length_ticks": 228,
+              "velocity": 73,
+              "channel": 0
+            },
+            {
+              "id": "note-45",
+              "pitch": 38,
+              "start_tick": 1250,
+              "length_ticks": 228,
+              "velocity": 75,
+              "channel": 0
+            },
+            {
+              "id": "note-46",
+              "pitch": 38,
+              "start_tick": 1455,
+              "length_ticks": 228,
+              "velocity": 94,
+              "channel": 0
+            },
+            {
+              "id": "note-47",
+              "pitch": 38,
+              "start_tick": 1730,
+              "length_ticks": 228,
+              "velocity": 94,
+              "channel": 0
+            },
+            {
+              "id": "note-58",
+              "pitch": 36,
+              "start_tick": 1916,
+              "length_ticks": 228,
+              "velocity": 102,
+              "channel": 0
+            },
+            {
+              "id": "note-48",
+              "pitch": 38,
+              "start_tick": 1927,
+              "length_ticks": 228,
+              "velocity": 97,
+              "channel": 0
+            },
+            {
+              "id": "note-49",
+              "pitch": 38,
+              "start_tick": 2210,
+              "length_ticks": 228,
+              "velocity": 96,
+              "channel": 0
+            },
+            {
+              "id": "note-59",
+              "pitch": 36,
+              "start_tick": 2392,
+              "length_ticks": 228,
+              "velocity": 105,
+              "channel": 0
+            },
+            {
+              "id": "note-50",
+              "pitch": 38,
+              "start_tick": 2408,
+              "length_ticks": 228,
+              "velocity": 96,
+              "channel": 0
+            },
+            {
+              "id": "note-51",
+              "pitch": 38,
+              "start_tick": 2688,
+              "length_ticks": 228,
+              "velocity": 101,
+              "channel": 0
+            },
+            {
+              "id": "note-64",
+              "pitch": 48,
+              "start_tick": 2875,
+              "length_ticks": 228,
+              "velocity": 110,
+              "channel": 0
+            },
+            {
+              "id": "note-60",
+              "pitch": 36,
+              "start_tick": 2881,
+              "length_ticks": 228,
+              "velocity": 111,
+              "channel": 0
+            },
+            {
+              "id": "note-52",
+              "pitch": 38,
+              "start_tick": 2890,
+              "length_ticks": 228,
+              "velocity": 122,
+              "channel": 0
+            },
+            {
+              "id": "note-65",
+              "pitch": 48,
+              "start_tick": 3162,
+              "length_ticks": 228,
+              "velocity": 112,
+              "channel": 0
+            },
+            {
+              "id": "note-61",
+              "pitch": 36,
+              "start_tick": 3163,
+              "length_ticks": 228,
+              "velocity": 108,
+              "channel": 0
+            },
+            {
+              "id": "note-53",
+              "pitch": 38,
+              "start_tick": 3166,
+              "length_ticks": 228,
+              "velocity": 111,
+              "channel": 0
+            },
+            {
+              "id": "note-62",
+              "pitch": 36,
+              "start_tick": 3358,
+              "length_ticks": 228,
+              "velocity": 111,
+              "channel": 0
+            },
+            {
+              "id": "note-66",
+              "pitch": 41,
+              "start_tick": 3365,
+              "length_ticks": 228,
+              "velocity": 113,
+              "channel": 0
+            },
+            {
+              "id": "note-54",
+              "pitch": 38,
+              "start_tick": 3374,
+              "length_ticks": 228,
+              "velocity": 110,
+              "channel": 0
+            },
+            {
+              "id": "note-67",
+              "pitch": 41,
+              "start_tick": 3643,
+              "length_ticks": 197,
+              "velocity": 110,
+              "channel": 0
+            },
+            {
+              "id": "note-63",
+              "pitch": 36,
+              "start_tick": 3646,
+              "length_ticks": 194,
+              "velocity": 114,
+              "channel": 0
+            },
+            {
+              "id": "note-55",
+              "pitch": 38,
+              "start_tick": 3649,
+              "length_ticks": 191,
+              "velocity": 113,
+              "channel": 0
+            }
+          ],
+          "messages": []
+        }
+      ],
+      "automation": []
+    },
+    {
+      "id": "trk-7",
+      "name": "Violins",
+      "color_hex": "#ef4444",
+      "kind": "midi",
+      "output_track_id": null,
+      "sends": [],
+      "volume_db": -8.5,
+      "pan": -0.45,
+      "muted": false,
+      "soloed": false,
+      "armed": false,
+      "instrument": {
+        "kind": "sfz",
+        "preset_name": "Violin Spiccato (recorded)",
+        "params": {
+          "RepeatVariation": 1.5
+        },
+        "patch": null,
+        "zones": [],
+        "drum_pads": [],
+        "wavetable_preset": null,
+        "soundfont": null,
+        "sfz": {
+          "path": "pack://versilian.vsco2-ce@1.1.0/ViolinEnsSpic.sfz",
+          "pack_id": null,
+          "fingerprint": null,
+          "gain_db": 0.0,
+          "tune_cents": 0.0,
+          "keyswitch": null,
+          "old_levels": false
+        }
+      },
+      "fx_chain": [
+        {
+          "id": "fx-24",
+          "catalog_id": "equalizer",
+          "name": "Equalizer",
+          "bypassed": false,
+          "mix": 1.0,
+          "params": {
+            "Band1Enabled": 1.0,
+            "Band1FrequencyHz": 150.0,
+            "Band1GainDb": 0.0,
+            "Band1Q": 0.7,
+            "Band1Shape": 1.0,
+            "Band1SlopeDbPerOctave": 0.0,
+            "Band2Enabled": 1.0,
+            "Band2FrequencyHz": 420.0,
+            "Band2GainDb": 1.5,
+            "Band2Q": 0.8,
+            "Band2Shape": 4.0,
+            "Band2SlopeDbPerOctave": 0.0,
+            "Band3Enabled": 1.0,
+            "Band3FrequencyHz": 3000.0,
+            "Band3GainDb": -2.0,
+            "Band3Q": 1.0,
+            "Band3Shape": 4.0,
+            "Band3SlopeDbPerOctave": 0.0,
+            "Band4Enabled": 1.0,
+            "Band4FrequencyHz": 8000.0,
+            "Band4GainDb": -3.0,
+            "Band4Q": 0.7,
+            "Band4Shape": 6.0,
+            "Band4SlopeDbPerOctave": 0.0,
+            "Band5Enabled": 0.0,
+            "Band5FrequencyHz": 1000.0,
+            "Band5GainDb": 0.0,
+            "Band5Q": 1.0,
+            "Band5Shape": 4.0,
+            "Band5SlopeDbPerOctave": 0.0,
+            "Band6Enabled": 0.0,
+            "Band6FrequencyHz": 1000.0,
+            "Band6GainDb": 0.0,
+            "Band6Q": 1.0,
+            "Band6Shape": 4.0,
+            "Band6SlopeDbPerOctave": 0.0,
+            "Band7Enabled": 0.0,
+            "Band7FrequencyHz": 1000.0,
+            "Band7GainDb": 0.0,
+            "Band7Q": 1.0,
+            "Band7Shape": 4.0,
+            "Band7SlopeDbPerOctave": 0.0,
+            "Band8Enabled": 0.0,
+            "Band8FrequencyHz": 1000.0,
+            "Band8GainDb": 0.0,
+            "Band8Q": 1.0,
+            "Band8Shape": 4.0,
+            "Band8SlopeDbPerOctave": 0.0,
+            "OutputGainDb": 0.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        },
+        {
+          "id": "fx-25",
+          "catalog_id": "plate_reverb",
+          "name": "PlateReverb",
+          "bypassed": false,
+          "mix": 0.22,
+          "params": {
+            "BandwidthHz": 8000.0,
+            "DampingHz": 5000.0,
+            "DecaySeconds": 1.7,
+            "Mix": 0.22,
+            "Modulation": 0.4,
+            "PreDelayMs": 14.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        }
+      ],
+      "clips": [],
+      "midi_clips": [
+        {
+          "id": "mclip-7",
+          "name": "Violins 1",
+          "start_beat": 0.0,
+          "length_beats": 4.0,
+          "color_hex": "#ef4444",
+          "muted": false,
+          "looping": false,
+          "notes": [
+            {
+              "id": "note-68",
+              "pitch": 66,
+              "start_tick": 0,
+              "length_ticks": 205,
+              "velocity": 71,
+              "channel": 0
+            },
+            {
+              "id": "note-69",
+              "pitch": 67,
+              "start_tick": 283,
+              "length_ticks": 205,
+              "velocity": 84,
+              "channel": 0
+            },
+            {
+              "id": "note-70",
+              "pitch": 68,
+              "start_tick": 480,
+              "length_ticks": 205,
+              "velocity": 88,
+              "channel": 0
+            },
+            {
+              "id": "note-71",
+              "pitch": 69,
+              "start_tick": 763,
+              "length_ticks": 205,
+              "velocity": 84,
+              "channel": 0
+            },
+            {
+              "id": "note-72",
+              "pitch": 70,
+              "start_tick": 960,
+              "length_ticks": 205,
+              "velocity": 83,
+              "channel": 0
+            },
+            {
+              "id": "note-73",
+              "pitch": 71,
+              "start_tick": 1243,
+              "length_ticks": 205,
+              "velocity": 93,
+              "channel": 0
+            },
+            {
+              "id": "note-74",
+              "pitch": 72,
+              "start_tick": 1440,
+              "length_ticks": 205,
+              "velocity": 97,
+              "channel": 0
+            },
+            {
+              "id": "note-75",
+              "pitch": 73,
+              "start_tick": 1723,
+              "length_ticks": 205,
+              "velocity": 96,
+              "channel": 0
+            },
+            {
+              "id": "note-76",
+              "pitch": 74,
+              "start_tick": 1920,
+              "length_ticks": 205,
+              "velocity": 104,
+              "channel": 0
+            },
+            {
+              "id": "note-77",
+              "pitch": 75,
+              "start_tick": 2203,
+              "length_ticks": 205,
+              "velocity": 104,
+              "channel": 0
+            },
+            {
+              "id": "note-78",
+              "pitch": 76,
+              "start_tick": 2400,
+              "length_ticks": 205,
+              "velocity": 104,
+              "channel": 0
+            },
+            {
+              "id": "note-79",
+              "pitch": 77,
+              "start_tick": 2683,
+              "length_ticks": 205,
+              "velocity": 112,
+              "channel": 0
+            },
+            {
+              "id": "note-80",
+              "pitch": 78,
+              "start_tick": 2880,
+              "length_ticks": 205,
+              "velocity": 111,
+              "channel": 0
+            },
+            {
+              "id": "note-81",
+              "pitch": 79,
+              "start_tick": 3163,
+              "length_ticks": 205,
+              "velocity": 114,
+              "channel": 0
+            },
+            {
+              "id": "note-82",
+              "pitch": 80,
+              "start_tick": 3360,
+              "length_ticks": 205,
+              "velocity": 124,
+              "channel": 0
+            },
+            {
+              "id": "note-83",
+              "pitch": 81,
+              "start_tick": 3643,
+              "length_ticks": 197,
+              "velocity": 117,
+              "channel": 0
+            }
+          ],
+          "messages": []
+        }
+      ],
+      "automation": []
+    },
+    {
+      "id": "trk-8",
+      "name": "Timpani",
+      "color_hex": "#84cc16",
+      "kind": "midi",
+      "output_track_id": null,
+      "sends": [],
+      "volume_db": 4.3,
+      "pan": -0.1,
+      "muted": false,
+      "soloed": false,
+      "armed": false,
+      "instrument": {
+        "kind": "sfz",
+        "preset_name": "Concert Timpani (recorded)",
+        "params": {
+          "RepeatVariation": 1.0
+        },
+        "patch": null,
+        "zones": [],
+        "drum_pads": [],
+        "wavetable_preset": null,
+        "soundfont": null,
+        "sfz": {
+          "path": "pack://versilian.vsco2-ce@1.1.0/Timpani.sfz",
+          "pack_id": null,
+          "fingerprint": null,
+          "gain_db": 0.0,
+          "tune_cents": 0.0,
+          "keyswitch": null,
+          "old_levels": false
+        }
+      },
+      "fx_chain": [
+        {
+          "id": "fx-26",
+          "catalog_id": "equalizer",
+          "name": "Equalizer",
+          "bypassed": false,
+          "mix": 1.0,
+          "params": {
+            "Band1Enabled": 1.0,
+            "Band1FrequencyHz": 38.0,
+            "Band1GainDb": 0.0,
+            "Band1Q": 0.7,
+            "Band1Shape": 1.0,
+            "Band1SlopeDbPerOctave": 0.0,
+            "Band2Enabled": 1.0,
+            "Band2FrequencyHz": 90.0,
+            "Band2GainDb": 3.0,
+            "Band2Q": 1.0,
+            "Band2Shape": 4.0,
+            "Band2SlopeDbPerOctave": 0.0,
+            "Band3Enabled": 1.0,
+            "Band3FrequencyHz": 260.0,
+            "Band3GainDb": -3.0,
+            "Band3Q": 1.0,
+            "Band3Shape": 4.0,
+            "Band3SlopeDbPerOctave": 0.0,
+            "Band4Enabled": 0.0,
+            "Band4FrequencyHz": 1000.0,
+            "Band4GainDb": 0.0,
+            "Band4Q": 1.0,
+            "Band4Shape": 4.0,
+            "Band4SlopeDbPerOctave": 0.0,
+            "Band5Enabled": 0.0,
+            "Band5FrequencyHz": 1000.0,
+            "Band5GainDb": 0.0,
+            "Band5Q": 1.0,
+            "Band5Shape": 4.0,
+            "Band5SlopeDbPerOctave": 0.0,
+            "Band6Enabled": 0.0,
+            "Band6FrequencyHz": 1000.0,
+            "Band6GainDb": 0.0,
+            "Band6Q": 1.0,
+            "Band6Shape": 4.0,
+            "Band6SlopeDbPerOctave": 0.0,
+            "Band7Enabled": 0.0,
+            "Band7FrequencyHz": 1000.0,
+            "Band7GainDb": 0.0,
+            "Band7Q": 1.0,
+            "Band7Shape": 4.0,
+            "Band7SlopeDbPerOctave": 0.0,
+            "Band8Enabled": 0.0,
+            "Band8FrequencyHz": 1000.0,
+            "Band8GainDb": 0.0,
+            "Band8Q": 1.0,
+            "Band8Shape": 4.0,
+            "Band8SlopeDbPerOctave": 0.0,
+            "OutputGainDb": 0.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        },
+        {
+          "id": "fx-27",
+          "catalog_id": "stage_hall",
+          "name": "StageHall",
+          "bypassed": false,
+          "mix": 0.2,
+          "params": {
+            "DecaySeconds": 0.0,
+            "HighDecay": 1.0,
+            "LowDecay": 1.0,
+            "Mix": 0.2,
+            "PreDelayMs": 8.0,
+            "Room": 1.0,
+            "Size": 1.0,
+            "Width": 1.0
+          },
+          "data_slots": [],
+          "sidechain_track_id": null,
+          "preset_id": null
+        }
+      ],
+      "clips": [],
+      "midi_clips": [
+        {
+          "id": "mclip-8",
+          "name": "Timpani 1",
+          "start_beat": 0.0,
+          "length_beats": 4.0,
+          "color_hex": "#84cc16",
+          "muted": false,
+          "looping": false,
+          "notes": [
+            {
+              "id": "note-84",
+              "pitch": 42,
+              "start_tick": 2,
+              "length_ticks": 228,
+              "velocity": 50,
+              "channel": 0
+            },
+            {
+              "id": "note-85",
+              "pitch": 42,
+              "start_tick": 282,
+              "length_ticks": 228,
+              "velocity": 54,
+              "channel": 0
+            },
+            {
+              "id": "note-86",
+              "pitch": 42,
+              "start_tick": 485,
+              "length_ticks": 228,
+              "velocity": 59,
+              "channel": 0
+            },
+            {
+              "id": "note-87",
+              "pitch": 42,
+              "start_tick": 775,
+              "length_ticks": 228,
+              "velocity": 70,
+              "channel": 0
+            },
+            {
+              "id": "note-88",
+              "pitch": 42,
+              "start_tick": 961,
+              "length_ticks": 228,
+              "velocity": 76,
+              "channel": 0
+            },
+            {
+              "id": "note-89",
+              "pitch": 42,
+              "start_tick": 1250,
+              "length_ticks": 228,
+              "velocity": 76,
+              "channel": 0
+            },
+            {
+              "id": "note-90",
+              "pitch": 42,
+              "start_tick": 1440,
+              "length_ticks": 228,
+              "velocity": 76,
+              "channel": 0
+            },
+            {
+              "id": "note-91",
+              "pitch": 42,
+              "start_tick": 1722,
+              "length_ticks": 228,
+              "velocity": 77,
+              "channel": 0
+            },
+            {
+              "id": "note-92",
+              "pitch": 42,
+              "start_tick": 1921,
+              "length_ticks": 228,
+              "velocity": 91,
+              "channel": 0
+            },
+            {
+              "id": "note-93",
+              "pitch": 42,
+              "start_tick": 2205,
+              "length_ticks": 228,
+              "velocity": 94,
+              "channel": 0
+            },
+            {
+              "id": "note-94",
+              "pitch": 42,
+              "start_tick": 2406,
+              "length_ticks": 228,
+              "velocity": 97,
+              "channel": 0
+            },
+            {
+              "id": "note-95",
+              "pitch": 42,
+              "start_tick": 2680,
+              "length_ticks": 228,
+              "velocity": 106,
+              "channel": 0
+            },
+            {
+              "id": "note-96",
+              "pitch": 42,
+              "start_tick": 2879,
+              "length_ticks": 228,
+              "velocity": 112,
+              "channel": 0
+            },
+            {
+              "id": "note-97",
+              "pitch": 42,
+              "start_tick": 3169,
+              "length_ticks": 228,
+              "velocity": 107,
+              "channel": 0
+            },
+            {
+              "id": "note-98",
+              "pitch": 42,
+              "start_tick": 3363,
+              "length_ticks": 228,
+              "velocity": 109,
+              "channel": 0
+            },
+            {
+              "id": "note-99",
+              "pitch": 42,
+              "start_tick": 3639,
+              "length_ticks": 201,
+              "velocity": 117,
+              "channel": 0
+            }
+          ],
+          "messages": []
+        }
+      ],
+      "automation": []
+    }
+  ],
+  "markers": [
+    {
+      "id": "mrk-1",
+      "name": "Start",
+      "beat": 0.0,
+      "color_hex": "#f59e0b",
+      "source": "user"
+    }
+  ],
+  "last_dna": null,
+  "edit_receipt": {
+    "intent_id": "m1798691439.587823",
+    "fingerprint": "41b5b2a428499475cf4367aef9f3a78035bffabdf18ff95158bd55382fbf73c3",
+    "revision": 5,
+    "bindings": {}
+  },
+  "dialog_lines": [],
+  "planned_silence_spans": []
+}
