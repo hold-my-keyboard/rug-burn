@@ -157,6 +157,30 @@ tools/game play
 The first build takes many minutes and up to 30 GB of disk space. The first start paints every surface of the room once and
 counts along while it does; after that the game starts in seconds.
 
+On a **Mac with Apple Silicon** the game runs on Metal, without Vulkan or MoltenVK. It needs [Rust](https://rustup.rs) and
+Apple's command line tools (`xcode-select --install`):
+
+```bash
+git clone https://github.com/hold-my-keyboard/rug-burn
+cd rug-burn
+./play-mac.sh
+```
+
+The first start picks Baseline with rays and a resolution that the chip can keep up with; what you change in the settings is
+kept. It has only been tried on a Mac mini with an M4 and 16 GB, on macOS 27.2. There, a match with 12 cars at 1920x1080 ran at
+about 18 pictures per second with every pixel drawn, and at about 50 with half the resolution per side:
+
+```bash
+TIER=baseline SCALE=0.5 SIZE=1920x1080 ./play-mac.sh
+```
+
+> [!WARNING]
+> **Do not choose the quality Raster on a Mac, nor the lighting Off.** It makes the graphics chip fail, and the screen usually goes
+> black. Why is not known yet.
+
+The game cannot time the graphics card on macOS. So **Hold frame rate** in the settings does nothing there, and F3 shows no times of
+the graphics card, and 0 for triangles, draw calls and meshes after culling.
+
 On **Arch Linux** you can install it instead, as a real package:
 
 ```bash

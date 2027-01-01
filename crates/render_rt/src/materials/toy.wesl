@@ -134,8 +134,8 @@ fn on_screen(clip_from_world: mat4x4<f32>, p: vec3<f32>) -> vec2<f32> {
 }
 
 /// Pile writes its own depth. The card has to be told that it only ever goes deeper, or it would work out
-/// all of the rug that lies under toys, cars and tracks.
-@if(PILE) @early_depth_test(less_equal) @fragment
+/// all of the rug that lies under toys, cars and tracks. Metal has no words for that here.
+@if(PILE && EARLY_DEPTH) @early_depth_test(less_equal) @fragment
 fn fragment(in: Varying, @builtin(front_facing) front: bool) -> Targets {
     return drawn(in, front);
 }

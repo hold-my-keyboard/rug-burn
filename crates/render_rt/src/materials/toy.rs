@@ -6,6 +6,7 @@
 //! compiled into its own pipeline, so a wall does not pay for car paint.
 
 use super::noise::NOISE;
+use crate::backends;
 use bevy::asset::{AssetPath, embedded_path};
 use bevy::material::OpaqueRendererMethod;
 use bevy::mesh::MeshVertexBufferLayoutRef;
@@ -14,6 +15,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::{
     AsBindGroup, Face, RenderPipelineDescriptor, ShaderType, SpecializedMeshPipelineError,
 };
+use bevy::render::settings::Backends;
 use bevy::shader::ShaderRef;
 
 /// Stickers a paint job can carry.
@@ -241,6 +243,10 @@ impl Material for ToyMaterial {
         descriptor.vertex.shader_defs.push(family.into());
         if let Some(fragment) = &mut descriptor.fragment {
             fragment.shader_defs.push(family.into());
+            // wgpu knows `@early_depth_test` on Vulkan, but not on Metal, which refuses the whole shader.
+            if backends() == Backends::VULKAN {
+                fragment.shader_defs.push("EARLY_DEPTH".into());
+            }
         }
         // A mirrored view turns every triangle around.
         let mirrored = key.mesh_key.contains(MeshPipelineKey::INVERT_CULLING);
